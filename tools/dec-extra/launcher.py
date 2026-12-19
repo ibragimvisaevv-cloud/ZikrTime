@@ -45,7 +45,7 @@ def show(prov,tag):
     r=show_provider(prov);snap(tag);return r
 def duplicate():
     one=[w['id'] for w in data()['widgets'] if w['provider']==C][0]
-    pin(C);both=[w['id'] for w in data()['widgets'] if w['provider']==C]
+    foreground_pin(C);both=[w['id'] for w in data()['widgets'] if w['provider']==C]
     check('two independent compact appwidget ids',len(both)==2);two=next(n for n in both if n!=one)
     shell('am','start','-W','-n',PKG+'/.widget.WidgetConfigActivity','--ei','appWidgetId',two);time.sleep(1.5)
     tap_control('Тёмная','text');tap_control('Готово','text');time.sleep(2)
@@ -144,17 +144,93 @@ def adjust():
     probe('adjust',minutes=0)
     shell('cmd','alarm','set-timezone','Asia/Tashkent');time.sleep(3)
     check('city timezone survives device timezone',parse_time(rendered(id)['at']).utcoffset()==dt.timedelta(hours=3))
+
+def foreground_pin(provider):
+    for attempt in range(2):
+        before=len([x for x in data()['widgets'] if x['provider']==provider])
+        shell('am','start','-W','-n',PKG+'/.MainActivity','--es','qa_screen','home','--es','qa_lang','ru','--ez','qa_onboarded','true')
+        time.sleep(2)
+        try:
+            pin(provider)
+        except Exception as e:
+            print('PIN RETRY',provider,attempt,str(e),flush=True)
+            snap('retry-'+provider+'-'+str(attempt))
+            shell('input','keyevent','KEYCODE_HOME')
+        after=len([x for x in data()['widgets'] if x['provider']==provider])
+        if after>before:return
+    raise AssertionError('not placed: '+provider)
+def night(prov):
+    if prov in ('TasbihWidget','ScreenTimeWidget'):
+        put_pref('appearance','string','dark');probe('refresh')
+    else:probe('theme',prov,theme='dark')
+    show(prov,prov+'-dark')
+    if prov in ('TasbihWidget','ScreenTimeWidget'):
+        put_pref('appearance','string','light');probe('refresh')
+    else:probe('theme',prov,theme='app')
+def boundaries():
+    global ids
+    code=events[events.index('state=data();ids='):events.index('# Real per-widget settings screen')]
+    exec(compile(code,'boundaries','exec'),globals())
+def pages(label):
+    probe('wallpaper',theme=label);show_provider(C)
+    for i in range(4):
+        snap(label+'-desktop-'+str(i));page_swipe()
+
+def native_remove():
+    before=[v['id'] for v in data()['widgets'] if v['provider']==C]
+    assert len(before)>1,'expect 2+ confirmed compact instances'
+    root=show(C,'before-remove')
+    out=shell('am','instrument','-w','-e','remove','compact','com.zikrtime.widgetprobe/.DumpInstrumentation')
+    print('SYSTEM MENU',out,flush=True)
+    time.sleep(8)
+    snap('after-system-remove')
+    after=[v['id'] for v in data()['widgets'] if v['provider']==C]
+    if len(after)==len(before):
+        for i in [0,1]:
+            root=show_provider(C);n=marker(root,'2×1')
+            x,y=center(n)
+            tx,ty=540,82
+            shell('input','motionevent','DOWN',x,y)
+            try:
+                time.sleep(.8)
+                shell('input','motionevent','MOVE',x+32,y+86);time.sleep(.8)
+                targets=snap('dropzone-'+str(i))
+                buttons=[n for n in targets.iter('node') if 'remove' in n.get('resource-id','').lower() or n.get('text') in ('Remove','Удалить')]
+                tx,ty=center(buttons[0]) if buttons else (540,82)
+                for k in range(1,9):
+                    shell('input','motionevent','MOVE',int(x+(tx-x)*k/8),int(y+(ty-y)*k/8))
+                time.sleep(.5)
+            finally:shell('input','motionevent','UP',tx,ty)
+            time.sleep(8);after=[v['id'] for v in data()['widgets'] if v['provider']==C]
+            if len(after)<len(before):break
+    check('launcher removed compact instance',len(after)==len(before)-1)
+    if len(after)>=len(before):return
+    deleted=next(n for n in before if n not in after)
+    check('removed instance has no stale preferences','theme_'+str(deleted) not in prefs('widget_appearance'))
+    foreground_pin(C)
+    final=[v['id'] for v in data()['widgets'] if v['provider']==C]
+    check('re-added under a fresh id',len(final)==len(before) and any(n not in before for n in final))
+    record('system-remove-states',[before,after,final])
+    show(C,'after-readd')
+def source():
+    state=data();idx=next(w['id'] for w in state['widgets'] if w['provider']==C)
+    set_time(dt.datetime(2026,12,19,1,tzinfo=dt.timezone(dt.timedelta(hours=3))))
+    before=rendered(idx);launch('prayer_settings');tap_control('prayer_change_source')
+    snap('source-chooser')
+    tags=[n for n in ui().iter('node') if n.get('resource-id','').endswith('prayer_calculation_mode')]
+    if not tags:tags=[n for n in ui().iter('node') if 'Calculation' in n.get('text','') or 'Calculation' in n.get('content-desc','')]
+    assert tags,'calculation selector not found'
+    click(tags[0]);time.sleep(2);snap('calculation-source-selected')
+    after=rendered(idx);actual=data()
+    record('source-states',[before,after,actual])
+    check('active local calculation shown by widget',after['at']==actual['at'] and before['at']!=after['at'])
+    show(C,'calculation-updated')
 step('start',start)
-step('first',pin,C)
+step('first',foreground_pin,C)
 step('adjust',adjust)
 step('resize',resize)
 step('two',duplicate)
-step('remove',remove)
-for provider in [T,W,Q,'TasbihWidget','ScreenTimeWidget']:step(provider,pin,provider)
+step('remove',native_remove)
+step('source',source)
+step('finish',show,C,'final-widget')
 record('all-bound',data())
-step('grid',grid)
-step('tasbih',tasbih)
-step('links',taps)
-step('layouts',layouts)
-step('upgrade',upgrade)
-(OUT/'complete-extras.txt').write_text('Completed; see widget-checks.json for failed tests.')

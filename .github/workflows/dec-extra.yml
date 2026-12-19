@@ -9,7 +9,7 @@ permissions:
 jobs:
   isolated:
     runs-on: ubuntu-latest
-    timeout-minutes: 42
+    timeout-minutes: 48
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,7 +23,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p fixtures
-          gh run download 50537186678 -n Android-58-debug -D android-out
+          test "$(gh run view 50540128163 --json headSha --jq .headSha)" = "ad54c47149e53431ba118941381cac9f03b3f02f"
+          for i in $(seq 1 36); do
+            result=$(gh run view 50540128163 --json status,conclusion --jq '.status+":"+.conclusion')
+            echo "Debug APK CI $result"
+            if [ "$result" = 'completed:success' ]; then break; fi
+            if [[ "$result" = completed:* ]]; then exit 1; fi
+            sleep 20
+          done
+          gh run download 50540128163 -n Android-58-debug -D android-out
           cp "$(find android-out -name '*.apk' -print -quit)" fixtures/current.apk
           gh run download 50533722652 -n isolated-debug -D previous-out
           keytool -genkeypair -keystore fixtures/test.jks -storepass android -keypass android -alias test -dname 'CN=Disposable Widget Test' -keyalg RSA -keysize 2048 -validity 2
@@ -33,6 +41,7 @@ jobs:
       - name: Build non-idle UI snapshot fixture
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0' >/dev/null
+          cp tools/dec-extra/DumpInstrumentation.java tools/ci/widget-ui/DumpInstrumentation.java
           bash tools/ci/build_widget_ui.sh
       - name: Enable KVM
         run: |
