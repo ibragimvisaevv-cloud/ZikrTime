@@ -1,0 +1,56 @@
+name: Android - paired frame costs before and after culling hidden layers
+on:
+  push:
+    branches: [ci/dec-overdraw]
+    paths: ['tools/ci/audit_dec_paired.py', '.github/workflows/paired.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: |
+          bash gradlew --console=plain :app:assembleDebug
+          mkdir images
+          cp app/build/outputs/apk/debug/app-debug.apk images/candidate.apk
+          bash gradlew --stop
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          python3 -c 'from PIL import Image' || python3 -m pip install Pillow
+          gh run download 50548487661 -n Android-58-debug -D base
+          cp "$(find base -name app-debug.apk -print -quit)" images/base.apk
+          sha256sum images/*.apk
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Same emulator, duration, profile and gestures
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          ram-size: 2048M
+          disable-animations: false
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash tools/ci/audit_dec_env.sh paired
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: paired
+          path: |
+            ci-out/**
+            !ci-out/synthetic-prefs.xml
+            !ci-out/pref-read-*.xml

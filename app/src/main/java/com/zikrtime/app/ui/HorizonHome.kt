@@ -79,10 +79,11 @@ fun HorizonHome(now: ZonedDateTime, prayer: Prayer, at: ZonedDateTime, times: Pr
         // during collapse but stop placing its content once it is fully invisible.
         val shortcutsHidden by remember(collapsePx) { derivedStateOf { scroll.value >= collapsePx * .72f } }
         // A light sheet uses dark status icons only once it reaches the system bar.
+        val lightStatus = compact && !dark
         if (nav.stack.isEmpty() && nav.tab == Tab.PRAYER) SideEffect {
             (view.context as? android.app.Activity)?.let { activity ->
                 androidx.core.view.WindowCompat.getInsetsController(activity.window, view).apply {
-                    isAppearanceLightStatusBars = compact && !dark
+                    isAppearanceLightStatusBars = lightStatus
                     isAppearanceLightNavigationBars = !dark
                 }
             }
@@ -100,7 +101,15 @@ fun HorizonHome(now: ZonedDateTime, prayer: Prayer, at: ZonedDateTime, times: Pr
             period == NaturalPeriod.NIGHT -> R.drawable.horizon_portrait_night
             else -> R.drawable.horizon_portrait_day
         }
-        Box(Modifier.matchParentSize().background(Color(0xFF353E36))) {
+        // Once the opaque panel covers the image, avoid drawing its gradients and
+        // parallax layer. Keep the 34dp corners and 2dp of antialiasing visible.
+        Box(Modifier.matchParentSize().drawWithContent {
+            val hero = if (measuredHero > 0) measuredHero.toFloat() else revealHeight.toPx()
+            val bottom = (hero + 36.dp.toPx() - scroll.value).coerceIn(0f, size.height)
+            if (bottom > compactHeight.toPx() || scroll.value < collapsePx) {
+                clipRect(bottom = bottom) { this@drawWithContent.drawContent() }
+            }
+        }.background(Color(0xFF353E36))) {
             if (!(com.zikrtime.app.BuildConfig.DEBUG && com.zikrtime.app.QaHooks.hideScene)) {
                 Image(painterResource(imageId), null, Modifier.fillMaxWidth().height(artHeight).graphicsLayer {
                     // Image overfill keeps the frame covered throughout its small parallax travel.
