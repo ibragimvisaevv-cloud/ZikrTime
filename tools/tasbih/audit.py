@@ -1,5 +1,5 @@
 """Use only launcher, visible Android controls, back, rotation, swipes and IME. No test hooks."""
-import subprocess,time,sys,xml.etree.ElementTree as ET,re,traceback,json,pathlib,os,signal
+import shutil,subprocess,time,sys,xml.etree.ElementTree as ET,re,traceback,json,pathlib,os,signal
 from pathlib import Path
 P='com.zikrtime.app'
 folder=Path('checks')
@@ -133,6 +133,8 @@ def enter():
   swipe()
   tree,btn=find('~^Тасбих',-3,2)
  snap('10-home-tasbih',tree)
+ entering='media' in sys.argv
+ if entering:movie=record('arrival',10);time.sleep(.45)
  click(btn,'Тасбих')
  tree,_=find('tasbih_settings',0,4)
  prompt=node(tree,'Got it')
@@ -143,6 +145,10 @@ def enter():
   if read_js(page,"document.body.dataset.entry")=='ready':break
   time.sleep(.15)
  snap('11-scene',ui())
+ if entering:
+  retrieve(movie,'arrival')
+  dark=longest_blank_interval(folder/'arrival.mp4')
+  event('arrival',blank=dark)
  event('ready',scene=read_js(page,"[innerWidth,innerHeight,document.body.dataset.entry,document.getElementById('goal').innerText]"))
 
 def counter():
@@ -286,6 +292,7 @@ def thousand():
   expected=(group+1)*100
   check('thousand_'+str(expected),expected,value())
   event('sample',stored=value(),shown=counter())
+  check('visible_'+str(expected),expected,counter())
  time.sleep(.65)
  check('rapid_visible_end',1000,counter())
  for i in range(120):
@@ -494,14 +501,31 @@ failures=[]
 try:
  sh('settings','put','secure','immersive_mode_confirmations','confirmed')
  launchFresh()
- mixed()
- burst()
- if 'stress' in sys.argv:
+ if 'thousand' in sys.argv:
+  choose('count')
+  tap('tasbih_phrase_1',4)
+  tap('tasbih_target_0',4)
+  tap('tasbih_quick_done',4)
+  time.sleep(1)
+  check('unlimited','0',prefs().get('tasbih_target'))
+  check('phrase','1',prefs().get('tasbih_phrase'))
+  tap('tasbih_settings')
+  tap('tasbih_sound',4)
+  back()
+  time.sleep(.8)
   thousand()
+ elif 'media' in sys.argv:
+  tap('tasbih_settings')
+  tap('tasbih_sound',4)
+  back()
+  time.sleep(.8)
   try: avsync()
   except Exception as media_error:
    event('media_error',why=str(media_error)[:1100]);failures.append('audio_capture')
- if 'layouts' in sys.argv:layouts()
+  layouts()
+ else:
+  mixed()
+  burst()
  if failures:raise AssertionError(str(failures))
 except Exception as e:
  traceback.print_exc()

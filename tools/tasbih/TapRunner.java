@@ -42,7 +42,7 @@ public class TapRunner extends Instrumentation {
             b[p].pressure=1;b[p].size=0.1f;
         }
         MotionEvent e=MotionEvent.obtain(start,SystemClock.uptimeMillis(),action,points,a,b,0,0,1.0f,1.0f,0,0,InputDevice.SOURCE_TOUCHSCREEN,0);
-        try { if(!ua.injectInputEvent(e,true)) throw new IllegalStateException("dispatch failure"); } finally { e.recycle(); }
+        try { if(!ua.injectInputEvent(e,false)) throw new IllegalStateException("dispatch failure"); } finally { e.recycle(); }
     }
     public void onStart(){
         Bundle out=new Bundle();

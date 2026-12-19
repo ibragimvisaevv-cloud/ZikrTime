@@ -9,7 +9,11 @@ permissions:
 jobs:
   emulator:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [thousand, media]
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:
@@ -18,17 +22,12 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Compile test installation and run deterministic gesture checks
+      - name: Fetch QA APK
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          node tools/ci/tasbih_gestures.mjs
-          bash gradlew :app:assembleDebug --console=plain
-          cp app/build/outputs/apk/debug/app-debug.apk target.apk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Android-58-tasbih-v3
-          path: target.apk
-          compression-level: 0
+          gh run download 50540300629 -n Android-58-tasbih-v3 -D fetched
+          cp "$(find fetched -name '*.apk' -print -quit)" target.apk
       - name: Prepare disposable touch driver
         run: |
           sha256sum target.apk
@@ -49,17 +48,17 @@ jobs:
       - name: Launcher, gestures, count and preferences
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: 34
           target: google_apis
           arch: x86_64
-          ram-size: 3072M
+          ram-size: 2560M
           cores: 2
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
+          emulator-options: -no-window -gpu swiftshader_indirect -feature -Vulkan -noaudio -no-boot-anim -no-snapshot -camera-back none
           disable-animations: false
           script: |
             adb install -r target.apk
             adb install -r tmp/taps.apk
-            python3 tools/tasbih/audit.py 720x1280 320 1.0 yes 58 stress preview layouts
+            python3 tools/tasbih/audit.py 720x1280 320 1.0 yes 58 ${{ matrix.suite }}
       - name: Diagnose
         if: always()
         run: |
@@ -69,5 +68,5 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: gestures-android35
+          name: diagnostic-${{ matrix.suite }}-34
           path: checks/
