@@ -19,7 +19,8 @@ set -e
 adb shell logcat -d -b crash > reader-out/crash.log
 adb shell logcat -d -s DecReader:I AndroidRuntime:E | tee reader-out/reader.log
 adb pull /sdcard/Android/data/com.zikrtime.app/files/audit reader-out/
-cat reader-out/audit/observed.tsv
+cat reader-out/audit/observed.tsv || true
+python3 tools/ci/dec-wall-clock.py
 grep -q 'INTERACTIVE' reader-out/audit/observed.tsv
 grep -q 'GESTURES' reader-out/audit/observed.tsv
 grep -q 'EDGE' reader-out/audit/observed.tsv

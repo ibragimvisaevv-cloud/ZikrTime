@@ -90,8 +90,11 @@ internal fun QuranReadingTheme(content: @Composable () -> Unit) {
             LocalDarkTheme provides dark,
             LocalPaperMode provides mode.value,
             LocalPaperChange provides { value: String -> prefs.paperTheme = value; mode.value = value },
-            content = content,
-        )
+        ) {
+            // Paint below the insets as well as beneath the reading surface. In particular,
+            // restoring a night page in a light app must not leave white icons on cream bars.
+            Box(Modifier.fillMaxSize().background(p.canvas)) { content() }
+        }
     }
 }
 

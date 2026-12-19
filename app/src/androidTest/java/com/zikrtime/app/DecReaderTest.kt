@@ -33,6 +33,15 @@ class DecReaderTest {
         Log.i("DecReader",line)
         File(out,"observed.tsv").appendText(line+"\n")
     }
+    // The production sampler compares elapsedRealtime() while its coroutine runs on the
+    // Compose dispatcher. Advance both clocks explicitly in an instrumentation test.
+    fun settle(seconds:Int) {
+        repeat(seconds+1) {
+            Thread.sleep(1000)
+            rule.mainClock.advanceTimeBy(1024)
+            rule.waitForIdle()
+        }
+    }
     fun launch() = ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         .putExtra("qa_screen","quran").putExtra("qa_lang","ru").putExtra("qa_onboarded",true))
@@ -184,14 +193,15 @@ class DecReaderTest {
             find("timer_minutes").performTextReplacement("1")
             pick("timer_start")
             await("timer_status")
-            Thread.sleep(2500)
+            settle(3)
             pick("timer_status")
             await("timer_pause")
             pick("timer_pause")
             rule.waitUntil(5000) { progress.timer.paused }
             val left=progress.timer.remaining
+            record("PAUSE\t$left")
             check(left in 1 until 60000L)
-            Thread.sleep(1500)
+            settle(1)
             check(progress.timer.remaining==left)
             pick("timer_status")
             await("timer_pause")
@@ -264,7 +274,7 @@ class DecReaderTest {
             await("whole_1")
             rule.runOnIdle { QuranStatistics.clear(); Store.personalProgressEnabled = true }
             find("whole_surah").performScrollToIndex(0)
-            Thread.sleep(4800)
+            settle(4)
             pick("tools")
             await("statistics_open")
             val recent = rule.runOnIdle { QuranStatistics.history() }
@@ -273,7 +283,7 @@ class DecReaderTest {
             pick("statistics_open")
             await("stats_today_time")
             shot("stats")
-            Thread.sleep(2200)
+            settle(2)
             val snapshot = rule.runOnIdle { QuranStatistics.history() }
             check(snapshot==recent)
             record("STATS\t$duration\t"+recent.uniqueVerses.joinToString()+"\tpaused in modal")
@@ -320,7 +330,7 @@ class DecReaderTest {
             index("surah_114")
             pick("surah_114")
             verify(book.verses(114).last())
-            Thread.sleep(1500)
+            settle(1)
             shot("exact_114_6")
             pick("quick_bookmark")
             rule.waitForIdle()
