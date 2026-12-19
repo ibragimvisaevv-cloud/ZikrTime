@@ -1,0 +1,56 @@
+name: Check Quran reader on Android 15
+on:
+  push:
+    branches: ['ci/dec-reader-58-final']
+    paths: ['app/**', '.github/workflows/dec-reader.yml','tools/ci/dec-reader.sh','tools/ci/dec-wall-clock.py']
+permissions:
+  contents: read
+jobs:
+  reader:
+    runs-on: ubuntu-latest
+    timeout-minutes: 36
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Assemble isolated Compose diagnostic and app
+        run: |
+          bash gradlew --console=plain :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest --tests '*Quran*' 
+          bash gradlew --stop
+          mkdir -p reader-out
+      - name: Prepare disposable emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Exercise reader gestures, retention and wall-clock timer without sound
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          ram-size: 3072M
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash tools/ci/dec-reader.sh
+      - name: Save independent screenshots and observations
+        if: always()
+        run: |
+          cd reader-out
+          shopt -s nullglob
+          zip -q selected.zip audit/observed.tsv audit/rotated.png audit/long_press_bookmark.png audit/exact_114_6.png audit/paper_dark_page.png audit/stats.png audit/*error.png wall/*.png wall/results.tsv
+          sha256sum selected.zip
+          base64 -w 1500 selected.zip | sed 's/^/READER_SCREENSET /'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Quran-UI-Android-15
+          path: |
+            reader-out/
+            app/build/test-results/testDebugUnitTest/*Quran*.xml
