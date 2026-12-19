@@ -135,7 +135,7 @@ def identity(i):return [city(i),i]
 def bundled(folder):
     out={}
     for path in sorted(folder.glob('*.tsv')):
-        if not re.fullmatch(r'(?:regional|published)(?:-\d{4})?\.tsv',path.name):continue
+        if not re.fullmatch(r'(?:regional|published|second)(?:-\d{4})?\.tsv',path.name):continue
         with path.open(encoding='utf-8-sig') as file:
             for line in file:
                 x=line.strip().split('\t')
