@@ -1,0 +1,23 @@
+name: Public regional calendar checks
+on:
+  push:
+    branches: [ci/dec-northru]
+    paths: ['tools/city_north.py', '.github/workflows/northru.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m pip install --quiet requests beautifulsoup4 playwright
+          python3 tools/city_north.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: northru-sources
+          path: evidence/
