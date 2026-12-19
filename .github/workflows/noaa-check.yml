@@ -22,7 +22,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: calendar-${{ matrix.version }}
-          run-id: 50548766332
+          run-id: 50549184511
           github-token: ${{ github.token }}
           path: inputs
       - name: Validate solar times and all city-day pairs
@@ -34,7 +34,11 @@ jobs:
           head -2 inputs/daily.csv
           python3 audit-model/compare.py inputs/daily.csv evidence/checks.csv
           python3 audit-model/validate.py inputs/daily.csv evidence/checks.csv ${{ matrix.version }}
+          python3 audit-model/timeline.py inputs/daily.csv evidence/timeline.json
           sha256sum evidence/checks.csv >> evidence/SHA256SUMS
+      - name: Measure sensitivity to further solar iterations
+        if: matrix.version == 58
+        run: python3 audit-model/sensitivity.py inputs/daily.csv evidence/checks.csv
       - name: Exercise model invariants
         if: always() && matrix.version == 58
         run: |
@@ -50,4 +54,4 @@ jobs:
       - name: Flag solar differences above one minute on 58
         if: matrix.version == 58
         run: |
-          python3 -c 'import json; d=json.load(open("evidence/summary.json")); assert not d["flags"],d["flags"]'
+          python3 -c 'import json; d=json.load(open("evidence/summary.json")); assert not d["flags"],d["flags"]; t=json.load(open("evidence/timeline.json")); assert not t["issues"],t["issues"][:4]'

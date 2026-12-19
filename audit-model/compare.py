@@ -60,22 +60,25 @@ def solar(day_fraction):
     return declination, 4 * degrees(eq)
 
 
-def solve(day, lat, lon, settings, high):
+def solve(day, lat, lon, settings, high, converge=False):
     """Each event is solved in UTC minutes, from a mean-solar-time seed."""
     dawn, dusk, shadow, offsets = settings
     phi = radians(lat)
     sin_phi, cos_phi = sin(phi), cos(phi)
     noon = 720 - 4 * lon
     days = (day - EPOCH).days - 0.5
-    iterations = 5 if high else 2
+    iterations = 15 if converge else (5 if high else 2)
 
     def event(seed, role, direction, altitude=0):
         trial = noon + (seed - 12) * 60
         for step in range(iterations):
+            before = trial
             dec, equation = solar(days + trial / DAY)
             transit = noon - equation
             if direction == 0:
                 trial = transit
+                if converge and abs(trial - before) < 1e-6:
+                    break
                 continue
             if role == "asr":
                 elevation = atan(1 / (shadow + tan(abs(phi - dec))))
@@ -87,12 +90,14 @@ def solve(day, lat, lon, settings, high):
             if abs(value) > 1:
                 if step + 1 == iterations:
                     return None
-                if high:
+                if high or converge:
                     value = copysign(1, value)
                 else:
                     trial = -4 * lon
                     continue
             trial = transit + direction * 4 * degrees(acos(value))
+            if converge and abs(trial - before) < 1e-6 and abs(value) < 1:
+                break
         return trial
 
     rise = event(6, "rise", -1, -0.833)
@@ -120,11 +125,11 @@ def solve(day, lat, lon, settings, high):
 
 
 @lru_cache(maxsize=256)
-def nearest(day, start, lon, settings, high):
+def nearest(day, start, lon, settings, high, converge=False):
     """First admissible latitude on a 0.5 degree mesh toward the equator."""
     lat = start
     while True:
-        values = solve(day, lat, lon, settings, high)
+        values = solve(day, lat, lon, settings, high, converge)
         if values is not None:
             return lat, values
         if abs(lat) <= 45:
@@ -132,7 +137,7 @@ def nearest(day, start, lon, settings, high):
         lat -= copysign(0.5, lat)
 
 
-def schedule(day, lat, lon, zone, method, madhab):
+def schedule(day, lat, lon, zone, method, madhab, converge=False):
     if not (-90 < lat < 90 and -180 <= lon <= 180):
         raise ValueError("Invalid coordinates")
     dawn, dusk = ANGLES[method]
@@ -141,10 +146,10 @@ def schedule(day, lat, lon, zone, method, madhab):
     local_noon = datetime.combine(day, time(12), zone)
     solar_day = (local_noon.astimezone(UTC) + timedelta(seconds=minute(lon * 240))).date()
     high = abs(lat) >= 60
-    selected, values = nearest(solar_day, lat, lon, settings, high)
+    selected, values = nearest(solar_day, lat, lon, settings, high, converge)
     adjusted_night = False
     if high and values[4] - values[1] > 1080:
-        _, tomorrow = nearest(solar_day + timedelta(days=1), lat, lon, settings, high)
+        _, tomorrow = nearest(solar_day + timedelta(days=1), lat, lon, settings, high, converge)
         next_fajr = DAY + minute(tomorrow[0])
         while minute(values[-1]) >= next_fajr:
             adjusted_night = True
@@ -157,7 +162,7 @@ def schedule(day, lat, lon, zone, method, madhab):
                     break
             if abs(selected) <= 45:
                 raise ValueError("No ordered overnight interval")
-            selected, values = nearest(solar_day, selected - copysign(0.5, selected), lon, settings, high)
+            selected, values = nearest(solar_day, selected - copysign(0.5, selected), lon, settings, high, converge)
     anchor = datetime.combine(solar_day, time(), UTC)
     times = [(anchor + timedelta(minutes=minute(v))).astimezone(zone) for v in values]
     return times, selected, adjusted_night
