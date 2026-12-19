@@ -19,7 +19,17 @@ jobs:
         run: |
           set -euo pipefail
           gh run download 50551371467 -n ZikrTime-58-All-Cities -D deliver
-          #SIGNED
+          gh run download 50553857868 -n ZikrTime-58-signed-city-UI -D checked
+          mkdir deliver/Signed
+          cp checked/{catalog.csv,comparison.csv,comparison.json,UI.csv,compare.py} deliver/Signed/
+          cp checked/daily.csv deliver/Signed/
+          for n in 0 1 2 3; do
+            mkdir -p "deliver/Signed/$n"
+            cp checked/$n/{source-run.txt,ondevice.txt,build.txt,summary.json,observations.csv} "deliver/Signed/$n/"
+          done
+          gh run download 50553323680 -n ZikrTime-calendar-export -D deliver/Grozny
+          echo 'https://github.com/ibragimvisaevv-cloud/ZikrTime/actions/runs/50553857868' > deliver/Signed/Original-screens.txt
+          echo 'https://github.com/ibragimvisaevv-cloud/ZikrTime/actions/runs/50548867383' > deliver/Publishers/Original-archives.txt
           python3 -m pip install -q openpyxl XlsxWriter
           cp audit-tools/book.py deliver/verification/
           python3 -u audit-tools/book.py
