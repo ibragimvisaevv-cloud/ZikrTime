@@ -1,0 +1,59 @@
+name: App image review register
+on:
+  push:
+    branches: ['ci/dec-assets-guide']
+    paths: ['audit-dec/results/assetreview/asset-images.csv', '.github/workflows/package-image-audit.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check image references and archive only evidence listed in the register
+        run: |
+          set -euo pipefail
+          mkdir -p review
+          cp -a --parents audit-dec/results/assetreview evidence/{pairs,after/native.csv,context/usage.txt} review/
+          python3 - <<'PY'
+          import csv, hashlib, shutil
+          from pathlib import Path
+          with open('audit-dec/results/assetreview/asset-images.csv', encoding='utf-8-sig', newline='') as stream:
+              rows = list(csv.DictReader(stream))
+          assert len(rows)==len(set(row['id'] for row in rows))==75
+          assert sum(1 for row in rows if row['previous_frame_path'])==30
+          for row in rows:
+              source=Path(row['source_path'])
+              assert source.is_relative_to(Path('app/src/main'))
+              data=source.read_bytes()
+              assert len(data)==int(row['bytes_after'])
+              assert hashlib.sha1(f'blob {len(data)}\0'.encode()+data).hexdigest()==row['git_blob_sha1']
+              for key in ('source_path','usage_frame_path','native_detail_path','previous_frame_path'):
+                  if not row[key]: continue
+                  file=Path(row[key])
+                  assert not file.is_absolute() and '..' not in file.parts and file.parts[0] in ('app','evidence')
+                  dst=Path('review')/file
+                  dst.parent.mkdir(exist_ok=True,parents=True)
+                  shutil.copyfile(file,dst)
+          for folder in ('before','after','context','reader','refresh','recheck','missing'):
+              src=Path('evidence')/folder
+              dst=Path('review')/src
+              dst.mkdir(exist_ok=True,parents=True)
+              for file in src.iterdir():
+                  if file.name.startswith(('zoom-', 'guide-source-', 'example-')) or file.name in ('guide-capture-provenance.json','net-default.txt','actual-settings.webp','actual-settings.xml','manifest.json'):
+                      shutil.copyfile(file,dst/file.name)
+          print('Registry complete',len(rows),'rows')
+          PY
+          cp --parents app/src/main/assets/guide/ru/manifest.json review/
+          cd review
+          find app audit-dec evidence -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asset-review-75
+          path: review/
+          retention-days: 30
+          compression-level: 1
+          if-no-files-found: error
