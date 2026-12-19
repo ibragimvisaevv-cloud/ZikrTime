@@ -102,8 +102,9 @@ def gps():
  deny_location()
  root=capture('denied')
  assert find_control(root,russian('place_location_unavailable'),'text') is not None
- assert find_control(root,'places_search') is not None
- return texts(root)
+ assert locate_control('places_search') is not None
+ capture('denied-search-visible')
+ return dict(city_fallback=texts(root),search_visible_after_scroll=True)
 def zoom():
  profile_reset()
  root=start()
@@ -263,9 +264,13 @@ def restore_pan():
  profile_reset()
  root=start()
  l,t,r,b=bounds(find_control(root,"places_map"))
- shell('input','swipe',(l+r)//2,t+160,(l+r)//2,b-160,800)
- time.sleep(1.0)
- after=camera(ui())
+ initial=camera(root)
+ for i in range(3):
+  shell('input','swipe',int(l+(r-l)*.72),(t+b)//2,int(l+(r-l)*.28),(t+b)//2,700)
+  time.sleep(1)
+  after=camera(ui())
+  if camera_changed(initial,after): break
+ assert camera_changed(initial,after),(initial,after)
  tap_control(russian("place_hide_map"),"text")
  assert find_control(ui(),'places_map') is None
  tap_control(russian("place_show_map"),"text")
@@ -279,11 +284,12 @@ def restore_pan():
   shell("input","swipe",420,490,420,1350,400)
  else: raise AssertionError('Cannot find restored map')
  assert all(abs(a-b)<.00001 for a,b in zip(after,restored)),(after,restored)
- return dict(before=after,restored=restored)
+ return dict(initial=initial,before=after,restored=restored)
 
 def checks():
  adb('install','debug.apk')
  assert shell('getprop','ro.kernel.qemu').strip()=='1' and shell('run-as',PKG,'id').strip()
+ shell('settings','put','global','http_proxy','127.0.0.1:9')
  shell('cmd','connectivity','airplane-mode','enable')
  shell('svc','wifi','disable')
  shell('svc','data','disable')
