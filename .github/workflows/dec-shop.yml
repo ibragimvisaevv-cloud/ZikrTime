@@ -18,7 +18,7 @@ jobs:
         with:
           name: isolated-shop-api
           path: seed
-          run-id: 50542598438
+          run-id: 50544383424
           github-token: ${{ github.token }}
       - uses: actions/setup-java@v4
         with:

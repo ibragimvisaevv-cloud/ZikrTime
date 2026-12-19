@@ -56,7 +56,7 @@ data=Path("seed/acceptance")
 cat=json.loads((data/'catalog.json').read_text())
 assert len(cat["sellers"])==1 and len(cat["products"])==1
 assets=app/'debug/assets/qa/verified'
-photos=[cat['sellers'][0]['logo'],*cat['products'][0]['images']]
+photos=[cat['sellers'][0]['logo'],cat['sellers'][0]['cover'],*cat['products'][0]['images']]
 raw=json.dumps(cat,ensure_ascii=False)
 for link in photos:
     assert link.startswith("https://storage.yandexcloud.net/zikrtime-shop/img/")
@@ -66,5 +66,6 @@ for link in photos:
     dest.parent.mkdir(parents=True,exist_ok=True)
     shutil.copyfile(data/path,dest)
     raw=raw.replace(link,'asset:qa/verified/'+path)
+assert len(photos)==3 and 'https://storage.yandexcloud.net/zikrtime-shop/img/' not in raw
 Path('seed/fixture.json').write_text(raw)
 print('NO external transport. Seeded published catalog photos',len(photos))
