@@ -61,6 +61,7 @@ def index(p,url='',utc='',expected=''):
     return k
 ref={}
 supplement={}
+incomplete=[]
 rejected=[]
 exceptions=[]
 seen=Counter()
@@ -164,7 +165,7 @@ def cdum():
         assert len(blocks)>0 and all(b==blocks[0] for b in blocks[1:]),(city,len(blocks))
         for n,row in enumerate(blocks[0]):
             day=date(2026,1,1)+timedelta(days=n)
-            if wds[day.weekday()].lower() not in row[0].lower():print("WARNING weekday",city,day,row[0])
+            assert wds[day.weekday()].lower() in row[0].lower(),(city,day,row[0])
             vals=[norm(x).strip('* ').replace('\u200b','') for x in row[1:]]
             note='календарь ЦДУМ на 2026 год'
             if '*' in str(row):note+=' · пометка издателя *'
@@ -179,7 +180,10 @@ def sajda():
             if not ln.startswith('декабрь '):continue
             cols=ln.split('|')
             d=date(2026,12,int(cols[0].split()[-1]))
-            if len(cols)<8 or not all(re.fullmatch(r'\d{1,2}:\d\d',e) for e in cols[2:8]):continue
+            assert len(cols)>=8
+            if not all(re.fullmatch(r'\d{1,2}:\d\d',e) for e in cols[2:8]):
+                incomplete.append([city,d.isoformat(),*cols[2:8],'Sajda',lines[0],index(p,lines[0]),'месяц с неполным набором событий','main','нет одного или нескольких значений'])
+                continue
             put(city,d,cols[2:8],'Sajda',lines[0],p,'публичный сервис, метод и Аср в снимке не указаны',target=supplement)
 
 
@@ -420,8 +424,6 @@ def chechnya():
     index(paper/'positions-page-4.json',link,zori['at'])
     out=O/'print'
     out.mkdir(exist_ok=True)
-    for fn in ('p4.png','requests.json','positions-page-4.json','times-page-4.txt','dum.json','mosque.json'):
-        shutil.copyfile(paper/fn,out/fn)
     mirror={}
     for city in ('grozny','gudermes'):
         for mon in range(1,13):
@@ -439,7 +441,7 @@ def chechnya():
                 mirror[city,d]=vals
     cols=[[96,134,170,207,246,286],[366,404,438,469,508,552],[628,667,704,741,780,820],[902,940,973,1004,1043,1088]]
     positions=read(paper/'positions-page-4.json')
-    manual={}
+    manual={"02-08/sunrise":"07:02","02-09/sunrise":"07:01","02-24/sunrise":"06:39","02-25/sunrise":"06:38","02-26/sunrise":"06:36","02-27/sunrise":"06:34","02-28/sunrise":"06:32","03-11/fajr":"05:02","03-12/fajr":"05:01","03-14/sunrise":"06:08","03-15/sunrise":"06:06","03-16/sunrise":"06:04","03-17/sunrise":"06:02","03-18/sunrise":"06:01","04-09/fajr":"04:06","04-11/fajr":"04:02","04-16/sunrise":"05:09","04-17/sunrise":"05:07","04-18/sunrise":"05:06","04-19/sunrise":"05:04","05-01/asr":"16:02","05-01/dhuhr":"12:30","05-01/fajr":"03:23","05-01/isha":"20:35","05-01/maghrib":"19:02","05-01/sunrise":"04:46","05-06/maghrib":"19:08","05-09/fajr":"03:09","05-12/fajr":"03:03","05-14/fajr":"03:00","05-30/fajr":"02:38","06-12/sunrise":"04:11","07-09/sunrise":"04:20","07-10/sunrise":"04:21","07-11/sunrise":"04:21","07-12/sunrise":"04:22","07-13/sunrise":"04:23","07-14/sunrise":"04:24","07-15/sunrise":"04:25","07-16/sunrise":"04:25","07-17/sunrise":"04:26","07-18/sunrise":"04:27","07-19/sunrise":"04:28","07-20/sunrise":"04:29","07-23/fajr":"03:01","07-24/fajr":"03:03","07-26/fajr":"03:06","07-27/fajr":"03:07","07-28/fajr":"03:09","09-06/fajr":"04:09","10-12/sunrise":"06:03","11-20/fajr":"05:38","12-02/sunrise":"07:08","12-13/fajr":"06:00","12-14/fajr":"06:00","12-15/fajr":"06:01","12-16/fajr":"06:02","12-19/fajr":"06:03","12-24/fajr":"06:06","12-25/fajr":"06:06","12-26/fajr":"06:07","12-27/fajr":"06:07","12-28/fajr":"06:07"}
     disagreements=[]
     cells=[]
     mismatches=[]
@@ -463,15 +465,16 @@ def chechnya():
                 source='визуально' if key in manual else 'позиции PDF'
                 val=manual.get(key,rendered)
                 if not val:
-                    val='?'
+                    raise ValueError(f'нечитаемая ячейка {key}')
                 if val!=mirror['grozny',d][pos]:
                     mismatches.append([d,events[pos],val,mirror['grozny',d][pos]])
                 if val!=rendered:disagreements.append([key,raw,val])
                 cells.append([d,events[pos],x,y,raw,val,source])
                 vals.append(val)
-            if '?' in vals: continue
             for city in ('grozny','gudermes'):
                 put(city,d,vals,'ДУМ ЧР · «Зори ислама», 08.01.2026 №1 (593), стр. 4',link,paper/'p4.png','расписание Чеченской Республики на 2026 г., координаты PDF и визуальная проверка')
+    assert {d.isoformat() for d,_,_,_ in mismatches}=={'2026-03-16','2026-05-01','2026-06-12','2026-11-20'}
+    assert len(disagreements)==55
     print('RECOVERED print',len(cells),'manual',len(manual),'corrected',len(disagreements),'disagreements vs mirror',mismatches[:75])
     write('print/cells.csv',['date','event','x','y','pdf_text','verified','method'],cells)
     write('print/visual.csv',['key','text_layer','visible'],disagreements)
@@ -533,11 +536,27 @@ write('unconfirmed-year.csv',header,[v[:13] for v in undated])
 write('comparison.csv',cmp_fields,sorted(exact+undated+errors))
 write('mismatches.csv',cmp_fields,errors)
 write('rejected.csv',header+['reason'],rejected+source_only)
+print('ISSUE partial',len(incomplete),Counter(x[0] for x in incomplete))
+write('incomplete.csv',header+['reason'],incomplete)
 write('supplementary.csv',header,sorted(supplement.values()))
 write('missing.csv',['id','date','edition'],missing)
 write('sources.csv',['file','url','utc','bytes','sha256','digest_status'],[(k,*v) for k,v in sorted(assets.items())])
 write('exceptions.csv',['group','detail'],exceptions)
-info={'app':len(app),'primary_dated_exact':sum(x[12]=='main'for x in exact),'alternate_dated_exact':sum(x[12]=='alt'for x in exact),'position_no_year':len(undated),'not_comparable':len(rejected)+len(source_only),'mismatches':len(errors),'additional':len(supplement),'missing':len(missing),'exceptions':len(exceptions),'missing_groups':{str(k):v for k,v in total.items()},'by_publisher':dict(publisher_counts)}
+info={'app':len(app),'primary_dated_exact':sum(x[12]=='main'for x in exact),'alternate_dated_exact':sum(x[12]=='alt'for x in exact),'position_no_year':len(undated),'not_comparable':len(rejected)+len(source_only),'mismatches':len(errors),'additional':len(supplement),'incomplete':len(incomplete),'missing':len(missing),'exceptions':len(exceptions),'missing_groups':{str(k):v for k,v in total.items()},'by_publisher':dict(publisher_counts)}
 (O/'totals.json').write_text(json.dumps(info,ensure_ascii=False,indent=2))
 if exceptions:raise AssertionError(exceptions)
 if errors or source_only:raise AssertionError("Mismatched or unregistered data")
+
+import shutil
+for rid in ['50535551830','50535562617','50550332911','155927522001','155925580898']:
+    root=R/rid
+    assert root.is_dir()
+    selected=[p for p in root.iterdir() if p.as_posix() in assets or p.name in ('requests.json','metadata.csv','data.json','metadata.json','times-page-4.txt')]
+    (O/root).mkdir(parents=True,exist_ok=True)
+    for p in sorted(selected):
+        assert p.is_file()
+        shutil.copyfile(p,O/p)
+        assert digest(p)==digest(O/p)
+    print("READ",rid,len(selected),sum(p.stat().st_size for p in selected))
+assert len(missing)==30 and all(c=='saratov' and d.startswith('2026-11-') and e=='main' for c,d,e in missing)
+assert len(exact)==41231 and len(undated)==1095
