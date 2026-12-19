@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="azkar_marked">Marked %1$d / %2$d</string>
+    <string name="azkar_missing">Go to the first unmarked item</string>
+    <string name="azkar_day_change">This reading was started on a different day. Start over to reset the counts for this period, or continue with your saved counts.</string>
+    <string name="azkar_resume_day">Continue reading</string>
+    <string name="azkar_restart_day">Start over</string>
+    <string name="azkar_meaning_note">This is a translation of the meaning. The transliteration is a reading aid and cannot fully convey Arabic pronunciation.</string>
+</resources>

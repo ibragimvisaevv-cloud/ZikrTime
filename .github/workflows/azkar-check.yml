@@ -14,13 +14,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -eu
-          gh run download 50533722652 -n isolated-debug -D base
-          (cd base; sha256sum -c debug.sha256)
-          cp base/debug.apk azkar.apk
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: |
+          set -o pipefail
+          bash gradlew :app:testDebugUnitTest :app:assembleDebug --console=plain 2>&1 | tee compile.log
+          cp app/build/outputs/apk/debug/app-debug.apk azkar.apk
       - name: Enable KVM
         run: |
           sha256sum azkar.apk
@@ -44,5 +46,6 @@ jobs:
           name: azkar-reading
           path: |
             ci-out/**
+            app/build/test-results/testDebugUnitTest/TEST-*Azkar*.xml
             !ci-out/synthetic-prefs.xml
             !ci-out/pref-read-*.xml

@@ -23,9 +23,9 @@ def fast_scroll(down=True):
     else:shell('input','swipe',64,420,64,1770,120)
     time.sleep(.95)
 def button(id,name=None):
-    assert id in {'azkar_source','azkar_count','azkar_next','azkar_previous','azkar_morning_tab','azkar_evening_tab','reader_options'},id
+    assert id in {'azkar_source','azkar_count','azkar_next','azkar_previous','azkar_morning_tab','azkar_evening_tab','reader_options','azkar_resume_day','azkar_restart_day'},id
     ctl=locate_control(id)
-    assert ctl.get('package')==PKG
+    assert ctl.get('package')==PKG and ctl.get('enabled')!='false',(id,ctl.attrib)
     x,y,r,b=bounds(ctl)
     if name:screenshot(name)
     return ((x+r)//2,(y+b)//2)
@@ -60,20 +60,22 @@ def profile():
     assert after['morning']['index']==1 and sum(after['morning']['counts'].values())==1
     assert prefs()['total_answered']=='37' and json.loads(prefs()['azkar_reading_v1'])['evening']['index']==2
     event('preserved',after=after['morning']['index'],counts=after['morning']['counts'])
-def select_tab(title):
-    t=ui()
-    matches=[n for n in t.iter('node') if n.get('text')==title and n.get('package')==PKG]
-    assert len(matches)==1,(title,texts(t)[:6])
-    x,y,r,b=visible_bounds(t,matches[0]);assert r-x>24 and b-y>15
-    shell('input','tap',(x+r)//2,(y+b)//2)
-    time.sleep(.65)
 
-def before():
+EXPECTED={"morning":[["morning_kingdom",1,"Muslim 2723b · Hisn al-Muslim 77","О благе наступившего дня"],["morning_bika",1,"Abu Dawud 5068 (sahih, al-Albani)","С Тобой мы встречаем утро"],["ikhlas",3,"Qur’an 112:1–4 · Abu Dawud 5082 (hasan)","Сура «Аль-Ихляс»"],["falaq",3,"Qur’an 113:1–5 · Abu Dawud 5082 (hasan)","Сура «Аль-Фаляк»"],["nas",3,"Qur’an 114:1–6 · Abu Dawud 5082 (hasan)","Сура «Ан-Нас»"],["sayyid_istighfar",1,"Al-Bukhari 6306","Саййид аль-истигфар"],["bismillah_protection",3,"Abu Dawud 5088 (sahih, al-Albani)","С именем Аллаха"],["subhanallah_100",100,"Muslim 2692","Прославление и хвала"],["morning_creation_praise",3,"Muslim 2726a","Утреннее прославление"]],"evening":[["evening_kingdom",1,"Muslim 2723b","О благе наступившей ночи"],["evening_bika",1,"Abu Dawud 5068 (sahih, al-Albani)","С Тобой мы встречаем вечер"],["ikhlas",3,"Qur’an 112:1–4 · Abu Dawud 5082 (hasan)","Сура «Аль-Ихляс»"],["falaq",3,"Qur’an 113:1–5 · Abu Dawud 5082 (hasan)","Сура «Аль-Фаляк»"],["nas",3,"Qur’an 114:1–6 · Abu Dawud 5082 (hasan)","Сура «Ан-Нас»"],["sayyid_istighfar",1,"Al-Bukhari 6306","Саййид аль-истигфар"],["bismillah_protection",3,"Abu Dawud 5088 (sahih, al-Albani)","С именем Аллаха"],["subhanallah_100",100,"Muslim 2692","Прославление и хвала"],["evening_perfect_words",3,"At-Tirmidhi 3604b (sahih, Darussalam)","Защита совершенными словами Аллаха"]]}
+LOCALIZED={"tr":"Bugünün hayrını dilemek","az":"Bu günün xeyrini diləmək","uz":"Bugungi kunning yaxshiligini so‘rash","tg":"Дархости хайри имрӯз","kk":"Бүгінгі күннің жақсылығын тілеу","ky":"Бүгүнкү күндүн жакшылыгын тилөө","ru":"О благе наступившего дня","en":"Asking for the good of the day"}
+
+def previous_day():
+    data=state()
+    data['morning']['day']='2023-01-02'
+    put_pref('azkar_reading_v2','string',json.dumps(data))
+    start_route()
+
+def verify_profile():
     profile()
-    select_tab('Вечерние азкары')
+    hit('azkar_evening_tab')
     capture('evening1',observe('azkar_source'))
     assert state()['evening']['index']==0
-    select_tab('Утренние азкары')
+    hit('azkar_morning_tab')
     assert state()['morning']['index']==1
     event('switch',index=state()['morning']['index'])
     for i in range(1,9):
@@ -81,16 +83,93 @@ def before():
         hit('azkar_next',f'finish-{i+1}' if i==8 else None)
         if i<8:assert state()['morning']['index']==i+1
     end=state()
-    observed=countEvents()
-    event('skipped',complete=end['morning']['complete'],counts=end['morning']['counts'],progress=observed)
-    assert observed==1 and end['morning']['complete'] and sum(end['morning']['counts'].values())==1
+    event('skipped',complete=end['morning']['complete'],counts=end['morning']['counts'],progress=countEvents(),returned=end['morning']['index'])
+    assert countEvents()==0 and not end['morning']['complete'] and end['morning']['index']==1
+    capture('unmarked')
+    fast_scroll()
+    hit('azkar_previous')
+    assert state()['morning']['index']==0
+    previous_day()
+    hit('azkar_resume_day','resume')
+    assert state()['morning']['counts']=={'morning_kingdom':1}
+    previous_day()
+    hit('azkar_restart_day','restart')
+    assert state()['morning']['counts']=={} and state()['morning']['index']==0
+    assert state()['evening']['sessionId']==end['evening']['sessionId']
+    event('day',restart=state()['morning']['counts'],evening_preserved=True)
+
+def all_cards():
+    for idx,period in enumerate(('morning','evening')):
+        start_route()
+        if period=='evening':hit('azkar_evening_tab')
+        for i,(ident,n,cite,title) in enumerate(EXPECTED[period]):
+            t=capture(f'{period}-{i+1}-head',observe('azkar_source'))
+            assert title in texts(t),(title,texts(t)[:8])
+            assert state()[period]['index']==i
+            hit('azkar_source')
+            sheet=capture(f'{period}-{i+1}-cite')
+            assert cite in texts(sheet),(cite,texts(sheet)[:3])
+            back()
+            fast_scroll()
+            if n==100:
+                for j in range(5):
+                    hit('azkar_count',n=20)
+                    assert state()[period]['counts'][ident]==(j+1)*20,state()[period]['counts']
+                    if j==2:
+                        start_route()
+                        if period=='evening':hit('azkar_evening_tab')
+                        assert state()[period]['index']==i and state()[period]['counts'][ident]==60
+                        fast_scroll()
+            else:hit('azkar_count',n=n)
+            assert state()[period]['counts'][ident]==n
+            assert countEvents()==idx
+            event('card',period=period,id=ident,count=n,source=cite)
+            hit('azkar_next',f'{period}-{i+1}-count')
+        assert state()[period]['complete'] and countEvents()==idx+1
+        assert sum(state()[period]['counts'].values())==118
+        event('complete',period=period,total=118,progress=countEvents())
     start_route('progress')
     capture('progress')
-    start_route('azkar','tr')
-    t=capture('tr')
-    event('tr',mixed=any('Asking for' in x for x in texts(t)),labels=texts(t)[:8])
+    assert prefs()['total_answered']=='37' and json.loads(prefs()['azkar_reading_v1'])['evening']['index']==2
+
+def languages_and_rotation():
+    for lang,label in LOCALIZED.items():
+        start_route('azkar',lang)
+        t=capture('language-'+lang,observe('azkar_title'))
+        assert label in texts(t),(lang,label,texts(t)[:8])
+        event('locale',language=lang,label=label)
+    put_pref('appearance','string','dark')
+    start_route()
+    hit('reader_options')
+    t=capture('text-size',observe('reader_scale'))
+    l,u,r,b=visible_bounds(t,find_control(t,'reader_scale'))
+    shell('input','tap',r-10,(b+u)//2)
+    time.sleep(.8)
+    capture('maximum')
+    back()
+    shell('wm','size','900x2100')
+    shell('settings','put','system','font_scale','1.35')
+    time.sleep(2)
+    capture('large-font',observe('reader_options'))
+    locate_control('azkar_arabic')
+    capture('large-arabic')
+    hit('azkar_count','large-controls')
+    assert state()['morning']['counts']=={'morning_kingdom':1}
+    before=state()
+    shell('settings','put','system','user_rotation',1)
+    time.sleep(2)
+    capture('landscape',observe('reader_options'))
+    shell('settings','put','system','user_rotation',0)
+    time.sleep(2)
+    capture('portrait',observe('reader_options'))
+    assert state()==before
+    event('rotation',restored=True,count=state()['morning']['counts'])
+
 if __name__=='__main__':
-    try:before()
+    try:
+        verify_profile()
+        all_cards()
+        languages_and_rotation()
     except Exception:
         traceback.print_exc()
         try:

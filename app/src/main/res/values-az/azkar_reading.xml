@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="azkar_marked">İşarələnib %1$d / %2$d</string>
+    <string name="azkar_missing">İlk işarələnməmiş zikrə keç</string>
+    <string name="azkar_day_change">Bu oxunuşa başqa gün başlamısınız. Qaldığınız yerdən davam edə və ya bu bölmədəki sayları sıfırlayıb yenidən başlaya bilərsiniz.</string>
+    <string name="azkar_resume_day">Oxumağa davam et</string>
+    <string name="azkar_restart_day">Yenidən başla</string>
+    <string name="azkar_meaning_note">Mətn mənaca tərcümədir. Latın hərfləri ilə yazılış oxumağa kömək edir, ərəb dilindəki tələffüzü tam əks etdirmir.</string>
+</resources>

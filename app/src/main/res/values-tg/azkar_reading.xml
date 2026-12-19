@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="azkar_marked">Қайд шуд %1$d аз %2$d</string>
+    <string name="azkar_missing">Ба зикри аввалини қайднашуда</string>
+    <string name="azkar_day_change">Шумо хонданро рӯзи дигар оғоз карда будед. Метавонед аз ҷои сабтшуда идома диҳед ё шумораҳоро дар ин бахш ба сифр баргардонда, аз нав оғоз кунед.</string>
+    <string name="azkar_resume_day">Идомаи хондан</string>
+    <string name="azkar_restart_day">Аз нав оғоз кардан</string>
+    <string name="azkar_meaning_note">Ин тарҷумаи маъност. Овонависӣ ба хондан кумак мекунад, вале талаффузи арабиро пурра инъикос намекунад.</string>
+</resources>
