@@ -1,0 +1,59 @@
+name: Offline screen evidence
+on:
+  push:
+    branches: [ci/dec-assets-guide]
+    paths: ['.github/workflows/asset-evidence.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          for variant in refresh; do
+            gh run download 50547926729 -n "asset-$variant" -D "snapshots/$variant"
+          done
+      - run: |
+          set -euo pipefail
+          sudo apt-get -qq update
+          sudo apt-get -qq install webp >/dev/null
+          for variant in refresh; do
+            root=snapshots/$variant
+            dest=evidence/$variant
+            mkdir -p "$dest"
+            cp "$root"/net-default.txt "$dest/"
+            for shot in "$root"/screens/*.png; do
+              [ -s "$shot" ] || continue
+              filename=$(basename "$shot" .png)
+              case "$filename" in
+                example-*|zoom-*|guide-source-*|actual-*|failure-*|drawable-*) ;;
+                *) exit 1 ;;
+              esac
+              if [ -f "$root/$filename.xml" ]; then cp "$root/$filename.xml" "$dest/"; fi
+              if [[ "$filename" != guide-source-* ]]; then
+                cwebp -quiet -q 88 "$shot" -o "$dest/$filename.webp"
+              fi
+            done
+            if [ -f "$root/guide-capture-provenance.json" ]; then
+              cp "$root/guide-capture-provenance.json" "$dest/"
+              cp "$root"/guide-assets/ru/{*.webp,manifest.json} "$dest/"
+            fi
+          done
+          find evidence -type f -print0 | sort -z | xargs -0 sha256sum > ledger.sha256
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f evidence ledger.sha256
+          git commit -m "Collect only emulator screens and target coordinates for offline inspection"
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git push origin HEAD:refs/heads/ci/dec-assets-guide
