@@ -140,69 +140,39 @@ def snapshot(tag):
         print('Unexpected system window',latest.get('pkg'))
         raise RuntimeError('Unexpected window after '+tag)
     return save(tag,r)
+def explain(phase):
+    ui=sh('dumpsys','activity','service','com.android.systemui/.SystemUIService')
+    out=ui.split("EdgeBackGestureHandler:")[-1].splitlines()[:36]
+    print("ZTEDGE",phase,' | '.join(k.strip() for k in out if re.search('Plugin|Width|Enabled|Gesture|NavBar|mDisplay|mIs|Exclusion',k))[:1450])
+    profile_state(phase)
 def main():
     startapp()
-    profile_state('gesture')
     first()
-    write('Grozny')
-    r=snapshot('01-ime-search')
-    assert hasime()and hit(r,'$input')[14]
-    # The system keyboard action is at the lower right in this AVD, without any text suggestions tapped.
     print('ZT_DISPLAY',sh('wm','size'),sh('wm','density'))
-    sh('input','tap',668,1164)
-    r=snapshot('02-ime-search-result')
-    check('IME search',not hasime() and hit(r,'$input') and hit(r,'$input')[2]=='Grozny',ime=hasime(),field=label(r,hit(r,'$input')))
-    closeime()
-    r,n=waittag('$input',6,.35)
-    tapnode(n)
-    time.sleep(.7)
-    assert hasime()
-    sh('input','keyevent','KEYCODE_NUMPAD_ENTER')
-    r=snapshot('03-numpad-enter')
-    check('Numpad Enter',not hasime()and hit(r,'$input')and hit(r,'$input')[2]=='Grozny',ime=hasime(),field=label(r,hit(r,'$input')))
-    closeime()
-    r,n=waittag('choose_city_grozny',5,.5)
-    tapnode(n)
-    waittag('onboarding_step_3')
-    r=snapshot('04-schedule')
     sh('settings','put','global','animator_duration_scale','1')
     sh('settings','put','global','transition_animation_scale','1')
     sh('settings','put','global','window_animation_scale','1')
-    time.sleep(.6)
-    done=False
-    for i,(start,end,y,ms) in enumerate([(7,388,731,170),(712,339,635,170),(0,390,500,130),(719,310,883,230),(7,571,917,340)]):
-        if not hit(r,'onboarding_step_3'):break
-        sh('input','touchscreen','swipe',start,y,end,y,ms)
-        time.sleep(.7)
-        r=snapshot('05-edge-'+str(i))
-        if hit(r,'onboarding_step_2'):done=True;break
-    check('edge back with system animation',done,attempts=i+1)
-    sysui=sh('dumpsys','activity','service','com.android.systemui/.SystemUIService')
-    lines=[x.strip()for x in sysui.splitlines() if re.search('EdgeBack|EdgeWidth|mAllowGesture|mEdgeHeight|mIsBackGestureAllowed|mIsGesturalModeEnabled|mBackGesture|BackGestureClassifier|mIsNavBarShown|mIsNavBarTransient|mNavBarMode|EdgeSwipe|mCurrentRotation',x)]
-    print("ZTEDGE",lines[:28])
-    if not done:
-        # Keep an app page open, use normal motion and the same user interaction with more samples.
-        sh('input','touchscreen','swipe',12,631,533,641,430)
-        r=snapshot('05-edge-slow')
-        check('edge-back-second',bool(hit(r,'onboarding_step_2')))
-        if hit(r,'onboarding_step_2'):done=True
-    if not done:
-        sh('input','keyevent',4)
-        r=snapshot('05-key-back')
-    assert hit(r,'onboarding_step_2')
-    system=profile_state('before-buttons')
-    if not any('com.android.internal.systemui.navbar.threebutton' in v for v in system):
-        check('three-button mode available',False)
-        return
-    sh('cmd','overlay','enable-exclusive','--category','com.android.internal.systemui.navbar.threebutton')
-    time.sleep(2)
-    system=profile_state('buttons')
-    assert any('[x] com.android.internal.systemui.navbar.threebutton' in v for v in system)
-    r=snapshot('06-buttons')
-    assert hit(r,'onboarding_step_2') and not hasime()
-    sh('input','tap',180,1512)
-    r=snapshot('07-buttons-back')
-    check('three-button back',bool(hit(r,'onboarding_step_1')),text=[x[1]for x in r if x[1]][:10])
+    r=snapshot('01-begin')
+    for phase in ('phone','rebound'):
+        if phase=='rebound':
+            for mode in ('threebutton','gestural'):
+                sh('cmd','overlay','enable-exclusive','--category','com.android.internal.systemui.navbar.'+mode)
+                time.sleep(2)
+            r=snapshot('02-rebound')
+        explain(phase)
+        done=False
+        for i,(start,end,y,ms) in enumerate([(7,388,731,170),(712,339,635,170),(0,390,500,130),(719,310,883,230),(7,571,917,340)]):
+            if not hit(r,'onboarding_step_2'):break
+            sh('input','touchscreen','swipe',start,y,end,y,ms)
+            time.sleep(.45)
+            r=snapshot('03-'+phase+'-edge-'+str(i))
+            if hit(r,'onboarding_step_1'):done=True;break
+        check('edge back with '+phase,done,attempts=i+1)
+        explain(phase+'-after')
+        if done:return
+    sh('input','keyevent',4)
+    r=snapshot('04-hardware')
+    check('regular back',bool(hit(r,'onboarding_step_1')))
 start()
 try:main()
 finally:sock.sendall(b'end\n')

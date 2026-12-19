@@ -1,4 +1,4 @@
-name: Inspect software keyboard search, numeric Enter and system navigation
+name: Inspect edge-back handling with a phone hardware profile
 on:
   push:
     branches: [ci/dec-access-58]
@@ -40,10 +40,11 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
+          profile: pixel_2
           target: google_apis
           arch: x86_64
           disable-animations: true
-          emulator-options: -skin 720x1560 -dpi-device 320 -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           script: bash tools/back/run.sh
       - uses: actions/upload-artifact@v4
         if: always()
