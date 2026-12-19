@@ -1,0 +1,86 @@
+name: Android graphics inventory supplemental render
+on:
+  push:
+    branches: ['ci/dec-assets-104']
+    paths: ['tools/verification/asset104*', '.github/workflows/image-104-probe.yml', '**/InventoryProbeActivity.kt']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  inspect:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [after]
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    env:
+      GUIDE_APK_SOURCE_SHA: ${{ github.sha }}
+      GUIDE_APK_SOURCE_RUN: ${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build the diagnostic debug app
+        run: |
+          bash gradlew :app:assembleDebug --console=plain
+      - name: Prepare offline image inspection
+        run: |
+          python3 -m py_compile tools/verification/asset104.py
+          mkdir -p apk
+          cp app/build/outputs/apk/debug/app-debug.apk apk/app-debug.apk
+          sha256sum apk/app-debug.apk
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo apt-get -qq update
+          sudo apt-get -qq install webp
+          python3 -m pip install -q Pillow
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          ram-size: 3072M
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash tools/verification/asset104.sh ${{ matrix.mode }}
+      - name: Export lossless captures and measured controls
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: image-104-detail
+          path: ci-out/
+          retention-days: 14
+      - name: Preserve supplemental Android renders and captures
+        if: always() && hashFiles('ci-out/proofs104/*.png') != ''
+        run: |
+          set -euo pipefail
+          mkdir -p evidence104
+          cp ci-out/net-default.txt ci-out/proofs104/{*.tsv,*.png} evidence104/
+          for shot in ci-out/screens/*.png; do
+            [ -e "$shot" ] || continue
+            name=$(basename "$shot" .png)
+            case "$name" in
+              home-*|city|alarm|ramadan|counter|limit|more*) ;;
+              *) exit 1 ;;
+            esac
+            cwebp -quiet -q 92 "$shot" -o "evidence104/$name.webp"
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f evidence104
+          git commit -m "Preserve supplemental app captures and native widget renderings"
+      - name: Push only synthetic proof files
+        if: always() && hashFiles('evidence104/*.png') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git push origin HEAD:refs/heads/ci/dec-assets-104
