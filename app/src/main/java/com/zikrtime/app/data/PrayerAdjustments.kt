@@ -6,11 +6,10 @@ import java.util.Locale
 internal object PrayerAdjustments {
     const val migrated = "adj2_migrated"
 
-    fun key(city: City, prayer: Prayer): String {
-        val place = city.id?.let { "city_$it" }
-            ?: String.format(Locale.ROOT, "gps_%.4f_%.4f", city.latitude, city.longitude)
-        return "adj2_${place}_${prayer.name}"
-    }
+    fun place(city: City): String = city.id?.let { "city_$it" }
+        ?: String.format(Locale.ROOT, "gps_%.4f_%.4f", city.latitude, city.longitude)
+
+    fun key(city: City, prayer: Prayer): String = "adj2_${place(city)}_${prayer.name}"
 
     /** Old global adjustments belong only to the place selected at upgrade time. */
     fun migrate(existing: Map<String, *>, city: City): Map<String, Int> {

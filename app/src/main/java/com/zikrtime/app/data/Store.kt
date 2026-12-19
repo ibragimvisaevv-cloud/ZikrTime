@@ -44,6 +44,13 @@ object Store {
         cache.putAll(prefs.all)
         if (tasbihTarget == 34) tasbihTarget = 33
         migratePrayerAdjustments()
+        val additions = CityPrayerPreferences.migrate(cache, location)
+        if (additions.isNotEmpty()) {
+            val edit = prefs.edit()
+            additions.forEach { (key, value) -> edit.putString(key, value) }
+            edit.apply()
+            cache.putAll(additions)
+        }
         ProgressMigration.additions(prefs.all).forEach { (key, value) -> put(key, value) }
     }
 
@@ -73,22 +80,35 @@ object Store {
         )
 
     fun setLocation(city: City) {
-        put(K_CITY_ID, city.id ?: "")
-        put(K_CITY, city.name)
-        put(K_LAT, city.latitude.toFloat())
-        put(K_LON, city.longitude.toFloat())
+        // A crash or background read must never combine one city's ID with another city's coordinates.
+        val latitude = city.latitude.toFloat()
+        val longitude = city.longitude.toFloat()
+        prefs.edit().putString(K_CITY_ID, city.id.orEmpty()).putString(K_CITY, city.name)
+            .putFloat(K_LAT, latitude).putFloat(K_LON, longitude).apply()
+        androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot {
+            cache[K_CITY_ID] = city.id.orEmpty()
+            cache[K_CITY] = city.name
+            cache[K_LAT] = latitude
+            cache[K_LON] = longitude
+        }
     }
 
+    private fun placeKey(key: String) = CityPrayerPreferences.key(location, key)
+
+    var regionalPreferred: Boolean
+        get() = cache[placeKey(CityPrayerPreferences.REGIONAL)] != "false"
+        set(v) = put(placeKey(CityPrayerPreferences.REGIONAL), v.toString())
+
     var method: CalcMethod
-        get() = (cache[K_METHOD] as? String)?.let { runCatching { CalcMethod.valueOf(it) }.getOrNull() }
+        get() = (cache[placeKey(K_METHOD)] as? String)?.let { value -> CalcMethod.entries.find { it.name == value } }
             ?: com.zikrtime.app.prayer.RegionalTimes.defaultMethod()
-        set(v) = put(K_METHOD, v.name)
+        set(v) = put(placeKey(K_METHOD), v.name)
 
     var madhab: AsrMadhab
-        get() = runCatching { AsrMadhab.valueOf(str(K_MADHAB, AsrMadhab.STANDARD.name)) }.getOrDefault(AsrMadhab.STANDARD)
-        set(v) = put(K_MADHAB, v.name)
+        get() = AsrMadhab.entries.find { it.name == cache[placeKey(K_MADHAB)] } ?: AsrMadhab.STANDARD
+        set(v) = put(placeKey(K_MADHAB), v.name)
 
-    /** Разрешить сетевые обновления расписаний и определение часового пояса GPS-точки. */
+        /** Разрешить сетевые обновления расписаний и определение часового пояса GPS-точки. */
     var onlineTimes: Boolean
         get() = bool(K_ONLINE, true)
         set(v) = put(K_ONLINE, v)
@@ -102,6 +122,16 @@ object Store {
     fun adjustment(prayer: Prayer): Int = int(PrayerAdjustments.key(location, prayer), 0)
 
     fun setAdjustment(prayer: Prayer, minutes: Int) = put(PrayerAdjustments.key(location, prayer), minutes.coerceIn(-30, 30))
+
+    fun clearAdjustments() {
+        val keys = Prayer.entries.map { PrayerAdjustments.key(location, it) }
+        val editor = prefs.edit()
+        keys.forEach { editor.remove(it) }
+        editor.apply()
+        androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot {
+            keys.forEach { cache.remove(it) }
+        }
+    }
 
     private fun migratePrayerAdjustments() {
         if (prefs.getBoolean(PrayerAdjustments.migrated, false)) return
