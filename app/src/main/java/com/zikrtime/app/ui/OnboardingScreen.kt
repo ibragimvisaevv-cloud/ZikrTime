@@ -30,7 +30,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.zikrtime.app.R
@@ -55,9 +55,7 @@ fun OnboardingScreen(onCityChosen: (City) -> Unit) {
     BackHandler(enabled = shownStep > 0, onBack = previous)
     val titles = listOf(R.string.app_name, R.string.onboarding_language_title, R.string.onboarding_city_title,
         R.string.settings_prayer_times, R.string.onboarding_perms_title)
-    val spokenPage = stringResource(titles[shownStep])
-    BoxWithConstraints(Modifier.fillMaxSize().testTag("onboarding_step_$shownStep")
-        .semantics { paneTitle = spokenPage }) {
+    BoxWithConstraints(Modifier.fillMaxSize().testTag("onboarding_step_$shownStep")) {
         val narrowHeight = maxHeight < 420.dp ||
             (shownStep == 2 && WindowInsets.ime.getBottom(LocalDensity.current) > 0)
         val reveal = if (LocalDensity.current.fontScale > 1.3f) 80.dp else if (step == 0) maxHeight * .40f else 112.dp
@@ -67,7 +65,7 @@ fun OnboardingScreen(onCityChosen: (City) -> Unit) {
             // Reserve the available height for the field and the results while typing.
             if (!narrowHeight) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("ZikrTime", style = MaterialTheme.typography.titleLarge, color = Porcelain, modifier = Modifier.weight(1f))
+                    Text("ZikrTime", style = MaterialTheme.typography.titleLarge, color = Porcelain, modifier = Modifier.weight(1f).clearAndSetSemantics { })
                     ThemeQuickButton(compact = true, onLandscape = true)
                 }
                 Spacer(Modifier.height((reveal - 72.dp).coerceAtLeast(8.dp)))

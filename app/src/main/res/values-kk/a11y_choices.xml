@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_choice_selected">Таңдалды</string>
+    <string name="a11y_choice_unselected">Таңдалмады</string>
+</resources>
