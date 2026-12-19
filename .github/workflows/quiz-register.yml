@@ -7,40 +7,42 @@ permissions:
   contents: read
   actions: read
 jobs:
-  repeat:
+  evidence:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
         with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Run Kotlin 58 with deterministic isolated answer fixtures
+          ref: d9605b6e9209776ccafd8632244efcdce30ed782
+          persist-credentials: false
+          path: before
+          sparse-checkout: app/src/main/assets/quiz
+      - uses: actions/checkout@v4
+        with:
+          ref: 5200e9f9aaeb88782ee121364c338de7860b11b4
+          persist-credentials: false
+          path: ui-ru
+          sparse-checkout: app/src/main/assets/quiz
+      - name: Gather existing, isolated UI records
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          cp audit-bank/OfflineRegisterTest.kt app/src/test/java/com/zikrtime/app/quiz/
-          bash gradlew --console=plain :app:testDebugUnitTest --tests 'com.zikrtime.app.quiz.*' --tests 'com.zikrtime.app.data.Azkar*'
-          wc -l app/build/bank-replay/*.tsv
-      - name: Keep JUnit summaries
-        if: always()
+          gh run download 50546103244 -n quiz-ui-diagnostics -D evidence/ru
+          gh run download 50546683374 -n Quiz-101x7-UI-summary -D evidence/others
+          gh run download 50550261538 -n bank-data -D evidence/jvm
+      - name: Verify the offline register and all responses
         run: |
-          python3 - <<'PY'
-          import xml.etree.ElementTree as ET
-          from pathlib import Path
-          for p in Path("app/build/test-results/testDebugUnitTest").glob('TEST-*.xml'):
-              xml=ET.parse(p)
-              print("TEST",p.name,xml.getroot().get('tests'))
-              for f in xml.findall('.//failure'):print("FAILURE",p.name,f.text[:900])
-          PY
+          set -euo pipefail
+          python3 audit-bank/assemble.py
+          python3 audit-bank/check.py
+          (cd deliver && sha256sum -c SHA256SUMS.txt --quiet)
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: bank-data
-          path: |
-            app/build/bank-replay/
-            app/build/test-results/testDebugUnitTest/TEST-*.xml
-          if-no-files-found: warn
+          name: ZikrTime-58-Questions
+          path: deliver/
+          if-no-files-found: error
+          retention-days: 90
