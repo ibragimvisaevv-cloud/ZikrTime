@@ -142,7 +142,7 @@ figure{margin:0}figcaption{text-align:center;color:var(--brand);font-size:.83rem
 <p>Две последовательности по 118 повторов проверены с восстановлением каждого шага. Пропущенная карточка не закрывает подборку. Второй вызов завершения не зачисляет её повторно. Раскладка включает 144 позиции с учётом периодов и переводов.</p>
 </article>
 <article><h2>Файлы проверки</h2>
-<p>Распакуйте архив целиком, чтобы открывались 303 снимка и локальные таблицы. Ссылки на дополнительные языки ведут к отдельным архивам GitHub Actions.</p>
+<p>Распакуйте архив целиком, чтобы открывались 303 снимка и локальные таблицы. Ссылки на дополнительные языки ведут к отдельным архивам GitHub Actions.</p><div id="allScreens" class="downloads"></div>
 <div class="downloads" id="download"></div>
 <h3>Архивы экранов по языкам</h3><div class="downloads" id="urls"></div>
 </article>
@@ -172,6 +172,8 @@ function web(parent,url,title='Открыть источник'){
  if(!url||!/^https:\/\//.test(url))return;
  const a=put(parent,'a',title);a.href=url;a.target='_blank';a.rel='noopener noreferrer'
 }
+const full=@@FULL@@, external='@@ARCHIVE@@';
+if(!full)web(by('allScreens'),external,'Полный отчёт · 2 424 снимка');
 for(const [k,v] of Object.entries(data.l)){
  by('lang').add(new Option(v,k));
  web(by('urls'),data.u[k],v)
@@ -259,16 +261,17 @@ function openCard(e){
    for(const [n,b] of a.u.entries()){
      put(panel,'p',(n===0?'Верный ответ':'Неверный ответ')+' · '+b[2]+' · выбрана кнопка '+b[0]+' (вариант '+b[1]+') · '+(n===0?'1 балл':'0 баллов'));
    }
-   if(code()==='ru'){
+   if(full || code()==='ru'){
      const grid=put(panel,'div',null,'gallery');
      for(const [file,title] of [['prompt','Вопрос'],['feedback','Ответ'],['source','Источник']]){
        const figure=put(grid,'figure'),a=put(figure,'a');
-       a.href='screens/'+e.i+'-'+file+'.jpg';a.target='_blank';a.rel='noopener';
+       a.href='screens/'+(full?code()+'/':'')+e.i+'-'+file+'.jpg';a.target='_blank';a.rel='noopener';
        const pic=put(a,'img');pic.alt=title;pic.src=a.href;
        put(figure,'figcaption',title)
      }
    }else put(panel,'p','Ищите в архиве имена файлов, начинающиеся с «'+e.i+'».','tiny');
-   const ext=put(panel,'div',null,'links');web(ext,data.u[code()],'Архив экранов · '+data.l[code()]);
+   const ext=put(panel,'div',null,'links');if(!full)web(ext,external,'Отчёт со всеми снимками');
+   web(ext,data.u[code()],'Архив экранов · '+data.l[code()]);
  }else put(panel,'p','Для этого ID отдельного нажатия на экране в контрольной выборке нет.','tiny');
  dialog.showModal();dialog.scrollTop=0
 }

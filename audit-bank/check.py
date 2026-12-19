@@ -2,7 +2,7 @@ from pathlib import Path
 import tempfile, subprocess, shutil, sys, re, json
 from urllib.parse import urlparse
 import html as markup
-base=Path("deliver")
+base=Path(sys.argv[1] if len(sys.argv)>1 else "deliver")
 actual=(base/"ZikrTime-58-Questions.html").read_text(encoding="utf-8")
 script=r"""
 <script>
@@ -27,7 +27,7 @@ try {
     by('lang').value=k;by('lang').dispatchEvent(new Event('change'));
     by('search').value='quran_suras';update();ok(found.length===1,'id '+k);
     openCard(found[0]);ok(by('panel').querySelectorAll('li.good').length===2,'correct '+k);
-    ok(by('panel').querySelectorAll('img').length===(k==='ru'?3:0),'photos '+k);
+    ok(by('panel').querySelectorAll('img').length===(full||k==='ru'?3:0),'photos '+k);
     ok(by('panel').querySelector('details'),'diff '+k);
     by('panel').querySelector('details').open=true;
     const d=by('detail');ok(d.scrollWidth<=d.clientWidth+1,'modal '+k);
@@ -44,20 +44,21 @@ try {
  openCard(arabic);ok(by('panel').querySelector('.ar').dir==='rtl','Arabic direction');by('detail').close();
  switchView('method');ok(by('urls').children.length===8 && by('download').children.length===9,'links');bounds('sources');
  ok(!window.qaError,window.qaError)
- document.body.textContent='PASS QA '+n+' languages '+document.documentElement.clientWidth
-} catch (e){document.body.textContent='FAIL QA '+e.stack}
+ window.parent.postMessage('PASS QA '+n+' languages '+window.innerWidth,'*')
+} catch (e){window.parent.postMessage('FAIL QA '+e.stack,'*')}
 </script>"""
 program=shutil.which("google-chrome") or shutil.which("chromium")
 assert program
 for profile in [320,390,1360]:
- with tempfile.TemporaryDirectory() as td:
+ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:
   inp=Path(td)/'checks.html'
-  inp.write_text(actual.replace('</body>',script+'</body>'),encoding="utf-8")
-  cmd=[program,'--headless','--disable-background-networking','--disable-component-update','--no-default-browser-check','--no-first-run','--disable-dev-shm-usage','--disable-gpu','--user-data-dir='+td+'/profile','--window-size='+str(profile)+',900','--dump-dom',inp.as_uri()]
+  (Path(td)/'child.html').write_text(actual.replace('</body>',script+'</body>'),encoding="utf-8")
+  inp.write_text('<!doctype html><meta charset="utf-8"><body><script>window.onmessage=e=>document.body.textContent=e.data</script><iframe style="border:0;width:'+str(profile)+'px;height:860px" src="child.html"></iframe></body>',encoding='utf-8')
+  cmd=[program,'--headless','--disable-background-networking','--disable-component-update','--no-default-browser-check','--no-first-run','--disable-dev-shm-usage','--disable-gpu','--virtual-time-budget=5000','--user-data-dir='+td+'/profile','--window-size='+str(profile)+',900','--dump-dom',inp.as_uri()]
   if profile==390:cmd.insert(1,'--force-dark-mode')
   res=subprocess.run(cmd,capture_output=True,timeout=70)
   result=res.stdout.decode('utf-8','replace')
   s=re.search('<body[^>]*>(.*?)</body>',result,re.S)
   value=markup.unescape(s.group(1).strip()[:460] if s else '')
   print("BROWSER",profile,value)
-  assert res.returncode==0 and value.startswith("PASS QA 8 languages"), (res.stderr[-360:],value)
+  assert res.returncode==0 and value=="PASS QA 8 languages "+str(profile), (res.stderr[-360:],value)

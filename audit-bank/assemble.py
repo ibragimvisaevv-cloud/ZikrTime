@@ -78,6 +78,7 @@ for lang in langkeys:
     hashes.append([lang,sha(Path("before")/app/file),newfiles[lang]])
     for i,x in new[lang].items():
         y=new["ru"][i]
+        assert old[lang][i]['answer']==x['answer']==0
         assert all(y.get(k)==x.get(k) for k in ('answer','cat','difficulty','contentVersion','arabic')),(i,lang)
         assert x["cat"] in categories[lang] and x.get('contentVersion',1)>0
         assert x['q'].strip() and x['info'].strip() and ref(x).strip()
@@ -93,6 +94,7 @@ assert len(targets)==len(diff)==101 and set(targets)==diff
 assert sum(len(c) for c in changed_by.values())==774
 citation_only={i for i in diff if all(v=="источник" for v in changed_by[i].values())}
 assert len(citation_only)==49
+assert {i for i in diff if 'ru' not in changed_by[i]}=={i for i in diff if set(changed_by[i])=={'az'}} and len([i for i in diff if 'ru' not in changed_by[i]])==2
 print("BANK",len(allids),len(diff),"sources only",len(citation_only),"localized edits",sum(map(len,changed_by.values())))
 table(reports/"hashes.csv",["Язык","SHA-256 файла 57","SHA-256 файла 58"],hashes)
 coverage=rows(others/"coverage.csv")
@@ -223,7 +225,7 @@ for lang in langkeys:
     s=sum(bool(changed_by[i].get(lang)) for i in allids)
     missing57=sum(not url(x) for x in old[lang].values())
     ref57=sum(not ref(x) for x in old[lang].values())
-    assert missing57==83 and ref57==51
+    assert missing57==83 and ref57==51 and all(ref(x) or not url(x) for x in old[lang].values())
     loc_stats.append([lang,names[lang],len(allids),s,missing57,0,ref57,0,active[lang],len(targets),2*len(targets),6,ui_url(lang)])
 table(reports/'languages.csv',['Язык','Название','ID','Изменено локализаций','Без веб-ссылки в 57','Без веб-ссылки в 58','Без библиографической записи в 57','Без записи в 58','Выборов на JVM','ID на Android','Попыток на Android','Сценариев на Android','Архив экранов'],loc_stats)
 def displayed(q):
@@ -238,7 +240,7 @@ for i in allids:
     else:ru_change=changed_by[i].get('ru','Без изменений')
     ui_summary='8 языков, 16 попыток' if i in diff else 'Отдельной проверки ID на экране нет'
     ru_rows.append([i,status[i],typ,ru_change,langs_changed,categories['ru'][q['cat']],q['difficulty'],
-                  old['ru'][i]['q'],q['q'],correct(old['ru'][i]),correct(q),old['ru'][i]['info'],q['info'],ref(q),url(q),32,ui_summary])
+                  old['ru'][i]['q'],q['q'],correct(old['ru'][i]),correct(q),old['ru'][i]['info'],q['info'],ref(old['ru'][i]),url(old['ru'][i]),ref(q),url(q),32,ui_summary])
     tr={}
     for lang in langkeys:
         a,b=old[lang][i],new[lang][i]
@@ -251,7 +253,7 @@ for i in allids:
         details.append([i,lang,status[i],tag,desc,b['cat'],b['difficulty'],b['contentVersion'],*displayed(a),*displayed(b),4,2 if i in diff else 0])
     compact.append(dict(i=i,l=q['difficulty'],c=q['cat'],t=tr,x=i in diff,s=i in citation_only,m=langs_changed))
 head=['Вопрос','Арабский фрагмент','Вариант 1','Вариант 2','Вариант 3','Вариант 4','Номер верного варианта','Текст верного варианта','Пояснение','Ссылка на издание','Веб-ссылка']
-table(reports/'questions-ru.csv',['ID','Статус ID','Вид правки по 8 языкам','Что менялось в русском тексте','Изменены языки','Тема','Уровень','Вопрос 57','Вопрос 58','Ответ 57','Ответ 58','Пояснение 57','Пояснение 58','Источник 58','Веб-ссылка 58','Проверок на JVM','Проверок на экране'],ru_rows)
+table(reports/'questions-ru.csv',['ID','Статус ID','Вид правки по 8 языкам','Что менялось в русском тексте','Изменены языки','Тема','Уровень','Вопрос 57','Вопрос 58','Ответ 57','Ответ 58','Пояснение 57','Пояснение 58','Источник 57','Веб-ссылка 57','Источник 58','Веб-ссылка 58','Проверок на JVM','Проверок на экране'],ru_rows)
 table(reports/'translations.csv',['ID','Язык','Статус ID','Локализация','Изменённые поля','Тема','Уровень','Версия материала']+[h+' '+v for v in ('57','58') for h in head]+['Проверок JVM','Попыток на Android'],details)
 bundle=dict(b=compact,l=names,c=categories["ru"],u={k:ui_url(k) for k in langkeys},az=azkar)
 html=read(root/'report.html').replace('@@DATA@@',json.dumps(bundle,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c').replace('>',r'\u003e').replace('&',r'\u0026'))
@@ -269,6 +271,9 @@ totals={"ids":450,"translations":len(details),"verified":450-len(diff),"changed_
 for name in ('OfflineRegisterTest.kt','assemble.py','quiz-ids.json','report.html','check.py'):
     (OUT/'tools').mkdir(exist_ok=True)
     shutil.copyfile(root/name,OUT/'tools'/name)
+for name in ('choices.tsv','rewards.tsv','azkar.tsv'):
+    (OUT/'protocols'/'jvm').mkdir(exist_ok=True,parents=True)
+    shutil.copyfile(replay_path(name),OUT/'protocols'/'jvm'/name)
 for f in (evidence/'jvm').rglob('TEST-*.xml'):
     if 'Quiz' in f.name or 'Learning' in f.name or 'OfflineRegister' in f.name or 'Azkar' in f.name:
         (OUT/'junit').mkdir(exist_ok=True)

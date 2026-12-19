@@ -1,0 +1,46 @@
+name: Offline quiz register for 58
+on:
+  push:
+    branches: [ci/dec-question-backup]
+    paths: ['.github/workflows/quiz-register.yml','audit-bank/**']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  repeat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run Kotlin 58 with deterministic isolated answer fixtures
+        run: |
+          set -euo pipefail
+          cp audit-bank/OfflineRegisterTest.kt app/src/test/java/com/zikrtime/app/quiz/
+          bash gradlew --console=plain :app:testDebugUnitTest --tests 'com.zikrtime.app.quiz.*' --tests 'com.zikrtime.app.data.Azkar*'
+          wc -l app/build/bank-replay/*.tsv
+      - name: Keep JUnit summaries
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          for p in Path("app/build/test-results/testDebugUnitTest").glob('TEST-*.xml'):
+              xml=ET.parse(p)
+              print("TEST",p.name,xml.getroot().get('tests'))
+              for f in xml.findall('.//failure'):print("FAILURE",p.name,f.text[:900])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bank-data
+          path: |
+            app/build/bank-replay/
+            app/build/test-results/testDebugUnitTest/TEST-*.xml
+          if-no-files-found: warn
