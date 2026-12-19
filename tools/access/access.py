@@ -94,7 +94,10 @@ def focus(tag):
     data['focus'].append(dict(tag=tag,label=label(rows,x),action=status.get('ok',False),focused=x[17] or status.get('focused',False)))
 def hasime():
     raw=sh('dumpsys','input_method')
-    return 'mInputShown=true' in raw or 'mIsInputViewShown=true' in raw
+    first=re.search(r'\bmInputShown=(true|false)',raw)
+    if first:return first[1]=='true'
+    first=re.search(r'\bmIsInputViewShown=(true|false)',raw)
+    return bool(first and first[1]=='true')
 def run():
     sh('am','force-stop',P)
     sh('pm','clear',P)
@@ -108,7 +111,7 @@ def run():
         if icon:
             save('00-drawer',r)
             sh('input','tap',(icon[7]+icon[9])//2,(icon[8]+icon[10])//2)
-            time.sleep(2.5)
+            time.sleep(3.9)
             dump()
             data['icon']=latest['pkg']==P
     if not data['icon']:
@@ -150,15 +153,49 @@ def run():
     data['typed']=x[2] if x else ''
     data['input_label_after']=label(r,x)
     data['input_hint_after']=x[20] if x else ''
-    data['keyboard_result_visible']=any(("гроз" in y[2].lower() or "groz" in y[2].lower())and y[2]!='Grozny' and y!=x for y in r)
+    data['keyboard_result_visible']=bool(hit(r,'choose_city_grozny'))
+    data['result_name']=label(r,hit(r,'choose_city_grozny'))
+    data['result_is_radio']=any('RadioButton' in y[3] for y in r)
     data['keyboard_focused']=bool(x and x[14])
     if data["ime"]:
-        sh('input','keyevent',4);time.sleep(.6)
+        sh('input','keyevent',4);time.sleep(1.0)
         data["keyboard_closed"]=not hasime()
         waittag('onboarding_step_2')
     sh('input','keyevent',4);time.sleep(.45)
     r=save('07-back')
     data['system_back']=hit(r,'onboarding_step_1') is not None
+    if data['system_back']:
+        tap('onboarding_next');waittag('onboarding_step_2')
+        rows,entry=waittag('$input',6,.35)
+        if entry[10]>H*.83:swipe()
+        tap('$input');time.sleep(.7)
+        if hit(dump(),'$input')[2] !='Grozny':sh('input','text','Grozny')
+        time.sleep(1.2)
+        r=save('08-city-confirm')
+        data['before_choose_ime']=hasime()
+        if hit(r,'choose_city_grozny') and latest.get('pkg')==P:
+            tap('choose_city_grozny');waittag('onboarding_step_3')
+            time.sleep(.8);r=save('09-schedule')
+            data['picked']=bool(hit(r,'onboarding_step_3'))
+            data['picked_closed_ime']=not hasime()
+            data['schedule_title']=any(x[2]==vals['settings_prayer_times']for x in r)
+            if lang=='ru':
+                tap('onboarding_next');waittag('onboarding_step_4')
+                tap('onboarding_next');waittag('guide_skip')
+                tap('guide_skip');waittag('home_change_city',limit=10)
+                snap=save('10-home')
+                data['tabs']=[(x[1],label(snap,x)[:75],x[7:11])for x in snap if x[5] and x[8]>H*.8]
+                waittag('home_quran_open',5,.5)
+                tap('home_quran_open')
+                waittag('quran_surah_1',6,.5)
+                tap('quran_surah_1')
+                waittag('quran_fullscreen',limit=9)
+                tap('quran_fullscreen')
+                waittag('quran_exit_fullscreen',limit=9)
+                r=save('11-reader')
+                data['exit_label']=label(r,hit(r,'quran_exit_fullscreen'))
+        else:
+            data['picked']=False
     data['finished']=True
 start()
 data=None

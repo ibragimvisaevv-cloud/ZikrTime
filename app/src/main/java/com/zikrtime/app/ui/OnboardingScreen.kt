@@ -8,8 +8,12 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -25,6 +29,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.zikrtime.app.R
 import com.zikrtime.app.data.City
@@ -40,27 +47,39 @@ fun OnboardingScreen(onCityChosen: (City) -> Unit) {
     val activity = context as? Activity
     val current = Lang.saved(context)
     val motion = motionEnabled()
-    BackHandler(enabled = step > 0) { step-- }
+    // A previous page can stay composed during a transition. Ignore stale callbacks.
+    val shownStep = step
+    val previous: () -> Unit = {
+        if (shownStep > 0 && step == shownStep) step = shownStep - 1
+    }
+    BackHandler(enabled = shownStep > 0, onBack = previous)
     val titles = listOf(R.string.app_name, R.string.onboarding_language_title, R.string.onboarding_city_title,
         R.string.settings_prayer_times, R.string.onboarding_perms_title)
-    BoxWithConstraints(Modifier.fillMaxSize().testTag("onboarding_step_$step")) {
+    val spokenPage = stringResource(titles[shownStep])
+    BoxWithConstraints(Modifier.fillMaxSize().testTag("onboarding_step_$shownStep")
+        .semantics { paneTitle = spokenPage }) {
+        val narrowHeight = maxHeight < 420.dp ||
+            (shownStep == 2 && WindowInsets.ime.getBottom(LocalDensity.current) > 0)
         val reveal = if (LocalDensity.current.fontScale > 1.3f) 80.dp else if (step == 0) maxHeight * .40f else 112.dp
         SceneBackdrop(Modifier.fillMaxWidth().height(reveal + 200.dp))
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("ZikrTime", style = MaterialTheme.typography.titleLarge, color = Porcelain, modifier = Modifier.weight(1f))
-                ThemeQuickButton(compact = true, onLandscape = true)
+        Column(Modifier.fillMaxSize().windowInsetsPadding(
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
+            // Reserve the available height for the field and the results while typing.
+            if (!narrowHeight) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("ZikrTime", style = MaterialTheme.typography.titleLarge, color = Porcelain, modifier = Modifier.weight(1f))
+                    ThemeQuickButton(compact = true, onLandscape = true)
+                }
+                Spacer(Modifier.height((reveal - 72.dp).coerceAtLeast(8.dp)))
             }
-            // Leave the mosque and minarets visible; smaller viewports give space back to content.
-            Spacer(Modifier.height((reveal - 72.dp).coerceAtLeast(8.dp)))
             Column(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
                 .background(MaterialTheme.colorScheme.background).imePadding()) {
                 Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.onboarding_steps, step + 1, 5), style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.secondary, modifier = Modifier.weight(1f))
-                    if (step > 0) TextButton(onClick = { step-- }, modifier = Modifier.testTag("onboarding_back")) { Text(stringResource(R.string.action_back)) }
+                    if (shownStep > 0) TextButton(onClick = previous, modifier = Modifier.testTag("onboarding_back")) { Text(stringResource(R.string.action_back)) }
                 }
-                Row(Modifier.padding(horizontal = 24.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (!narrowHeight) Row(Modifier.padding(horizontal = 24.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     repeat(5) { i -> Box(Modifier.weight(1f).height(3.dp).clip(CircleShape)
                         .background(if (i <= step) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)) }
                 }
@@ -69,7 +88,21 @@ fun OnboardingScreen(onCityChosen: (City) -> Unit) {
                 }, modifier = Modifier.weight(1f), label = "onboarding") { page ->
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
                         verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                        Text(stringResource(titles[page]), style = MaterialTheme.typography.headlineLarge)
+                        val explore = remember(page, AppEvents.resumeCount) {
+                            context.getSystemService(android.view.accessibility.AccessibilityManager::class.java)
+                                ?.isTouchExplorationEnabled == true
+                        }
+                        val pageTitle = remember(page) { FocusRequester() }
+                        LaunchedEffect(page, explore) {
+                            if (explore) {
+                                withFrameNanos { }
+                                if (step == page) pageTitle.requestFocus()
+                            }
+                        }
+                        Text(stringResource(titles[page]), style = MaterialTheme.typography.headlineLarge,
+                            modifier = Modifier.semantics { heading() }.then(
+                                if (explore) Modifier.focusRequester(pageTitle).focusable() else Modifier
+                            ))
                         when (page) {
                             0 -> {
                                 Text(stringResource(R.string.slogan), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.secondary)
@@ -89,10 +122,15 @@ fun OnboardingScreen(onCityChosen: (City) -> Unit) {
                                     }
                                 }
                             }
-                            1 -> LanguageList(current, onPick = { code -> if (code != current) activity?.let { Lang.set(it, code) } })
+                            1 -> Column(Modifier.selectableGroup()) {
+                                LanguageList(current, onPick = { code ->
+                                    if (step == page && code != current) activity?.let { Lang.set(it, code) }
+                                })
+                            }
                             2 -> {
                                 Text(stringResource(R.string.onboarding_city_text), color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 CityPicker { city ->
+                                    if (step != page) return@CityPicker
                                     Store.setLocation(city)
                                     com.zikrtime.app.prayer.OnlineTimes.refreshSchedule(context)
                                     step = 3
@@ -113,7 +151,11 @@ fun OnboardingScreen(onCityChosen: (City) -> Unit) {
                     0 -> R.string.action_start
                     4 -> if (Perms.allGranted(context).also { AppEvents.resumeCount }) R.string.action_start else R.string.onboarding_perms_later
                     else -> R.string.action_continue
-                }), onClick = { if (step == 4) onCityChosen(Store.location) else step++ },
+                }), onClick = {
+                    if (step == shownStep) {
+                        if (shownStep == 4) onCityChosen(Store.location) else step = shownStep + 1
+                    }
+                },
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp).testTag("onboarding_next"))
                 Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
             }

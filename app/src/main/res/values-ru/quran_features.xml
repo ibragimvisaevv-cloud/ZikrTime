@@ -2,7 +2,7 @@
 <resources>
     <string name="qf_fullscreen">На весь экран</string>
     <string name="qf_tools">Настройки чтения</string>
-    <string name="qf_controls">Показать кнопки</string>
+    <string name="qf_controls">Выйти из полноэкранного режима</string>
     <string name="qf_jump">Перейти к аяту</string>
     <string name="qf_stop">Остановка и заметка</string>
     <string name="qf_stop_hint">Укажите точный аят, где остановились. Место и личная заметка сохраняются на этом устройстве.</string>

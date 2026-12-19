@@ -2,7 +2,7 @@
 <resources>
     <string name="qf_fullscreen">To‘liq ekran</string>
     <string name="qf_tools">O‘qish sozlamalari</string>
-    <string name="qf_controls">Tugmalarni ko‘rsatish</string>
+    <string name="qf_controls">To‘liq ekran rejimidan chiqish</string>
     <string name="qf_jump">Oyatga o‘tish</string>
     <string name="qf_stop">To‘xtash joyi va qayd</string>
     <string name="qf_stop_hint">To‘xtagan oyatingizni belgilang. Joy va shaxsiy qayd shu qurilmada saqlanadi.</string>

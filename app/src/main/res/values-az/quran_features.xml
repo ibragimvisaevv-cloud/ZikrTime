@@ -2,7 +2,7 @@
 <resources>
     <string name="qf_fullscreen">Tam ekran</string>
     <string name="qf_tools">Oxu ayarları</string>
-    <string name="qf_controls">Düymələri göstər</string>
+    <string name="qf_controls">Tam ekran rejimindən çıx</string>
     <string name="qf_jump">Ayəyə keç</string>
     <string name="qf_stop">Dayanma yeri və qeyd</string>
     <string name="qf_stop_hint">Dayandığınız ayəni seçin. Yer və şəxsi qeyd bu cihazda saxlanılır.</string>

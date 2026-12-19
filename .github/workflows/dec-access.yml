@@ -2,18 +2,48 @@ name: Offline screen reader semantics
 on:
   push:
     branches: [ci/dec-access-58]
-    paths: ['tools/access/**', '.github/workflows/dec-access.yml', 'app/**']
+    paths: ['tools/access/access.py', '.github/workflows/dec-access.yml', 'app/**']
 permissions:
   contents: read
   actions: read
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Assemble QA package without network permission
+        run: |
+          set -euo pipefail
+          sed -i 's|android:name="android.permission.INTERNET" />|android:name="android.permission.INTERNET" tools:node="remove" />|' app/src/main/AndroidManifest.xml
+          bash gradlew :app:assembleDebug --console=plain
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          "$aapt" dump permissions "$apk" > permissions.txt
+          if grep -F 'android.permission.INTERNET' permissions.txt; then exit 1; fi
+          sha256sum "$apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: isolated-a11y
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 1
+          compression-level: 0
+    
   screen:
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        profile: [compact, regular]
+        profile: [compact, regular, reader]
     env:
       PROFILE: ${{ matrix.profile }}
     steps:
@@ -26,9 +56,7 @@ jobs:
           java-version: '17'
       - uses: actions/download-artifact@v4
         with:
-          name: Android-58-debug
-          run-id: 50545061515
-          github-token: ${{ github.token }}
+          name: isolated-a11y
           path: app/build/outputs/apk/debug
       - name: Compile external test probe
         run: |

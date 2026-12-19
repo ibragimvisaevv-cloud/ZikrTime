@@ -55,7 +55,11 @@ adb install app/build/outputs/apk/debug/app-debug.apk
 adb install tmp/city.apk
 adb forward tcp:18187 localabstract:city-audit
 adb logcat -c
-python3 -u tools/access/access.py | tee evidence/run.log
+if [ "$PROFILE" = reader ]; then
+  python3 -u tools/reader/reader.py | tee evidence/run.log
+else
+  python3 -u tools/access/access.py | tee evidence/run.log
+fi
 assert_offline
 adb logcat -d -b crash >evidence/crash.txt
 ! grep -q 'Process: com.zikrtime.app,' evidence/crash.txt

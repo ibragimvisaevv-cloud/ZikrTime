@@ -2,7 +2,7 @@
 <resources>
     <string name="qf_fullscreen">Толық экран</string>
     <string name="qf_tools">Оқу баптаулары</string>
-    <string name="qf_controls">Батырмаларды көрсету</string>
+    <string name="qf_controls">Толық экран режимінен шығу</string>
     <string name="qf_jump">Аятқа өту</string>
     <string name="qf_stop">Тоқтаған жер және жазба</string>
     <string name="qf_stop_hint">Тоқтаған аятыңызды көрсетіңіз. Орын мен жеке жазба осы құрылғыда сақталады.</string>

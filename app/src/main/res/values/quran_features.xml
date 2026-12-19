@@ -2,7 +2,7 @@
 <resources>
     <string name="qf_fullscreen">Full screen</string>
     <string name="qf_tools">Reading tools</string>
-    <string name="qf_controls">Show controls</string>
+    <string name="qf_controls">Exit full screen</string>
     <string name="qf_jump">Go to verse</string>
     <string name="qf_stop">Stop here and add a note</string>
     <string name="qf_stop_hint">Choose the exact verse where you stopped. The saved place and your note stay on this device.</string>
