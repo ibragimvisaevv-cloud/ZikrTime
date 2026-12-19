@@ -17,50 +17,31 @@ def download(url):
  r=requests.get(url,timeout=18,headers={"User-Agent":"ZikrTime calendar interoperability/1.0"})
  r.raise_for_status()
  return r
-for src,tag in [("5d3/5d32198d0a3fe0454b92f268d9447e8a","12"),("c2e/c2ee3301b743217f7667049b47b25e96","11")]:
+
+try:
+ u="https://islam-rm.com/images/vremya_namazov.jpg"
+ b=download(u).content
+ print('saransk',u,len(b))
+ if b.startswith(b'\xff\xd8') and len(b)<2500000:out("saransk.jpg",b)
+except Exception as e:print("saransk",e)
+try:
+ u="https://www.al-islam.ru/prayers"
+ h=BeautifulSoup(download(u).content,'html.parser')
+ print('tomsk', [(e.name,str(e.get('href') or e.get('src') or e.get('action') or ''),e.get_text(strip=True)[:55]) for e in h.select("form,select,a[href*=pray],table caption")])
+ print("calendar",str(h.find('table'))[:580])
+except Exception as e:print("tomsk",e)
+locs={"nalchik":"nalchik/523523","naryan_mar":"naryan-mar/523392","nazran":"ingushetiya-republic-nazran/523064","novosibirsk":"novosibirsk/1496747","omsk":"omsk-oblast-omsk/1496153","orel":"orel/515012","petropavlovsk_kamchatsky":"petropavlovsk-kamchatsky/2122104","petrozavodsk":"petrozavodsk/509820","pskov":"pskov/504341","ryazan":"ryazan/500096","saransk":"mordoviya-republic-saransk/498698","smolensk":"smolensk/491687","stavropol":"stavropol-kray-stavropol/487846","syktyvkar":"syktyvkar/485239","tambov":"tambov/484646","tomsk":"tomsk/1489425","tula":"tula/480562","tver":"tver/480060","tyumen":"tyumen-oblast-tyumen/1488754","ulan_ude":"ulan-ude/2014407","velikiy_novgorod":"velikiy-novgorod/519336","vladikavkaz":"north-ossetia-alania-vladikavkaz/473249","vladimir":"vladimir-oblast-vladimir/473247","vladivostok":"vladivostok/2013348","vologda":"vologda-oblast-vologda/472459","voronezh":"voronezh/472045","yakutsk":"sakha-yakutsk/2013159","yaroslavl":"yaroslavl/468902","yuzhno_sakhalinsk":"sakhalin-oblast-yuzhno-sakhalinsk/2119441"}
+for id,slug in locs.items():
+ time.sleep(2.5)
  try:
-  time.sleep(2)
-  u="https://www.al-hakk.ru/upload/medialibrary/"+src+".jpg"
-  b=download(u).content
-  if b.startswith(b'\xff\xd8') and len(b)<2500000:out("tyumen-"+tag+".jpg",b)
-  print("URL",u,len(b))
- except Exception as e: print("TYUMEN:",type(e),str(e)[:120])
-for host in ["www.54islam.ru","55islam.ru","70islam.ru","www.al-islam.ru","islam-rm.com","www.cdum.ru","vladmuslim.ru"]:
- try:
-  h=BeautifulSoup(download("https://"+host+"/").content,"html.parser")
-  keys="prayer|namaz|salah|salat|время намаза|время молитв|Фаджр"
-  item=[el.name+" "+str(el.get('src') or el.get('href') or '') for el in h.select("iframe,script[src],a[href]") if el.name=='iframe' or re.search(keys,str(el),re.I)]
-  print(host, str(item)[:1300])
- except Exception as e: print(host,type(e).__name__)
-time.sleep(2)
-with sync_playwright() as pw:
- br=pw.chromium.launch(channel='chrome',headless=True)
- page=br.new_page(locale='ru-RU',timezone_id='Europe/Moscow')
- page.route("**/*",lambda route: route.abort() if route.request.resource_type in ("image","font","media") else route.continue_())
- for host in ['vladmuslim.ru','xn--33-6kcu2afbj6atb3i.xn--p1ai']:
-  try:
-   u="https://"+host+"/расписание-намазов"
-   response=page.goto(u,wait_until="domcontentloaded",timeout=35000)
-   print(host,response.status)
-   page.wait_for_timeout(1700)
-   boxes=page.locator('select').all()
-   info=[box.locator('option').all_text_contents() for box in boxes]
-   print("choices",str(info)[:1200])
-   yidx=next(i for i,opts in enumerate(info) if any("2026" in s for s in opts))
-   midx=next(i for i,opts in enumerate(info) if any("январ" in s.lower() for s in opts))
-   for y in [2026,2027,2028]:
-    years=info[yidx]
-    yearidx=next((i for i,s in enumerate(years) if str(y) in s),None)
-    if yearidx is None:continue
-    page.locator("select").nth(yidx).select_option(index=yearidx)
-    page.wait_for_timeout(2200)
-    for m in (range(1,13) if y!=2028 else [2,3]):
-     page.locator("select").nth(midx).select_option(index=m-1)
-     page.wait_for_timeout(2100)
-     dates=page.locator("select").evaluate_all("(sels) => sels.map(x=>x.options[x.selectedIndex]?.text)")
-     text=page.locator("body").inner_text()
-     txt=[line for line in text.splitlines() if len(re.findall(r'\d\d?:\d\d',line))>=3 or re.search(r'мечеть|расписание намазов на|фаджр',line,re.I)]
-     out(f"vlad-{y}-{m:02d}.txt","\n".join([str(dates),u]+txt))
-   break
-  except Exception as e: print("VLAD:",type(e).__name__,str(e)[:210])
- br.close()
+  u="https://sajda.com/ru/prayer-times/russia/"+slug+"/2026-12"
+  r=download(u);h=BeautifulSoup(r.content,'html.parser')
+  res=[r.url,h.title.get_text(strip=True), h.find("h1").get_text(" ",strip=True)]
+  print(id,r.status_code,res)
+  res.extend([tr.get_text("|",strip=True) for tr in h.select("tr")][:36])
+  res.extend([e.get_text(" ",strip=True)[:340] for e in h.select("p,button") if re.search('метод|ханафи|аср|расчёт|мазхаб|аср|восход',e.get_text(),re.I)][:12])
+  out(id+".sajda.txt",'\n'.join(res))
+ except requests.HTTPError as e:
+  print(id,str(e)[:100])
+  if e.response.status_code in (403,429):break
+ except Exception as e:print(id,e)
