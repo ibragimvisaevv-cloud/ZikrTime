@@ -1,0 +1,60 @@
+name: ZikrTime 58 - owner audit, screenshots and recorded measurements
+on:
+  push:
+    branches: [ci/dec-owner-materials]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: owner
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 9a4ccd6d46152c3a35a2d4707b88947d9edc3f9e
+          sparse-checkout: ios/Tests/Evidence
+          path: apple
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: f1ebf473233e7524691fe781153c477382c5b6eb
+          sparse-checkout: qa_audio/results
+          path: sound
+          persist-credentials: false
+      - name: Load verified evidence and record run timestamps
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install -q openpyxl xlsxwriter playwright
+          python3 -u owner/collect.py
+          gh run list -L 750 --created '>=2026-12-19T20:01:34Z' --json name,headBranch,headSha,createdAt,updatedAt,startedAt,conclusion,databaseId,status,url > deliver/runs-current.json
+          cp -r apple/ios/Tests/Evidence deliver/iOS
+          cp -r sound/qa_audio/results deliver/Audio
+          cp owner/INCIDENT.md owner/README.md deliver/
+          python3 -u owner/report.py
+          python3 -u owner/validate.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZikrTime-58-Audit
+          path: deliver
+          retention-days: 90
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZikrTime-58-Report
+          path: |
+            deliver/README.md
+            deliver/INCIDENT.md
+            deliver/Registry.xlsx
+            deliver/inventory
+            deliver/records
+            deliver/Audio
+            deliver/iOS
+          retention-days: 90
+          if-no-files-found: error

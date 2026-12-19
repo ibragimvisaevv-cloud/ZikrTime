@@ -1,0 +1,13 @@
+50553751727 ZikrTime-58-Questions questions
+50553542718 debug-minimum-58-to-58-API-26 minimum
+50553671938 ZikrTime-58-reboot-verification reboot
+50553207374 forms-58 forms
+50551119983 ZikrTime-headings-300dp proof/50551119983-ZikrTime-headings-300dp
+50549996496 ZikrTime-accessibility-audit proof/50549996496-ZikrTime-accessibility-audit
+50553323680 ZikrTime-calendar-export Grozny
+50551871534 signed-settings-overlay limits/settings-overlay
+50551871534 signed-settings-a11y limits/settings-a11y
+50553430647 signed-pauses-overlay limits/pauses
+50544679078 scenes-large-type backgrounds/large
+50544679078 scenes-tablet backgrounds/tablet
+50544679078 scenes-tall backgrounds/tall
