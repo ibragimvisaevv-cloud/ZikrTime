@@ -7,26 +7,40 @@ permissions:
   contents: read
   actions: read
 jobs:
-  evidence:
+  repeat:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
-          ref: d9605b6e9209776ccafd8632244efcdce30ed782
-          persist-credentials: false
-          path: before
-          sparse-checkout: app/src/main/assets/quiz
-      - name: Gather existing, isolated UI records
-        env:
-          GH_TOKEN: ${{ github.token }}
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run Kotlin 58 with deterministic isolated answer fixtures
         run: |
           set -euo pipefail
-          gh run download 50546103244 -n quiz-ui-diagnostics -D evidence/ru
-          gh run download 50546683374 -n Quiz-101x7-UI-summary -D evidence/others
-          find app/src -iname '*quiz*' -o -iname '*azkar*' -o -iname '*learn*' -o -iname '*dua*' | sort
-          find evidence -type f | grep -v -E '\.(jpg|png|gif)$' | head -80
-          for i in $(find evidence -type f -name '*.tsv' -o -name '*.csv' -o -name 'totals.json'); do echo START_FILE "$i"; head -2 "$i"; done
+          cp audit-bank/OfflineRegisterTest.kt app/src/test/java/com/zikrtime/app/quiz/
+          bash gradlew --console=plain :app:testDebugUnitTest --tests 'com.zikrtime.app.quiz.*' --tests 'com.zikrtime.app.data.Azkar*'
+          wc -l app/build/bank-replay/*.tsv
+      - name: Keep JUnit summaries
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          for p in Path("app/build/test-results/testDebugUnitTest").glob('TEST-*.xml'):
+              xml=ET.parse(p)
+              print("TEST",p.name,xml.getroot().get('tests'))
+              for f in xml.findall('.//failure'):print("FAILURE",p.name,f.text[:900])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bank-data
+          path: |
+            app/build/bank-replay/
+            app/build/test-results/testDebugUnitTest/TEST-*.xml
+          if-no-files-found: warn
