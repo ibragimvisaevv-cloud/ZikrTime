@@ -14,9 +14,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { code: before-regular, run: 50546756065, artifact: accessibility-regular }
-          - { code: before-compact, run: 50546756065, artifact: accessibility-compact }
-          - { code: reader-before, run: 50546858707, artifact: accessibility-regular }
+          - { code: after-regular, run: 50547469348, artifact: accessibility-regular }
+          - { code: after-compact, run: 50547469348, artifact: accessibility-compact }
+          - { code: first-rotation, run: 50547945178, artifact: accessibility-regular }
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -28,11 +28,19 @@ jobs:
         run: |
           set -euo pipefail
           cd evidence
-          find . -maxdepth 2 -name '*.json' -print > ../files.list
-          find ./ru ./uz ./kk -maxdepth 1 -name '*.jpg' | grep -E '/(01-welcome|02-language|03-city|04-search|05-keyboard|06-typed|07-back|failure|01-return|02-swipe-2|03-shortcut-2|05-step-1|05-step-2)\.jpg' >> ../files.list || true
-          for i in network.txt talkback.txt routes.txt SHA256SUMS; do
-            if [ -f "$i" ]; then echo "$i" >> ../files.list; fi
+          for i in ru/{02-language,04-long-result,05-after-search,06-typed,09-schedule,11-reader}; do
+            if test -f "$i.json"; then
+              echo "ZTSTEP $i"
+              head -c 7000 "$i.json"
+              echo
+            fi
+            if test -f "$i.jpg" && [[ "$i" != ru/05-after-search ]]; then
+              (printf "ZTPHOTO %s " "$i"; base64 -w 0 "$i.jpg"; echo)
+            fi
           done
-          zip -q -9 ../sample.zip -@ < ../files.list
-          sha256sum ../sample.zip
-          base64 -w 12000 ../sample.zip | sed 's/^/ZTA11YZIP /'
+          python3 - <<'PY'
+          import json,glob
+          for n in glob.glob('??/06-typed.json')+glob.glob('??/09-schedule.json'):
+            rows=json.load(open(n))
+            print("NODE",n,[(x[1]or x[4],x[7:11],x[3])for x in rows if x[1] in ('choose_city_grozny','prayer_origin_url','city_search','onboarding_next','theme_quick_toggle','onboarding_back')])
+          PY
