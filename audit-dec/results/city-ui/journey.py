@@ -70,7 +70,7 @@ def dump():
             time.sleep(.8)
             latest=call('dump')
     return latest['rows']
-def wait(f,limit=6):
+def wait(f,limit=10):
     end=time.monotonic()+limit
     while True:
         rows=dump()
@@ -81,7 +81,7 @@ def wait(f,limit=6):
         time.sleep(.13)
 def find(rows,tag):return next((r for r in rows if r[1]==tag or r[1].endswith('/'+tag)),None)
 def editable(rows):return next((r for r in rows if r[11] or r[3]=='android.widget.EditText'),None)
-def tag(name,limit=6):return wait(lambda rows:find(rows,name),limit)
+def tag(name,limit=10):return wait(lambda rows:find(rows,name),limit)
 def strings(rows):return [r[2] for r in rows if r[2]]
 def tap(node):
     if not node[5] or not call('click',n=node[0])['ok']:
@@ -105,7 +105,16 @@ def home(cold=False,seed=False):
         tag("onboarding_step_2")
         field=wait(editable)
         assert call("text",n=field[0],v="Грозный")["ok"]
-        tap(wait(lambda rs:next((r for r in rs if r[2]=="Грозный" and not r[11] and r[3]!="android.widget.EditText"),None)))
+        tag("choose_city_grozny",12)
+        time.sleep(.65)
+        for attempt in range(3):
+            rs=dump()
+            if find(rs,'onboarding_step_3'):break
+            item=find(rs,'choose_city_grozny')
+            if item and find(rs,"onboarding_step_2"):
+                print("FIRST CITY TAP",attempt,item)
+                tap(item)
+            time.sleep(1.35)
         for page in [3,4]:
             tag("onboarding_step_"+str(page))
             time.sleep(.6)
@@ -120,6 +129,8 @@ def select(row):
     def target(rows):
         if not editable(rows) or city not in editable(rows)[2]:return
         return next((r for r in rows if r[2]==city and not r[11] and r[3]!='android.widget.EditText'),None)
+    which=wait(target)
+    time.sleep(.28)
     which=wait(target)
     row['query']=editable(latest['rows'])[2]
     row['hit']=which[2]
