@@ -16,7 +16,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: ci/dec-printed-calendar
+          ref: bda426c665cd853f6dfe7803fdc9c385ecebba6a
           path: print
           sparse-checkout: samples/page
           persist-credentials: false
@@ -34,7 +34,21 @@ jobs:
       - name: Separate frozen primary data from device outputs and compare every field
         run: |
           python3 -m pip install --quiet openpyxl beautifulsoup4 pypdf lxml
-          python3 audit-publishers/export.py
+          LC_ALL=C.UTF-8 python3 audit-publishers/export.py
+          python3 audit-publishers/package.py
+      - name: Replay the exported files with the original snapshot and compare all CSV bytes
+        run: |
+          set -euo pipefail
+          pkg="$RUNNER_TEMP/replay"
+          cp -a publisher-58 "$pkg"
+          for src in raw/*; do
+            dest="$pkg/raw/${src##*/}"
+            if [[ ! -e "$dest" ]]; then ln -s "$PWD/$src" "$dest"; fi
+          done
+          cd "$pkg"
+          sha256sum --check --quiet SHA256SUMS
+          LC_ALL=C.UTF-8 python3 audit-publishers/export.py
+          for path in *.csv print/*.csv totals.json; do cmp "$path" "publisher-58/$path"; done
       - name: Preserve source provenance and unconfirmed rows separately
         if: always()
         uses: actions/upload-artifact@v4

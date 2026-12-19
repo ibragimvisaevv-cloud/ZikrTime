@@ -12,15 +12,13 @@ def digest(b):return hashlib.sha256(b).hexdigest()
 raw=Path("raw")
 for job in (155925580898,155927522001):
     d=jobdata(job)
-    print("DIAG","job",job,"files",sorted(d.keys()))
+    print('READ',job,len(d))
     assert len(d)>2
     dest=raw/str(job);dest.mkdir(exist_ok=True,parents=True)
     for k,data in d.items():
         assert Path(k).name==k and '..' not in k
         if k not in ('requests.json','times-page-4.txt','positions-page-4.json','dum.json','mosque.json','zori.json') and not re.fullmatch(r'(?:grozny|gudermes)-2026-\d\d\.json',k):continue
         (dest/k).write_bytes(data)
-        if k in ('grozny-2026-01.json','times-page-4.txt','positions-page-4.json','dum.json','mosque.json','requests.json'):
-            print("DIAG",k,repr(data.decode('utf-8')[:(1250 if 'page-4' in k else 420)]))
     for req in json.loads(d['requests.json']):
         if req.get('key')=='zori-islam-1-2026':
             print("DIAG","PDF",req)

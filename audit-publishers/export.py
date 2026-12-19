@@ -172,10 +172,15 @@ def cdum():
             put(city,day,vals,'ЦДУМ России',info['url'],p,note,'alt' if city in ('moscow','kazan') else 'main')
 @run
 def sajda():
+    names={"nalchik":"Нальчик","naryan_mar":"Нарьян-Мар","nazran":"Назрань","novosibirsk":"Новосибирск","omsk":"Омск","orel":"Орёл","petropavlovsk_kamchatsky":"Петропавловск-Камчатский","petrozavodsk":"Петрозаводск","pskov":"Псков","ryazan":"Рязань","saransk":"Саранск","smolensk":"Смоленск","stavropol":"Ставрополь","syktyvkar":"Сыктывкар","tambov":"Тамбов","tomsk":"Томск","tula":"Тула","tver":"Тверь","tyumen":"Тюмень","ulan_ude":"Улан-Удэ","velikiy_novgorod":"Великий Новгород","vladikavkaz":"Владикавказ","vladimir":"Владимир","vladivostok":"Владивосток","vologda":"Вологда","voronezh":"Воронеж","yakutsk":"Якутск","yaroslavl":"Ярославль","yuzhno_sakhalinsk":"Южно-Сахалинск"}
+    dates={"nalchik":"2026-12-19T20:39:33.976352+00:00","naryan_mar":"2026-12-19T20:39:38.300914+00:00","nazran":"2026-12-19T20:39:41.756252+00:00","novosibirsk":"2026-12-19T20:39:45.293375+00:00","omsk":"2026-12-19T20:39:48.503821+00:00","orel":"2026-12-19T20:39:52.728219+00:00","petropavlovsk_kamchatsky":"2026-12-19T20:39:56.660426+00:00","petrozavodsk":"2026-12-19T20:40:03.919220+00:00","pskov":"2026-12-19T20:40:08.214865+00:00","ryazan":"2026-12-19T20:40:12.628337+00:00","saransk":"2026-12-19T20:40:15.823337+00:00","smolensk":"2026-12-19T20:40:20.650772+00:00","stavropol":"2026-12-19T20:40:24.612692+00:00","syktyvkar":"2026-12-19T20:40:28.309225+00:00","tambov":"2026-12-19T20:40:31.930856+00:00","tomsk":"2026-12-19T20:40:36.422254+00:00","tula":"2026-12-19T20:40:41.194026+00:00","tver":"2026-12-19T20:40:45.273892+00:00","tyumen":"2026-12-19T20:40:48.513343+00:00","ulan_ude":"2026-12-19T20:40:52.498791+00:00","velikiy_novgorod":"2026-12-19T20:40:56.136840+00:00","vladikavkaz":"2026-12-19T20:41:00.066079+00:00","vladimir":"2026-12-19T20:41:05.126232+00:00","vladivostok":"2026-12-19T20:41:08.742321+00:00","vologda":"2026-12-19T20:41:12.402813+00:00","voronezh":"2026-12-19T20:41:16.805433+00:00","yakutsk":"2026-12-19T20:41:20.645659+00:00","yaroslavl":"2026-12-19T20:41:24.834501+00:00","yuzhno_sakhalinsk":"2026-12-19T20:41:28.268660+00:00"}
     for p in (R/'50537031691/Public-calendar-evidence').glob('*.sajda.txt'):
         lines=p.read_text().splitlines()
         assert '2026-12' in lines[0]
         city=p.name.split('.')[0]
+        assert 'Время намаза в '+names[city]+',' in lines[1] and 'декабрь 2026' in lines[1]
+        assert lines[0].startswith('https://sajda.com/') and lines[0].endswith('/2026-12')
+        index(p,lines[0],dates[city])
         for ln in lines:
             if not ln.startswith('декабрь '):continue
             cols=ln.split('|')
@@ -360,7 +365,7 @@ def tajikistan():
             assert all(len(q)==2 for q in clocks)
             vals=[clocks[0][0],clocks[0][1],clocks[1][0],clocks[2][0],clocks[4][0],clocks[5][0]]
             for city,shift in offsets.items():
-                url='https://shuroiulamo.tj/ru/namaz'
+                url=info['url']
                 origin='время Душанбе, издатель' if shift==0 else f'Душанбе {shift:+d} мин по примечанию издателя в raw/50535562617/tj.html'
                 put(city,d,[(minutes(tm(t))+shift)%1440 for t in vals],'Маркази исломии Тоҷикистон',url,p,origin)
 
@@ -476,6 +481,13 @@ def chechnya():
     assert {d.isoformat() for d,_,_,_ in mismatches}=={'2026-03-16','2026-05-01','2026-06-12','2026-11-20'}
     assert len(disagreements)==55
     print('RECOVERED print',len(cells),'manual',len(manual),'corrected',len(disagreements),'disagreements vs mirror',mismatches[:75])
+    diff_mirror=[]
+    for (city,d),values in sorted(mirror.items()):
+        for event,primary,observation in zip(events,ref[city,d.isoformat(),'main'][2:8],values,strict=True):
+            if primary!=observation:
+                diff_mirror.append([city,d,event,primary,observation,delta(observation,primary)])
+    write('print/assolat-vs-print.csv',['id','date','event','printed','assolat','assolat_minus_print'],diff_mirror)
+    print("READ Assolat differences",len(diff_mirror),Counter(i[0] for i in diff_mirror))
     write('print/cells.csv',['date','event','x','y','pdf_text','verified','method'],cells)
     write('print/visual.csv',['key','text_layer','visible'],disagreements)
     write('print/mirror.csv',['date','field','printed','assolat_grozny'],mismatches)
@@ -485,6 +497,7 @@ def chechnya():
     places={r['key']:r for r in read(paper/'requests.json')}
     for title,key,clocks in [('ДУМ ЧР','dum',re.findall(r'\d\d:\d\d',widget)),('Сердце Чечни','mosque',[r['time'] for r in mosque['times']])]:
         src=places[key]
+        index(paper/(key+'.json'),src['url'],src['at'])
         day=parsedate_to_datetime(src['server']).astimezone(ZoneInfo('Europe/Moscow')).date()
         assert day==date(2026,12,19)
         assert clocks==ref['grozny',day.isoformat(),'main'][2:8],(title,clocks)
@@ -492,12 +505,19 @@ def chechnya():
 
 
 # End of reference extraction. Nothing above depends on time values exported by the app.
+base_id="f25238fd106ff179afc6f06f7112f6c745418af7"
+assert Path("cal/version.txt").read_text().strip()==base_id
 app={}
+all_dates={}
+
 for x in rows('cal/daily.csv'):
     k=x['id'],x['date'],'main'
-    assert k not in app,k
+    assert k not in all_dates,k
+    all_dates[k]=x
     if x['source']!='CALC':app[k]=[x[e]for e in events]
 assert len(app)==40896,len(app)
+assert len(set(k[0]for k in all_dates))==146,len(set(k[0]for k in all_dates))
+print('READ Android',base_id,len(all_dates),digest("cal/daily.csv"))
 for p in Path("app/src/main/assets/prayer/alternatives").glob("*.tsv"):
     for ln in p.read_text().splitlines():
         if not ln or ln.startswith('#'):continue
@@ -539,12 +559,29 @@ write('rejected.csv',header+['reason'],rejected+source_only)
 print('ISSUE partial',len(incomplete),Counter(x[0] for x in incomplete))
 write('incomplete.csv',header+['reason'],incomplete)
 write('supplementary.csv',header,sorted(supplement.values()))
+supp_comp=[]
+for k,v in sorted(supplement.items()):
+    x=all_dates.get(k[:3])
+    if not x:
+        supp_comp.append(v+['']*13+['no_app_date'])
+        continue
+    values=[x[e]for e in events]
+    dif=[delta(a,b) for a,b in zip(values,v[2:8],strict=True)]
+    supp_comp.append(v+[x['source'],*values,*dif,'different' if any(dif) else 'equal'])
+write('supplementary-comparison.csv',header+['app_source']+cmp_fields[13:],supp_comp)
+print("READ Supplement",Counter((v[8],v[-1])for v in supp_comp))
+write('sajda.csv',header+['status'],sorted([v+['complete'] for v in supplement.values() if v[8]=='Sajda']+[v for v in rejected+incomplete if v[8]=='Sajda']))
 write('missing.csv',['id','date','edition'],missing)
 write('sources.csv',['file','url','utc','bytes','sha256','digest_status'],[(k,*v) for k,v in sorted(assets.items())])
 write('exceptions.csv',['group','detail'],exceptions)
-info={'app':len(app),'primary_dated_exact':sum(x[12]=='main'for x in exact),'alternate_dated_exact':sum(x[12]=='alt'for x in exact),'position_no_year':len(undated),'not_comparable':len(rejected)+len(source_only),'mismatches':len(errors),'additional':len(supplement),'incomplete':len(incomplete),'missing':len(missing),'exceptions':len(exceptions),'missing_groups':{str(k):v for k,v in total.items()},'by_publisher':dict(publisher_counts)}
+info={'android_sha':base_id,'daily_sha256':digest('cal/daily.csv'),'daily_rows':len(all_dates),'app':len(app),'primary_dated_exact':sum(x[12]=='main'for x in exact),'alternate_dated_exact':sum(x[12]=='alt'for x in exact),'position_no_year':len(undated),'not_comparable':len(rejected)+len(source_only),'mismatches':len(errors),'additional':len(supplement),'incomplete':len(incomplete),'missing':len(missing),'exceptions':len(exceptions),'missing_groups':{str(k):v for k,v in total.items()},'by_publisher':dict(publisher_counts)}
 (O/'totals.json').write_text(json.dumps(info,ensure_ascii=False,indent=2))
 if exceptions:raise AssertionError(exceptions)
+assert len(incomplete)==16 and len(rejected)==16
+assert len(supplement)==1640 and len([v for v in supplement.values() if v[8]=='Sajda'])==876
+assert all(v[0]=='naryan_mar' for v in incomplete)
+assert Counter(v[0] for v in rejected)=={'salekhard':9,'naryan_mar':7}
+assert seen=={'Diyanet':120}
 if errors or source_only:raise AssertionError("Mismatched or unregistered data")
 
 import shutil
