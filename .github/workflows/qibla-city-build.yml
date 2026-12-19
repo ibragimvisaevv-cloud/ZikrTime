@@ -1,4 +1,4 @@
-name: ZikrTime • offline city location fixture 58
+name: ZikrTime • local-only map fixture 58
 on:
   push:
     branches: [ci/dec-qiblamap]
@@ -9,6 +9,12 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [before, after]
+    env:
+      PHASE: ${{ matrix.profile }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,9 +29,14 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Apply exact location changes to the integration snapshot and forbid application network access
+      - name: Apply exact location changes to the integration snapshot with local-only service addresses
         run: |
-          cp -r tools/city-fixture/app base/
+          if [ "$PHASE" = before ]; then
+            cp tools/city-fixture/app/src/main/java/com/zikrtime/app/ui/{LocationHelper,CityLocationPolicy}.kt base/app/src/main/java/com/zikrtime/app/ui/
+            cp tools/city-fixture/app/src/test/java/com/zikrtime/app/ui/CityLocationPolicyTest.kt base/app/src/test/java/com/zikrtime/app/ui/
+          else
+            cp -r tools/city-fixture/app base/
+          fi
           cd base
           python3 - <<'PY'
           from pathlib import Path
@@ -34,11 +45,11 @@ jobs:
           previous='LocationHelper.placeName(context, loc.latitude, loc.longitude)'
           assert data.count(previous)==1
           file.write_text(data.replace(previous,'LocationHelper.placeName(context, loc)'))
-          file=Path('app/src/main/AndroidManifest.xml')
-          s=file.read_text()
-          p='<uses-permission android:name="android.permission.INTERNET" />'
-          assert s.count(p)==1
-          file.write_text(s.replace(p,p.replace('/>', 'tools:node="remove" />')))
+          import re
+          for source in Path('app/src/main/java').rglob('*.kt'):
+              raw=source.read_text()
+              private=re.sub(r'https?://[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?=[:/?"\\])','https://127.0.0.1:9',raw)
+              if private!=raw:source.write_text(private)
           PY
           git diff --stat
       - name: Compile isolated Android debug and check regression tests
@@ -51,7 +62,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: qibla-city-debug
+          name: qibla-map-${{ matrix.profile }}
           path: |
             base/app/build/outputs/apk/debug/app-debug.apk
             base/app/build/test-results/testDebugUnitTest/*.xml
