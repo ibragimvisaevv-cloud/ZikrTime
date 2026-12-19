@@ -29,6 +29,7 @@ import com.zikrtime.app.prayer.Prayer
 import com.zikrtime.app.prayer.PrayerSchedule
 import com.zikrtime.app.widget.Widgets
 import kotlinx.coroutines.delay
+import androidx.lifecycle.repeatOnLifecycle
 import java.time.LocalDate
 import java.time.ZonedDateTime
 
@@ -64,11 +65,17 @@ fun PrayerJournalScreen(initialDay: String? = null, initialPrayer: String? = nul
     val context = LocalContext.current
     val zone = PrayerSchedule.zone()
     var now by remember(zone) { mutableStateOf(ZonedDateTime.now(zone)) }
-    LaunchedEffect(zone, AppEvents.resumeCount) {
-        while (true) { now = ZonedDateTime.now(zone); delay(30_000) }
+    val lifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(zone, lifecycle, AppEvents.resumeCount) {
+        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            while (true) {
+                now = ZonedDateTime.now(zone)
+                delay(minOf(30_000L, 60_000L - System.currentTimeMillis() % 60_000L))
+            }
+        }
     }
     val today = now.toLocalDate()
-    val tomorrowTimes = remember(today, zone, AppEvents.resumeCount) { PrayerSchedule.forDate(today.plusDays(1), zone) }
+    val tomorrowTimes = PrayerSchedule.forDate(today.plusDays(1), zone)
     val latestDay = if (!tomorrowTimes[Prayer.FAJR].isAfter(now)) today.plusDays(1) else today
     var selectedDay by rememberSaveable(initialDay) {
         mutableStateOf(runCatching { LocalDate.parse(initialDay).toEpochDay() }.getOrNull())

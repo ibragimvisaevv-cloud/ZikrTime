@@ -122,6 +122,10 @@ internal fun CityScheduleCard() {
             else -> null
         }
         status?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (remember(schedule, publisher, updated) { PrayerSchedule.checkLocalTable(date) }) {
+            Text(stringResource(R.string.official_check_locally), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 8.dp))
+        }
         if (preferred && id != null && RegionalFeeds.source(id) != null && publisher == null) {
             Text(stringResource(R.string.s_missing), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
         }

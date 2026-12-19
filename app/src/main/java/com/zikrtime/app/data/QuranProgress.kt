@@ -10,6 +10,10 @@ class QuranProgress(context: Context) {
         val key: String get() = "$surah:$ayah"
     }
 
+    var paperTheme: String
+        get() = prefs.getString("paper_theme", null)?.takeIf { it == "light" || it == "dark" } ?: "app"
+        set(value) { prefs.edit().putString("paper_theme", value).apply() }
+
     var wholeSurah: Boolean
         get() = prefs.getBoolean("whole_surah", false)
         set(value) { prefs.edit().putBoolean("whole_surah", value).apply() }
@@ -36,7 +40,7 @@ class QuranProgress(context: Context) {
     fun saveNote(location: Location, note: String) {
         val editor = prefs.edit()
         if (note.isBlank()) editor.remove("note_" + location.key)
-        else editor.putString("note_" + location.key, note.take(2000))
+        else editor.putString("note_" + location.key, limitNote(note))
         editor.apply()
     }
 
@@ -57,7 +61,7 @@ class QuranProgress(context: Context) {
     fun saveStop(location: Location, note: String) {
         val editor = prefs.edit().putString("stop", location.key).putString("last", location.key)
         if (note.isBlank()) editor.remove("note_" + location.key)
-        else editor.putString("note_" + location.key, note.take(2000))
+        else editor.putString("note_" + location.key, limitNote(note))
         editor.apply()
     }
 
@@ -81,6 +85,9 @@ class QuranProgress(context: Context) {
     }
 
     companion object {
+        // Keep the 2,000 UTF-16 unit limit without producing an isolated high surrogate.
+        fun limitNote(value: String): String = value.take(2000).dropLastWhile { it.isHighSurrogate() }
+
         fun parse(raw: String?, book: QuranBook): Location? {
             val parts = raw?.split(':') ?: return null
             if (parts.size != 2) return null

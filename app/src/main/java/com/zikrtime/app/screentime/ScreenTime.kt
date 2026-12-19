@@ -41,6 +41,7 @@ object ScreenTime {
     // Коды событий UsageEvents: ACTIVITY_RESUMED / MOVE_TO_FOREGROUND = 1, ACTIVITY_PAUSED / MOVE_TO_BACKGROUND = 2.
     private const val EVENT_RESUMED = 1
     private const val EVENT_PAUSED = 2
+    private const val EVENT_STOPPED = 23 // API 29+. Some devices omit the matching PAUSED.
 
     // ---------------- Разрешения ----------------
 
@@ -70,11 +71,26 @@ object ScreenTime {
     }
 
     fun openUsageAccessSettings(context: Context) {
-        context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        openSettings(context, Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
     }
 
     fun openAccessibilitySettings(context: Context) {
-        context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        openSettings(context, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+    }
+
+    /** Some vendor builds omit a specific settings panel. Keep an accessible fallback. */
+    fun openSettings(context: Context, intent: Intent) {
+        for (request in listOf(intent, Intent(Settings.ACTION_SETTINGS))) {
+            try {
+                context.startActivity(request.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return
+            } catch (_: android.content.ActivityNotFoundException) {
+                continue
+            } catch (_: SecurityException) {
+                continue
+            }
+        }
+        android.widget.Toast.makeText(context, com.zikrtime.app.R.string.focus_need_permissions, android.widget.Toast.LENGTH_LONG).show()
     }
 
     // ---------------- Приложения ----------------
@@ -110,16 +126,11 @@ object ScreenTime {
         val packages = Store.blockedPackages
         if (packages.isEmpty()) return Snapshot(0L, emptyMap())
 
-        val zone = ZoneId.systemDefault()
-        val startOfDay = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate().atStartOfDay(zone).toInstant().toEpochMilli()
-        // Берём с запасом в 3 часа до полуночи, чтобы правильно учесть окно, открытое ещё вчера.
-        val queryFrom = startOfDay - 3 * 60 * 60 * 1000L
-
-        return usageWindow(context, startOfDay, now, packages, queryFrom)
+        return usageWindow(context, UsageMath.dayStart(now, ZoneId.systemDefault()), now, packages)
     }
 
     /** Single foreground counter shared by daily limits and pause sessions. */
-    fun usageWindow(context: Context, from: Long, now: Long, packages: Set<String>, queryFrom: Long = from - 3 * 60 * 60 * 1000L): Snapshot? {
+    fun usageWindow(context: Context, from: Long, now: Long, packages: Set<String>, queryFrom: Long = UsageMath.queryStart(from)): Snapshot? {
         if (!hasUsageAccess(context)) return null
         if (now < from) return Snapshot(0, emptyMap())
         val usm = context.getSystemService(UsageStatsManager::class.java)
@@ -149,10 +160,11 @@ object ScreenTime {
             }
             when (e.eventType) {
                 EVENT_RESUMED -> list.add(UsageEventLite(pkg, e.className ?: "", true, e.timeStamp))
-                EVENT_PAUSED -> list.add(UsageEventLite(pkg, e.className ?: "", false, e.timeStamp))
+                EVENT_PAUSED, EVENT_STOPPED -> list.add(UsageEventLite(pkg, e.className ?: "", false, e.timeStamp))
             }
         }
-        return Snapshot(UsageMath.foregroundMillis(list, from, now), UsageMath.openPackages(list))
+        val result = UsageMath.measure(list, from, now)
+        return Snapshot(result.used, result.open)
     }
 
     /** Includes VoIP calls inside a selected messenger, without requesting phone-state access. */
@@ -184,13 +196,8 @@ object ScreenTime {
         usedMillis: Long? = usedTodayMillis(context, now.toInstant().toEpochMilli()),
     ): BlockReason {
         if (!Store.blockingEnabled) return BlockReason.None
-        // Проверка из настроек: на минуту ведём себя так, будто наступило время намаза.
-        val test = Store.testLockUntil
-        if (test > now.toInstant().toEpochMilli()) {
-            return BlockReason.PrayerTime(PrayerSchedule.next(now).first, now.toLocalDate(), java.time.Instant.ofEpochMilli(test))
-        }
         // Блокировка на намаз снимается, если намаз отмечен как совершённый.
-        val starts = PrayerSchedule.recentStarts(now).filter {
+        val starts = if (!Store.prayerLockEnabled) emptyList() else PrayerSchedule.recentStarts(now).filter {
             it.prayer !in Store.lockDismissed(it.date) && it.prayer !in Store.prayedOn(it.date)
         }
         return BlockPolicy.decide(
@@ -199,7 +206,8 @@ object ScreenTime {
             prayerLockEnabled = Store.prayerLockEnabled,
             prayerLockMinutes = Store.prayerLockMinutes,
             usedMillis = usedMillis,
-            allowedMinutes = Store.allowedMinutes(now.toLocalDate()),
+            allowedMinutes = Store.allowedMinutes(now.withZoneSameInstant(ZoneId.systemDefault()).toLocalDate()),
+            testUntilMillis = Store.testLockUntil,
         )
     }
 }

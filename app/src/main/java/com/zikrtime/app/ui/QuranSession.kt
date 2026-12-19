@@ -52,7 +52,7 @@ internal class QuranSession(private val progress: QuranProgress) {
         if (start != null && pending > 0) QuranStatistics.recordTime(start, pending)
         pending = 0
         started = null
-        progress.timer = timer
+        if (progress.timer != timer) progress.timer = timer
     }
 
     fun changeTimer(next: QuranReadingTimer) {

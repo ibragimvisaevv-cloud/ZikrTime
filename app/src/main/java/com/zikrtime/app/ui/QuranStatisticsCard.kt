@@ -260,8 +260,8 @@ private fun QuranStatsWeek(history: QuranReadingHistory, today: LocalDate) {
 @Composable
 private fun QuranGoalDialog(goal: Int, onDismiss: () -> Unit, onSave: (Int) -> Unit) {
     var draft by rememberSaveable { mutableStateOf(goal.toString()) }
-    val value = draft.toIntOrNull()
-    val valid = value != null && value in 1..180
+    val value = QuranIndexSearch.positive(draft, 180)
+    val valid = value != null
     AlertDialog(onDismissRequest = onDismiss, shape = RoundedCornerShape(24.dp),
         modifier = Modifier.semantics { testTagsAsResourceId = true },
         containerColor = MaterialTheme.colorScheme.surface,
@@ -277,7 +277,7 @@ private fun QuranGoalDialog(goal: Int, onDismiss: () -> Unit, onSave: (Int) -> U
                     }
                 }
                 OutlinedTextField(value = draft, onValueChange = { input ->
-                    if (input.length <= 3 && input.all { it in '0'..'9' }) draft = input
+                    draft = input.take(12)
                 }, singleLine = true, label = { Text(stringResource(R.string.qs_goal_minutes)) },
                     supportingText = { Text(stringResource(R.string.qf_duration_error)) },
                     isError = draft.isNotBlank() && !valid,

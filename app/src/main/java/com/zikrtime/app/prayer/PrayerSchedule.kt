@@ -61,6 +61,25 @@ object PrayerSchedule {
         return PrayerTimes(date, times)
     }
 
+    /** Do not rewrite an authority's clock to fit a model. A conspicuous solar
+     * discrepancy deserves a visible warning instead. Exclude polar estimates and
+     * user offsets. Dhuhr and Asr can be fixed congregation times. */
+    fun checkLocalTable(date: LocalDate): Boolean {
+        val raw = published(date) ?: return false
+        val city = Store.location
+        if (kotlin.math.abs(city.latitude) >= 60.0) return false
+        val tz = CityZones.civil(raw.zone, date)
+        val solar = PrayerCalculator.calculate(date, city.latitude, city.longitude, CalcMethod.RUSSIA, AsrMadhab.STANDARD, tz)
+        return requiresLocalCheck(fromOnline(date, raw, tz), solar)
+    }
+
+    internal fun requiresLocalCheck(row: PrayerTimes, solar: PrayerTimes): Boolean {
+        if (solar.polarEstimate || row.date != solar.date) return false
+        fun gap(p: Prayer) = java.time.Duration.between(row[p], solar[p]).abs().toMinutes()
+        return gap(Prayer.SUNRISE) >= 15L || gap(Prayer.MAGHRIB) >= 15L ||
+            java.time.Duration.between(row[Prayer.FAJR], row[Prayer.SUNRISE]).toMinutes() < 30L
+    }
+
     fun today(): PrayerTimes = forDate(LocalDate.now(zone()))
 
     fun next(after: ZonedDateTime = ZonedDateTime.now()): Pair<Prayer, ZonedDateTime> {

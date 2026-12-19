@@ -36,8 +36,15 @@ class GuardService : Service() {
 
     private val handler = Handler(Looper.getMainLooper())
 
-    /** Когда мы в последний раз закрывали каждое приложение — чтобы не показывать экран повторно по старому событию. */
-    private val lastBlocked = HashMap<String, Long>()
+    // A window may stay resumed while the phone locks, a call interrupts, or a pause ends.
+    // Reset this latch on every interrupted visit and on each change of restriction.
+    private data class Visit(val pkg: String, val openedAt: Long, val reason: BlockReason)
+    private var blocked: Visit? = null
+    private fun releaseWindows() {
+        blocked = null
+        PauseOverlay.hide(this)
+        hideOverlay(this)
+    }
 
     private val tick = object : Runnable {
         override fun run() {
@@ -79,29 +86,34 @@ class GuardService : Service() {
             return CHECK_SCREEN_OFF_MS
         }
         if (!getSystemService(PowerManager::class.java).isInteractive || getSystemService(KeyguardManager::class.java).isKeyguardLocked) {
-            PauseOverlay.hide(this)
-            hideOverlay(this)
+            releaseWindows()
             return CHECK_SCREEN_OFF_MS
         }
-        if (ScreenTime.hasActiveCall(this)) { PauseOverlay.hide(this); hideOverlay(this); return CHECK_MS }
+        if (ScreenTime.hasActiveCall(this)) { releaseWindows(); return CHECK_MS }
         val now = System.currentTimeMillis()
         if (now - lastWidgetUpdate > 60_000) {
             lastWidgetUpdate = now
             runCatching { com.zikrtime.app.widget.Widgets.updateScreenTime(this) }
         }
         val snapshot = ScreenTime.snapshot(this, now) ?: run {
-            PauseOverlay.hide(this); hideOverlay(this); return CHECK_SCREEN_OFF_MS
+            releaseWindows(); return CHECK_SCREEN_OFF_MS
         }
         val open = snapshot.openPackages.filterKeys { ScreenTime.isSafeTarget(this,it) }.maxByOrNull { it.value }
-        if (open == null) { PauseOverlay.hide(this); hideOverlay(this); return CHECK_MS }
+        if (open == null) { releaseWindows(); return CHECK_MS }
         val reason = ScreenTime.evaluate(this, usedMillis = snapshot.usedMillis)
         if (reason !is BlockReason.None) {
             PauseOverlay.hide(this)
-            if (open.value > (lastBlocked[open.key] ?: 0L)) {
-                lastBlocked[open.key] = now
-                block(reason)
+            val old = blocked
+            val same = old != null && old.pkg == open.key && old.openedAt == open.value &&
+                (old.reason == reason || (old.reason is BlockReason.LimitReached && reason is BlockReason.LimitReached))
+            if (!same) {
+                hideOverlay(this)
+                val visit = Visit(open.key, open.value, reason)
+                blocked = visit
+                block(visit)
             }
         } else {
+            blocked = null
             hideOverlay(this)
             if (FocusPause.needsPause(this,open.key,open.value,reason)) PauseGate.show(this,open.key)
             else PauseOverlay.hide(this)
@@ -113,12 +125,18 @@ class GuardService : Service() {
      * Показываем экран блокировки. Некоторые телефоны (Xiaomi, Huawei и др.) не дают открывать экраны из фона —
      * тогда через секунду показываем запасной экран прямо поверх приложений (разрешение «Поверх других приложений»).
      */
-    private fun block(reason: BlockReason) {
-        runCatching { startActivity(BlockActivity.intent(this, reason)) }
+    private fun block(visit: Visit) {
+        runCatching { startActivity(BlockActivity.intent(this, visit.reason, visit.pkg)) }
         handler.postDelayed({
-            if (!BlockActivity.visible && !ScreenTime.hasActiveCall(this) && ScreenTime.hasUsageAccess(this) &&
-                ScreenTime.snapshot(this)?.openPackages?.keys?.any { ScreenTime.isSafeTarget(this,it) } == true &&
-                ScreenTime.evaluate(this) !is BlockReason.None) showOverlay(this, reason)
+            if (blocked !== visit || BlockActivity.visible || !shouldRun(this) ||
+                !getSystemService(PowerManager::class.java).isInteractive ||
+                getSystemService(KeyguardManager::class.java).isKeyguardLocked ||
+                ScreenTime.hasActiveCall(this) || !ScreenTime.isSafeTarget(this, visit.pkg)) return@postDelayed
+            val snapshot = ScreenTime.snapshot(this) ?: return@postDelayed
+            val top = snapshot.openPackages.maxByOrNull { it.value } ?: return@postDelayed
+            if (top.key != visit.pkg || top.value != visit.openedAt) return@postDelayed
+            val reason = ScreenTime.evaluate(this, usedMillis = snapshot.usedMillis)
+            if (reason !is BlockReason.None) showOverlay(this, reason, visit.pkg)
         }, 1_200)
     }
 
@@ -163,10 +181,11 @@ class GuardService : Service() {
         private var overlay: View? = null
 
         /** Запасной экран блокировки поверх всех приложений. */
-        fun showOverlay(context: Context, reason: BlockReason) {
+        fun showOverlay(context: Context, reason: BlockReason, target: String? = null) {
             if (overlay != null || !canDrawOverlays(context)) return
             val res = com.zikrtime.app.i18n.Lang.wrap(context).resources
             val title = when (reason) {
+                is BlockReason.TestPause -> res.getString(R.string.focus_test_title)
                 is BlockReason.PrayerTime -> res.getString(R.string.block_prayer_label)
                 is BlockReason.LimitReached -> res.getString(R.string.block_limit_title)
                 BlockReason.None -> return
@@ -174,7 +193,13 @@ class GuardService : Service() {
             val panel = HorizonOverlay(context, title, res.getString(R.string.slogan), fullScreen = true)
             panel.button(res.getString(R.string.block_open_app), primary = true) {
                 hideOverlay(context)
-                context.startActivity(BlockActivity.intent(context, reason))
+                if (target == null || (target in Store.blockedPackages && ScreenTime.hasUsageAccess(context) &&
+                        !ScreenTime.hasActiveCall(context) && ScreenTime.isSafeTarget(context, target))) {
+                    val current = if (target == null) reason else ScreenTime.evaluate(context)
+                    if (current !is BlockReason.None) runCatching {
+                        context.startActivity(BlockActivity.intent(context, current, target))
+                    }
+                }
             }
             panel.button(res.getString(R.string.block_go_home)) {
                 hideOverlay(context)

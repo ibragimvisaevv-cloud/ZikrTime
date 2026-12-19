@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="zakat_invalid_value">Tutarı kontrol edin. Negatif olmayan bir sayı girin, örneğin 125,50.</string>
+    <string name="zakat_price_entry">Gram fiyatlarını girin veya Rusya Merkez Bankası verileriyle güncelleyin.</string>
+    <string name="official_check_locally">Takvim ile güneş hesabı arasında belirgin fark var. Vakti yerel camiden teyit edin.</string>
+    <string name="about_schedule_sources">Seçilen yerel takvimde şehir ve gün için veri varsa bu vakitler gösterilir. Diğer günlerde vakitler telefonda veya AlAdhan ile hesaplanır. Kaynağı ve düzeltmeleri namaz vakitleri bölümünde görebilirsiniz.</string>
+</resources>

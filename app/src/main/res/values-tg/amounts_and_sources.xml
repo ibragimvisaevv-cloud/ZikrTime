@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="zakat_invalid_value">Маблағро санҷед. Адади ғайриманфӣ ворид кунед, масалан 125,50.</string>
+    <string name="zakat_price_entry">Нархи як граммро ворид кунед ё онро аз Бонки Русия нав кунед.</string>
+    <string name="official_check_locally">Ҷадвал аз ҳисоби офтобӣ хеле фарқ мекунад. Вақтро дар масҷиди маҳаллӣ санҷед.</string>
+    <string name="about_schedule_sources">Агар тақвими маҳаллии интихобшуда барои шаҳр ва сана вақт дошта бошад, он нишон дода мешавад. Дар рӯзҳои дигар вақт дар телефон ё тавассути AlAdhan ҳисоб мешавад. Манбаъ ва ислоҳҳо дар бахши вақти намозанд.</string>
+</resources>

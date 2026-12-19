@@ -4,6 +4,9 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -103,6 +106,7 @@ private fun QuranScreenContent(initialSurah: Int, initialAyah: Int) {
             }
             when {
                 content != null -> QuranIndex(content, progress, {
+                    focus.clearFocus()
                     startAyah = it.ayah
                     surahId = it.surah
                     progress.save(it)
@@ -150,11 +154,10 @@ private fun QuranIndex(book: QuranBook, progress: QuranProgress, open: (QuranPro
     val bookmarksBySurah = remember(bookmarks) { bookmarks.groupingBy { it.surah }.eachCount() }
     val notesBySurah = remember(notes) { notes.groupingBy { it.surah }.eachCount() }
     val last = remember(book) { progress.last(book) }
-    val filtered = remember(book, query) {
-        val value = query.trim()
-        book.surahs.filter { value.isEmpty() || it.id.toString() == value ||
-            it.nameRu.contains(value, true) || it.nameLatin.contains(value, true) || it.nameArabic.contains(value) }
-    }
+    val filtered = remember(book, query) { QuranIndexSearch.filter(book.surahs, query) }
+    val requestedVerse = remember(query) { QuranIndexSearch.verse(query) }
+    val focus = LocalFocusManager.current
+    fun openResult(surah: QuranSurah) = open(QuranProgress.Location(surah.id, requestedVerse ?: 1))
     // A single scroll surface keeps the catalog reachable with large accessibility text.
     LazyColumn(modifier.fillMaxWidth().testTag(if (tab != 3) "quran_index_list" else
         if (selectedTopic == null) "quran_topics_list" else "quran_topics_detail_list"), state = listState,
@@ -197,7 +200,13 @@ private fun QuranIndex(book: QuranBook, progress: QuranProgress, open: (QuranPro
         }
         if (tab == 0) {
             item("search") {
-                OutlinedTextField(query, onQuery, singleLine = true,
+                OutlinedTextField(query, { onQuery(it.take(128)) }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = {
+                        focus.clearFocus()
+                        filtered.singleOrNull()?.let { openResult(it) }
+                    }),
+                    placeholder = { Text("2:255") },
                     leadingIcon = { Icon(Icons.Filled.Search, null) },
                     trailingIcon = if (query.isNotEmpty()) {
                         {
@@ -250,9 +259,8 @@ private fun QuranIndex(book: QuranBook, progress: QuranProgress, open: (QuranPro
             else -> {
                 if (filtered.isEmpty()) item("no_results") { QuranIndexEmpty(stringResource(R.string.quran_no_results)) }
                 items(filtered, key = { "surah_" + it.id }) { surah ->
-                    QuranSurahRow(surah, ru, bookmarksBySurah[surah.id] ?: 0, notesBySurah[surah.id] ?: 0) {
-                        open(QuranProgress.Location(surah.id, 1))
-                    }
+                    QuranSurahRow(surah, ru, bookmarksBySurah[surah.id] ?: 0, notesBySurah[surah.id] ?: 0,
+                        requestedVerse) { openResult(surah) }
                 }
             }
         }
@@ -286,7 +294,7 @@ private fun QuranContinueCard(book: QuranBook, location: QuranProgress.Location,
 }
 
 @Composable
-private fun QuranSurahRow(surah: QuranSurah, ru: Boolean, bookmarkCount: Int, noteCount: Int, open: () -> Unit) {
+private fun QuranSurahRow(surah: QuranSurah, ru: Boolean, bookmarkCount: Int, noteCount: Int, requestedVerse: Int?, open: () -> Unit) {
     val colors = quranPaperColors()
     val largeText = LocalConfiguration.current.fontScale > 1.25f
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -297,7 +305,8 @@ private fun QuranSurahRow(surah: QuranSurah, ru: Boolean, bookmarkCount: Int, no
             QuranNumberSeal(surah.id.toString(), Modifier.size(44.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(if (ru) surah.nameRu else surah.nameLatin, style = MaterialTheme.typography.titleMedium, color = colors.ink)
-                Text(stringResource(R.string.quran_ayah_count, surah.ayahCount),
+                Text(if (requestedVerse != null) stringResource(R.string.qp_selected_ayah, surah.id, requestedVerse)
+                    else stringResource(R.string.quran_ayah_count, surah.ayahCount),
                     style = MaterialTheme.typography.bodySmall, color = colors.muted)
                 if (bookmarkCount > 0 || noteCount > 0) QuranIndexSavedBadges(bookmarkCount, noteCount)
                 if (compact) Text(surah.nameArabic,

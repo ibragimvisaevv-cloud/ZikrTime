@@ -54,7 +54,7 @@ fun HorizonHome(now: ZonedDateTime, prayer: Prayer, at: ZonedDateTime, times: Pr
     val period = if (com.zikrtime.app.BuildConfig.DEBUG && com.zikrtime.app.QaHooks.skyPreview != null)
         com.zikrtime.app.QaHooks.skyPreview!! else naturalPeriod(now.toInstant(), times[Prayer.FAJR].toInstant(),
             times[Prayer.SUNRISE].toInstant(), times[Prayer.MAGHRIB].toInstant(), times[Prayer.ISHA].toInstant())
-    val remaining = ((Duration.between(now, at).seconds.coerceAtLeast(0) + 59) / 60)
+    val remaining = ((Duration.between(now, at).toMillis().coerceAtLeast(0) + 59_999L) / 60_000L)
     val countdown = stringResource(R.string.home_in_time, durationText(remaining))
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val status = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()

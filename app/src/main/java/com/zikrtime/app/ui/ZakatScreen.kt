@@ -31,6 +31,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zikrtime.app.R
 import com.zikrtime.app.data.Store
+import com.zikrtime.app.data.ZakatAmounts
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.zikrtime.app.ui.theme.Cream
 import com.zikrtime.app.ui.theme.Gold
 import com.zikrtime.app.ui.theme.Tabular
@@ -45,28 +49,30 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Нисаб: 85 г золота или 595 г серебра; закят — 2,5 % (1/40). */
-private const val NISAB_GOLD_G = 85.0
-private const val NISAB_SILVER_G = 595.0
-private const val ZAKAT_RATE = 0.025
 private const val KEY = "zakat_inputs"
 
 /** Учётные цены ЦБ РФ на золото и серебро (₽ за грамм): последняя дата за 10 дней. */
-private fun cbrMetalPrices(): Pair<Double, Double>? {
-    val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy")
-    val to = LocalDate.now()
+private fun cbrMetalPrices(): ZakatAmounts.Quote? {
+    val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.ROOT)
+    val to = LocalDate.now(java.time.ZoneId.of("Europe/Moscow"))
     val url = "https://www.cbr.ru/scripts/xml_metall.asp?date_req1=${to.minusDays(10).format(fmt)}&date_req2=${to.format(fmt)}"
     val conn = URL(url).openConnection() as HttpURLConnection
     conn.connectTimeout = 10_000
     conn.readTimeout = 15_000
     try {
         if (conn.responseCode != 200) return null
-        val xml = conn.inputStream.bufferedReader(Charsets.ISO_8859_1).use { it.readText() }
-        fun last(code: Int): Double? = Regex("""<Record Date="[^"]+" Code="$code">\s*<Buy>([\d,]+)</Buy>""")
-            .findAll(xml).lastOrNull()?.groupValues?.get(1)?.replace(',', '.')?.toDoubleOrNull()
-        val gold = last(1) ?: return null
-        val silver = last(2) ?: return null
-        return gold to silver
+        val xml = conn.inputStream.bufferedReader(Charsets.ISO_8859_1).use { r ->
+            val chunk = CharArray(4096)
+            val text = StringBuilder()
+            while (true) {
+                val n = r.read(chunk)
+                if (n < 0) break
+                if (text.length + n > 150_000) return null
+                text.append(chunk, 0, n)
+            }
+            text.toString()
+        }
+        return ZakatAmounts.quote(xml, to)
     } finally {
         conn.disconnect()
     }
@@ -90,55 +96,67 @@ fun ZakatScreen() {
     )
     val values = remember {
         mutableStateMapOf<String, String>().apply {
-            runCatching { JSONObject(Store.getRaw(KEY) ?: "{}") }.getOrNull()?.let { o -> o.keys().forEach { put(it, o.getString(it)) } }
+            runCatching { JSONObject(Store.getRaw(KEY) ?: "{}") }.getOrNull()?.let { o -> o.keys().forEach { put(it, o.optString(it, "")) } }
         }
     }
     var bySilver by remember { mutableStateOf(values["by"] == "silver") }
     var loading by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
-    var pricesDate by remember { mutableStateOf<String?>(null) }
+    var priceRevision by remember { mutableStateOf(0) }
+    val pricesDate = values["priceDate"]?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    val invalid = fields.any { ZakatAmounts.amount(values[it.first]) == null }
 
     fun save() {
         Store.putRaw(KEY, JSONObject(values.toMap() + ("by" to if (bySilver) "silver" else "gold")).toString())
     }
-    fun num(k: String) = values[k]?.replace(" ", "")?.replace(',', '.')?.toDoubleOrNull() ?: 0.0
     fun loadPrices() {
+        if (loading) return
+        val requestRevision = priceRevision
         loading = true
         failed = false
         scope.launch {
             val p = withContext(Dispatchers.IO) { runCatching { cbrMetalPrices() }.getOrNull() }
             loading = false
+            if (requestRevision != priceRevision) return@launch
             failed = p == null
             if (p != null) {
-                values["gold_price"] = "%.2f".format(Locale.US, p.first)
-                values["silver_price"] = "%.2f".format(Locale.US, p.second)
-                pricesDate = LocalDate.now().toString()
+                values["gold_price"] = p.gold.toPlainString()
+                values["silver_price"] = p.silver.toPlainString()
+                values["priceDate"] = p.date.toString()
                 save()
             }
         }
     }
-    LaunchedEffect(Unit) { if (num("gold_price") == 0.0) loadPrices() }
+    fun editField(key: String, raw: String) {
+        if (key == "gold_price" || key == "silver_price") {
+            priceRevision++
+            values.remove("priceDate")
+            failed = false
+        }
+        values[key] = raw
+        save()
+    }
+    LaunchedEffect(Unit) {
+        if (values["gold_price"].isNullOrBlank() && values["silver_price"].isNullOrBlank()) loadPrices()
+    }
 
-    val goldPrice = num("gold_price")
-    val silverPrice = num("silver_price")
-    val total = num("cash") + num("bank") + num("goods") + num("owed") +
-        num("gold_g") * goldPrice + num("silver_g") * silverPrice - num("debts")
-    val nisab = if (bySilver) NISAB_SILVER_G * silverPrice else NISAB_GOLD_G * goldPrice
-    val money = remember { NumberFormat.getNumberInstance(Locale("ru")).apply { maximumFractionDigits = 0 } }
+    val result = ZakatAmounts.calculate(values, bySilver)
+    val money = remember { NumberFormat.getNumberInstance(Locale("ru")).apply { maximumFractionDigits = 2 } }
 
     ScreenScaffold(title = stringResource(R.string.zakat_title), onBack = { nav.back() }) {
         // Итог
         LandscapePanel(R.drawable.shop_market) {
             Column(Modifier.padding(22.dp)) {
                 Text(stringResource(R.string.zakat_due), style = MaterialTheme.typography.labelLarge, color = Cream.copy(alpha = 0.85f))
-                val due = if (nisab > 0 && total >= nisab) total * ZAKAT_RATE else 0.0
-                Text(money.format(due) + " ₽", fontSize = 40.sp, fontWeight = FontWeight.Light, color = Gold, style = Tabular)
+                val amount = result?.let { money.format(it.due) + " ₽" } ?: "—"
+                Text(amount, fontSize = if (amount.length > 10) 24.sp else 38.sp, fontWeight = FontWeight.Light, color = Gold, style = Tabular)
                 Spacer(Modifier.height(6.dp))
                 Text(
                     when {
-                        nisab <= 0 -> stringResource(R.string.zakat_need_prices)
-                        total >= nisab -> stringResource(R.string.zakat_above, money.format(total), money.format(nisab))
-                        else -> stringResource(R.string.zakat_below, money.format(total.coerceAtLeast(0.0)), money.format(nisab))
+                        invalid -> stringResource(R.string.zakat_invalid_value)
+                        result == null -> stringResource(R.string.zakat_need_prices)
+                        result.assets >= result.nisab -> stringResource(R.string.zakat_above, money.format(result.assets), money.format(result.nisab))
+                        else -> stringResource(R.string.zakat_below, money.format(result.assets), money.format(result.nisab))
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = Cream,
@@ -150,7 +168,7 @@ fun ZakatScreen() {
             Text(stringResource(R.string.zakat_assets), style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.height(8.dp))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                fields.take(7).forEach { (k, label) -> MoneyField(values[k].orEmpty(), stringResource(label)) { values[k] = it; save() } }
+                fields.take(7).forEach { (k, label) -> MoneyField(k, values[k].orEmpty(), stringResource(label)) { editField(k, it) } }
             }
         }
 
@@ -163,11 +181,12 @@ fun ZakatScreen() {
             }
             Spacer(Modifier.height(10.dp))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                fields.drop(7).forEach { (k, label) -> MoneyField(values[k].orEmpty(), stringResource(label)) { values[k] = it; save() } }
+                fields.drop(7).forEach { (k, label) -> MoneyField(k, values[k].orEmpty(), stringResource(label)) { editField(k, it) } }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    stringResource(R.string.zakat_prices_cbr),
+                    if (pricesDate == null) stringResource(R.string.zakat_price_entry)
+                    else stringResource(R.string.zakat_prices_cbr) + " " + pricesDate.format(DateTimeFormatter.ofPattern("dd.MM.uuuu", Locale.ROOT)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
@@ -184,14 +203,18 @@ fun ZakatScreen() {
 }
 
 @Composable
-private fun MoneyField(value: String, label: String, onChange: (String) -> Unit) {
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+private fun MoneyField(key: String, value: String, label: String, onChange: (String) -> Unit) {
+    val error = ZakatAmounts.amount(value) == null
     OutlinedTextField(
         value = value,
-        onValueChange = { v -> onChange(v.filter { it.isDigit() || it == ',' || it == '.' }.take(15)) },
+        onValueChange = { v -> if (v.length <= 128) onChange(v) else onChange(v.take(128)) },
+        isError = error,
+        supportingText = if (error) ({ Text(stringResource(R.string.zakat_invalid_value)) }) else null,
         label = { Text(label) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         shape = RoundedCornerShape(14.dp),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().testTag("zakat_$key").semantics { testTagsAsResourceId = true },
     )
 }

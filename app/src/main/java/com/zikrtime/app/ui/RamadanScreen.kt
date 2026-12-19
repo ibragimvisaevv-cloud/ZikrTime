@@ -41,6 +41,12 @@ import com.zikrtime.app.data.Ramadan
 import com.zikrtime.app.data.Store
 import com.zikrtime.app.prayer.Prayer
 import com.zikrtime.app.prayer.PrayerSchedule
+import com.zikrtime.app.data.FastingWindow
+import com.zikrtime.app.prayer.RegionalTimes
+import com.zikrtime.app.prayer.OnlineTimes
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import com.zikrtime.app.ui.theme.Cream
 import com.zikrtime.app.ui.theme.Gold
 import com.zikrtime.app.ui.theme.Tabular
@@ -55,38 +61,44 @@ private fun hms(d: Duration): String {
     return "%d:%02d:%02d".format(s / 3600, s % 3600 / 60, s % 60)
 }
 
-/** Что сейчас: до конца сухура (фаджр) или до ифтара (магриб). */
-private class FastState(val iftarNext: Boolean, val target: ZonedDateTime, val suhurEnd: ZonedDateTime, val iftar: ZonedDateTime)
-
-private fun fastState(now: ZonedDateTime): FastState {
-    val today = PrayerSchedule.forDate(now.toLocalDate(), now.zone)
-    val fajr = today[Prayer.FAJR]
-    val maghrib = today[Prayer.MAGHRIB]
-    return when {
-        now.isBefore(fajr) -> FastState(false, fajr, fajr, maghrib)
-        now.isBefore(maghrib) -> FastState(true, maghrib, fajr, maghrib)
-        else -> {
-            val tomorrow = PrayerSchedule.forDate(now.toLocalDate().plusDays(1), now.zone)
-            FastState(false, tomorrow[Prayer.FAJR], tomorrow[Prayer.FAJR], tomorrow[Prayer.MAGHRIB])
+@Composable
+private fun fastingRow(now: ZonedDateTime, period: Ramadan.Period?): FastingWindow {
+    val day = now.toLocalDate()
+    val days = remember(day, now.zone, period, Store.location, Store.method, Store.madhab,
+        Store.onlineTimes, RegionalTimes.preferred, RegionalTimes.alternate, OnlineTimes.version,
+        Store.adjustment(Prayer.FAJR), Store.adjustment(Prayer.MAGHRIB)) {
+        fun row(d: java.time.LocalDate): FastingWindow {
+            val times = PrayerSchedule.forDate(d)
+            return FastingWindow(d, times[Prayer.FAJR], times[Prayer.MAGHRIB])
+        }
+        if (period == null) listOf(row(day)) else {
+            val first = maxOf(period.start, day.minusDays(1))
+            (0L..3L).map { first.plusDays(it) }.filter { it <= period.end }.map(::row)
         }
     }
+    return FastingWindow.select(now, days)
 }
 
 @Composable
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 fun RamadanScreen() {
     val nav = LocalNav.current
-    var now by remember { mutableStateOf(ZonedDateTime.now(CityZones.forCity(Store.location.id))) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(1000 - System.currentTimeMillis() % 1000)
-            now = ZonedDateTime.now(CityZones.forCity(Store.location.id))
+    val zone = PrayerSchedule.zone()
+    var now by remember(zone) { mutableStateOf(ZonedDateTime.now(zone)) }
+    val lifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle, zone) {
+        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            while (true) {
+                now = ZonedDateTime.now(zone)
+                delay(1000 - System.currentTimeMillis() % 1000)
+            }
         }
     }
     val today = now.toLocalDate()
     val shift = Store.ramadanShift
     val period = remember(today, shift) { Ramadan.currentOrNext(today) }
-    val state = fastState(now)
+    val state = fastingRow(now, period)
+    val target = state.next(now)
     val stackTimes = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f ||
         androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 350
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -107,36 +119,27 @@ fun RamadanScreen() {
                     color = Cream,
                     textAlign = TextAlign.Center,
                 )
-                if (period != null && day == null) {
-                    Text(
-                        stringResource(R.string.ramadan_starts, period.start.format(dateFmt)),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Cream.copy(alpha = 0.8f),
-                    )
-                }
                 Spacer(Modifier.height(14.dp))
-                Text(
-                    stringResource(if (state.iftarNext) R.string.ramadan_to_iftar else R.string.ramadan_to_suhur_end),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Cream.copy(alpha = 0.85f),
-                )
-                Text(
-                    hms(Duration.between(now, state.target)),
-                    fontSize = 44.sp,
-                    fontWeight = FontWeight.Light,
-                    color = Gold,
-                    style = Tabular,
-                )
+                if (target != null && period?.dayOf(today) != null) {
+                    Text(
+                        stringResource(if (state.contains(now)) R.string.ramadan_to_iftar else R.string.ramadan_to_suhur_end),
+                        style = MaterialTheme.typography.labelLarge, color = Cream.copy(alpha = 0.85f),
+                    )
+                    Text(hms(Duration.between(now, target)), fontSize = if (stackTimes) 32.sp else 44.sp,
+                        fontWeight = FontWeight.Light, color = Gold, style = Tabular)
+                }
+                Text(if (period != null && day == null) stringResource(R.string.ramadan_starts, state.date.format(dateFmt)) else state.date.format(dateFmt),
+                    style = MaterialTheme.typography.bodyMedium, color = Cream)
                 Spacer(Modifier.height(12.dp))
                 if (stackTimes) {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                        TimeCell(stringResource(R.string.ramadan_suhur), clock(state.suhurEnd), R.drawable.ic_prayer_fajr)
-                        TimeCell(stringResource(R.string.ramadan_iftar), clock(state.iftar), R.drawable.ic_prayer_maghrib)
+                        TimeCell(stringResource(R.string.ramadan_suhur), clock(state.dawn), R.drawable.ic_prayer_fajr)
+                        TimeCell(stringResource(R.string.ramadan_iftar), clock(state.sunset), R.drawable.ic_prayer_maghrib)
                     }
                 } else {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        TimeCell(stringResource(R.string.ramadan_suhur), clock(state.suhurEnd), R.drawable.ic_prayer_fajr)
-                        TimeCell(stringResource(R.string.ramadan_iftar), clock(state.iftar), R.drawable.ic_prayer_maghrib)
+                        TimeCell(stringResource(R.string.ramadan_suhur), clock(state.dawn), R.drawable.ic_prayer_fajr)
+                        TimeCell(stringResource(R.string.ramadan_iftar), clock(state.sunset), R.drawable.ic_prayer_maghrib)
                     }
                 }
             }
@@ -173,6 +176,7 @@ fun RamadanScreen() {
                                         },
                                     )
                                     .then(if (isToday) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape) else Modifier)
+                                    .semantics { contentDescription = date.format(dateFmt) }
                                     .toggleable(value = done, enabled = canMark, role = Role.Checkbox, onValueChange = { Ramadan.toggle(date) }),
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -227,7 +231,8 @@ fun RamadanHomeCard(now: ZonedDateTime, onOpen: () -> Unit) {
     val day = period.dayOf(today)
     val daysUntil = (period.start.toEpochDay() - today.toEpochDay()).toInt()
     if (day == null && daysUntil > 14) return
-    val state = fastState(now)
+    val state = fastingRow(now, period)
+    val target = state.next(now)
     ZCard(onClick = onOpen, padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("🌙", fontSize = 26.sp)
@@ -237,11 +242,11 @@ fun RamadanHomeCard(now: ZonedDateTime, onOpen: () -> Unit) {
                     if (day != null) stringResource(R.string.ramadan_day, day, period.days) else stringResource(R.string.ramadan_until, daysUntil),
                     style = MaterialTheme.typography.titleSmall,
                 )
-                Text(
+                if (day != null && target != null) Text(
                     stringResource(
-                        if (state.iftarNext) R.string.ramadan_home_iftar else R.string.ramadan_home_suhur,
-                        clock(if (state.iftarNext) state.iftar else state.suhurEnd),
-                        durationText(Duration.between(now, state.target).toMinutes() + 1),
+                        if (state.contains(now)) R.string.ramadan_home_iftar else R.string.ramadan_home_suhur,
+                        clock(if (state.contains(now)) state.sunset else state.dawn),
+                        durationText(FastingWindow.minutes(now, target)),
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

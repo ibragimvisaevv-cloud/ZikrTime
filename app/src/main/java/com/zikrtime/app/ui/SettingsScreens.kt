@@ -495,7 +495,7 @@ fun AboutScreen() {
             Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         AboutBlock(stringResource(R.string.about_privacy_title), stringResource(R.string.about_privacy_text))
-        AboutBlock(stringResource(R.string.about_times_title), stringResource(R.string.about_times_text))
+        AboutBlock(stringResource(R.string.about_times_title), stringResource(R.string.about_schedule_sources))
         AboutBlock(stringResource(R.string.about_quiz_title), stringResource(R.string.about_quiz_text))
         AboutBlock(stringResource(R.string.about_licenses_title), stringResource(R.string.about_current_audio_licenses))
     }

@@ -83,12 +83,13 @@ fun HomeScreen() {
     val zone = PrayerSchedule.zone()
     var now by remember(zone) { mutableStateOf(ZonedDateTime.now(zone)) }
     val today = now.toLocalDate()
+    // Progress, app usage and tasbih are logged in the device calendar.
+    val personalDay = now.withZoneSameInstant(java.time.ZoneId.systemDefault()).toLocalDate()
     val adjustments = Prayer.entries.map { Store.adjustment(it) }
     val times = remember(today, zone, Store.location, Store.method, Store.madhab, Store.onlineTimes, com.zikrtime.app.prayer.RegionalTimes.preferred, com.zikrtime.app.prayer.RegionalTimes.alternate, OnlineTimes.version, adjustments) {
         PrayerSchedule.forDate(today, zone)
     }
     val next = remember(now, times) { PrayerSchedule.next(now) }
-    val previousStart = remember(now, times) { PrayerSchedule.recentStarts(now).map { it.time }.filter { !it.isAfter(now.toInstant()) }.maxOrNull() }
     val current = remember(now, times) {
         Prayer.obligatory.lastOrNull { !times[it].isAfter(now) }?.takeIf { p ->
             // Утренний намаз заканчивается с восходом.
@@ -101,7 +102,7 @@ fun HomeScreen() {
         lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
             while (true) {
                 now = ZonedDateTime.now(zone)
-                delay(15_000)
+                delay(minOf(15_000L, 60_000L - System.currentTimeMillis() % 60_000L))
             }
         }
     }
@@ -114,7 +115,7 @@ fun HomeScreen() {
     val selectedApps = Store.blockedPackages
     val activeLimit = Store.blockingEnabled && selectedApps.isNotEmpty() && hasAccess &&
         (BlockerService.running || GuardService.running)
-    var usedMillis by remember(today, resume, selectedApps, activeLimit) { mutableStateOf<Long?>(null) }
+    var usedMillis by remember(personalDay, resume, selectedApps, activeLimit) { mutableStateOf<Long?>(null) }
     LaunchedEffect(now, resume, selectedApps, activeLimit) {
         if (activeLimit) usedMillis = withContext(Dispatchers.IO) { ScreenTime.usedTodayMillis(context) }
     }
@@ -151,6 +152,10 @@ fun HomeScreen() {
                         com.zikrtime.app.widget.Widgets.updateAll(context)
                     })
             }
+            if (remember(times, Store.location, OnlineTimes.version) { PrayerSchedule.checkLocalTable(today) }) {
+                Text(stringResource(R.string.official_check_locally), color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(8.dp))
+            }
             Text(
                 scheduleSourceLabel(today, times.polarEstimate),
                 style = MaterialTheme.typography.bodySmall,
@@ -183,7 +188,7 @@ fun HomeScreen() {
                     Text(clarityCopy(UiClarity0825.StartDhikr) + " →", style = MaterialTheme.typography.labelLarge,
                         modifier = Modifier.padding(top = 8.dp))
                     Spacer(Modifier.height(16.dp))
-                    if (Store.personalProgressEnabled) Text(stringResource(R.string.tasbih_today, Store.tasbihToday(today)), color = Sand)
+                    if (Store.personalProgressEnabled) Text(stringResource(R.string.tasbih_today, Store.tasbihToday(personalDay)), color = Sand)
                 }
                 Text("›", fontSize = 32.sp)
             }
@@ -205,7 +210,7 @@ fun HomeScreen() {
         if (today.dayOfWeek == java.time.DayOfWeek.FRIDAY) FridayCard(today)
 
         if (Store.personalProgressEnabled) {
-            val summary = Store.personalProgressSummary(today, 30)
+            val summary = Store.personalProgressSummary(personalDay, 30)
             if (summary.sessions > 0 || summary.reviewed > 0 || Store.totalAnswered > 0) {
                 ZCard(onClick = { nav.open(Screen.PROGRESS) }) {
                     Text(stringResource(R.string.progress_title), style = MaterialTheme.typography.titleMedium)
