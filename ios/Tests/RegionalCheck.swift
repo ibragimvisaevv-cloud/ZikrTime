@@ -20,17 +20,35 @@ struct RegionalCheck {
         precondition(RegionalPrayerSource.match(distant, entries: catalog.cities) == nil)
         let times = ["05:37","06:52","12:30","14:37","16:32","18:02"]
         let names = ["fajr","sunrise","dhuhr","asr","maghrib","isha"]
+        let gudermes = RegionalPrayerSource.sources["gudermes"]!
+        let gudermesRows = gudermes.bundledTable(files: files)
+        precondition(rows.count == 365 && gudermesRows == rows)
+        precondition(source.url(for: date) == nil && gudermes.url(for: date) == nil)
+        precondition(source.publisherURL(date) == gudermes.publisherURL(date))
+        precondition(source.publisherURL(date)?.fragment == "page=4")
+        let corrections = [
+            "2026-03-16": "04:53 06:04 12:30 15:30 18:08 19:35",
+            "2026-05-01": "03:23 04:46 12:30 16:02 19:02 20:35",
+            "2026-06-12": "02:29 04:11 12:30 16:12 19:42 21:33",
+            "2026-11-20": "05:38 06:54 12:30 14:36 16:32 18:01"
+        ]
+        for (day, value) in corrections {
+            precondition(rows[day] == RegionalPrayerSource.parseRow(value.split(separator: " ").map(String.init)))
+        }
+        let remoteDate = LocalDay(year: 2027, month: 11, day: 19)
+        precondition(source.url(for: remoteDate) != nil && gudermes.publisherURL(remoteDate) == nil)
         let month = (1...30).map { day -> [String:String] in
             var v = Dictionary(uniqueKeysWithValues: zip(names, times))
-            v["date"] = LocalDay(year: 2026, month: 11, day: day).key
+            v["date"] = LocalDay(year: 2027, month: 11, day: day).key
             return v
         }
         func response(_ city: String, _ value: [[String:String]]) throws -> Data {
-            try JSONSerialization.data(withJSONObject: ["city": city, "year": 2026, "month": 11, "data": value])
+            try JSONSerialization.data(withJSONObject: ["city": city, "year": 2027, "month": 11, "data": value])
         }
         let full = try response("grozny", month), partial = try response("grozny", Array(month.dropLast())), wrongCity = try response("kazan", month)
-        precondition(source.parse(full, month: date)?[date.key] == rows[date.key])
-        precondition(source.parse(partial, month: date) == nil && source.parse(wrongCity, month: date) == nil)
+        precondition(source.parse(full, month: date) == nil)
+        precondition(source.parse(full, month: remoteDate)?[remoteDate.key] == rows[date.key])
+        precondition(source.parse(partial, month: remoteDate) == nil && source.parse(wrongCity, month: remoteDate) == nil)
         precondition(RegionalPrayerSource.parseRow(["23:00","01:30","12:00","16:00","23:05","00:35"]) == [1380,90,720,960,1385,35])
         precondition(RegionalPrayerSource.parseRow(["05:00","06:00","12:00","12:00","17:00","20:00"]) == nil)
         for month in [6, 12] {

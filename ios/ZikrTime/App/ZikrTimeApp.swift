@@ -100,7 +100,22 @@ enum QA {
         if let lang = d.string(forKey: "qa_lang"), Store.shared.language != lang {
             Store.shared.language = lang
         }
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-online_times"), !d.bool(forKey: "online_times") {
+            // Do not infer Bool from a launch argument's string representation.
+            Store.shared.onlineTimes = false
+            URLProtocol.registerClass(OfflineFixtureProtocol.self)
+        }
+        #endif
         if d.bool(forKey: "qa_demo") { Store.shared.seedDemo() }
+        #if DEBUG
+        if let id = d.string(forKey: "qa_widget_city"),
+           let entry = CityCatalog.shared.cities.first(where: { $0.id == id }) {
+            Store.shared.city = entry.city(L10n.code)
+            Store.shared.preferRegional = true
+            Store.shared.alternatePublisher = false
+        }
+        #endif
         if screen == "zakat", d.bool(forKey: "qa_demo") {
             // Show both entered amounts and empty prompts in screenshot checks.
             d.set(["cash": "150000", "gold_g": "12.5", "gold_price": "8000", "silver_price": "100"],
@@ -143,3 +158,16 @@ enum QA {
         }
     }
 }
+
+#if DEBUG
+/// Reject web requests in the isolated simulator suite without changing the device network.
+private final class OfflineFixtureProtocol: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool {
+        guard let scheme = request.url?.scheme else { return false }
+        return scheme == "http" || scheme == "https"
+    }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() { client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet)) }
+    override func stopLoading() {}
+}
+#endif

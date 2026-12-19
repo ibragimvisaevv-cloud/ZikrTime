@@ -95,7 +95,7 @@ struct CitySchedulePanel: View {
         NavigationStack {
             List {
                 let primary = RegionalPrayer.shared.available(day, alternate: false)
-                RadioLine(title: primary.map { L("s_city_plan", $0.publisher) } ?? L("regional_prefer"),
+                RadioLine(title: primary.map { L("s_city_plan", $0.publisherName(day)) } ?? L("regional_prefer"),
                           selected: store.preferRegional && !store.alternatePublisher) {
                     choose(regional: true, alternate: false)
                 }.accessibilityIdentifier("select_primary")
@@ -103,7 +103,7 @@ struct CitySchedulePanel: View {
                     Text(L("s_missing")).font(.caption).foregroundStyle(Brand.secondaryText)
                 }
                 if let second = RegionalPrayer.shared.available(day, alternate: true) {
-                    RadioLine(title: L("s_city_plan", second.publisher), selected: store.preferRegional && store.alternatePublisher) {
+                    RadioLine(title: L("s_city_plan", second.publisherName(day)), selected: store.preferRegional && store.alternatePublisher) {
                         choose(regional: true, alternate: true)
                     }.accessibilityIdentifier("select_alternative")
                 }

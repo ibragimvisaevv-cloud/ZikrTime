@@ -206,7 +206,7 @@ enum PrayerSchedule {
         let store = Store.shared
         let label: String
         if RegionalPrayer.shared.day(day) != nil, let source = RegionalPrayer.shared.source {
-            label = L("regional_published", source.publisher)
+            label = L("regional_published", source.publisherName(day))
         } else if abs(store.city.latitude) > 45, !isOnline(day),
                   PrayerCalculator.calculation(day: day, latitude: store.city.latitude, longitude: store.city.longitude,
                                                method: store.method, madhab: store.madhab, zone: zone).polar {

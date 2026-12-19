@@ -37,6 +37,7 @@ vladimir	Europe/Moscow	Соборная мечеть Владимира	bundled	
 nalchik	Europe/Moscow	ДУМ Кабардино-Балкарии	bundled	https://dinri-duneiri.ru/azan/2026.pdf
 london	Europe/London	East London Mosque · Mithl 1	bundled	https://www.eastlondonmosque.org.uk/prayer-times
 new_york	America/New_York	Islamic Cultural Center of New York	bundled	https://www.icc-ny.us/monthlyprayer/
+gudermes	Europe/Moscow	ДУМ ЧР · расписание республики, 2026	bundled	https://zori-islama.com/wp-content/uploads/2026/01/islam-1-2026aaa.pdf#page=4
 grozny	Europe/Moscow	ДУМ ЧР · таблица через Assolat	grozny
 kazan	Europe/Moscow	ДУМ Республики Татарстан	kazan
 makhachkala	Europe/Moscow	Муфтият Республики Дагестан	dagestan	mahashkala
@@ -165,7 +166,17 @@ saratov	Europe/Saratov	ДУМ Саратовской области	bundled	http
         }
     }
 
+    private func usesChechenRepublicCalendar(_ day: LocalDay) -> Bool {
+        day.year == 2026 && (city == "grozny" || city == "gudermes")
+    }
+
+    func publisherName(_ day: LocalDay) -> String {
+        usesChechenRepublicCalendar(day) ? "ДУМ ЧР · расписание республики, 2026" : publisher
+    }
+
     func publisherURL(_ day: LocalDay) -> URL? {
+        if usesChechenRepublicCalendar(day) { return URL(string: "https://zori-islama.com/wp-content/uploads/2026/01/islam-1-2026aaa.pdf#page=4") }
+        if city == "gudermes" { return nil }
         switch feed {
         case .grozny: return URL(string: "https://dumchr.ru/")
         case .kazan: return URL(string: day.year == 2027
@@ -180,6 +191,7 @@ saratov	Europe/Saratov	ДУМ Саратовской области	bundled	http
     }
 
     func url(for month: LocalDay) -> URL? {
+        if usesChechenRepublicCalendar(month) { return nil }
         switch feed {
         case .grozny: return URL(string: "https://assolat.ru/api/namaz/\(month.year)/\(month.month)?city=grozny")
         case .kazan: return month.year == 2026 ? URL(string: "https://dumrt.ru/netcat_files/391/638/Kazan.csv") : nil
@@ -241,6 +253,7 @@ saratov	Europe/Saratov	ДУМ Саратовской области	bundled	http
     }
 
     func parse(_ data: Data, month: LocalDay) -> Month? {
+        guard !usesChechenRepublicCalendar(month) else { return nil }
         typealias JSON = [String: Any]
         var parsed = Month()
         let common = ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"]

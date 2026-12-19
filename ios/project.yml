@@ -40,7 +40,7 @@ targets:
       - path: ../app/src/main/res/raw/tasbih_bead.wav
         buildPhase: resources
       # Общие данные с Android-версией: вопросы, города, шрифт и азан
-      - path: ../app/src/main/assets/quiz
+      - path: Shared/quiz
         type: folder
         buildPhase: resources
       - path: CalendarAssets/cities.json

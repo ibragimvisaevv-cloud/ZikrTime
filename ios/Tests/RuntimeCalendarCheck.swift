@@ -49,7 +49,8 @@ struct RuntimeCalendarCheck {
         precondition(s.alternatePublisher)
         s.alternatePublisher = false
 
-        let anchors = ["2026-03-08", "2026-03-29", "2026-06-21", "2026-10-25", "2026-11-01",
+        let anchors = ["2026-03-16", "2026-05-01", "2026-06-12", "2026-11-20",
+                       "2026-03-08", "2026-03-29", "2026-06-21", "2026-10-25", "2026-11-01",
                        "2026-12-19", "2026-12-31", "2027-01-01", "2027-03-27", "2027-06-21", "2028-02-29"]
         let selected = Set(anchors)
         let url = URL(fileURLWithPath: CommandLine.arguments[1])

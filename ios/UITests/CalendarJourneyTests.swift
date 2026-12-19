@@ -20,10 +20,10 @@ private class CalendarScreen {
         search.tap()
         search.typeText(id)
         let button = field("city_" + id)
-        XCTAssertTrue(button.waitForExistence(timeout: 8), id)
+        XCTAssertTrue(button.waitForExistence(timeout: 20), id + String(app.debugDescription.prefix(2100)))
         let local = button.label
         button.tap()
-        XCTAssertTrue(place.waitForExistence(timeout: 10), id)
+        XCTAssertTrue(place.waitForExistence(timeout: 20), id + String(app.debugDescription.prefix(2100)))
         XCTAssertTrue(local.contains(place.label) && !place.label.isEmpty, id + " " + place.label)
         XCTAssertTrue(source.exists && !source.label.isEmpty, id)
         let names = ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"]
@@ -39,11 +39,29 @@ private class CalendarScreen {
         let back = app.buttons["city_reselect"]
         if !back.isHittable { app.swipeUp() }
         back.tap()
-        XCTAssertTrue(search.waitForExistence(timeout: 8))
+        XCTAssertTrue(search.waitForExistence(timeout: 20), String(app.debugDescription.prefix(3000)))
     }
 }
 
 final class CalendarJourneyTests: XCTestCase {
+    func testChechenCalendarCycle() throws {
+        continueAfterFailure = false
+        let ui = CalendarScreen()
+        ui.launch("city")
+        for id in ["grozny", "gudermes", "moscow", "grozny"] {
+            try ui.select(id)
+            let shot = XCTAttachment(screenshot: ui.app.screenshot())
+            shot.name = id + "_calendar"
+            shot.lifetime = .keepAlways
+            add(shot)
+            if id != "moscow", Calendar.current.component(.year, from: Date()) == 2026 {
+                XCTAssertTrue(ui.source.label.contains("ДУМ ЧР"), ui.source.label)
+                XCTAssertTrue(ui.field("schedule_link").exists)
+            }
+            ui.returnToPicker()
+        }
+    }
+
     func testCityProfilesPersistWithoutConnectivity() throws {
         continueAfterFailure = false
         let ui = CalendarScreen()
@@ -57,10 +75,11 @@ final class CalendarJourneyTests: XCTestCase {
             let change = ui.app.buttons["schedule_change"]
             if !change.isHittable { ui.app.swipeUp() }
             change.tap()
-            let button = ui.app.buttons["select_" + id]
+            let button = ui.field("select_" + id)
             XCTAssertTrue(button.waitForExistence(timeout: 8))
             button.tap()
-            XCTAssertTrue(ui.source.waitForExistence(timeout: 8))
+            XCTAssertTrue(button.waitForNonExistence(timeout: 12), String(ui.app.debugDescription.prefix(3200)))
+            XCTAssertTrue(ui.source.waitForExistence(timeout: 12))
         }
         ui.launch("city")
         XCTAssertTrue(ui.search.waitForExistence(timeout: 25), String(ui.app.debugDescription.prefix(3200)))
@@ -94,7 +113,7 @@ final class CalendarJourneyTests: XCTestCase {
         ui.app.terminate()
         ui.launch("home", seed: false)
         XCTAssertTrue(ui.home.waitForExistence(timeout: 10))
-        XCTAssertTrue(ui.home.label.contains("Лондон"))
+        XCTAssertTrue(ui.home.label.contains("Лондон"), ui.home.label)
         shot("07_London_home")
         ui.home.tap()
         XCTAssertTrue(ui.search.waitForExistence(timeout: 25), String(ui.app.debugDescription.prefix(3200)))

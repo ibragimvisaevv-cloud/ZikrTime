@@ -38,6 +38,22 @@ def azkar():
             fields[key] = json.loads(literal)
         assert all(fields.get(k) for k in ("id","arabic","titleRu","meaningRu","sourceUrl","repetitions")), name
         entries[name] = fields
+    # Use the same offline explanatory translations as Android. Bind by stable
+    # ID, reject duplicates or incomplete extraction instead of shifting texts.
+    words = (ROOT / "ios/Shared/AzkarWording.kt").read_text("utf8")
+    translations = {}
+    literal = r'"(?:\\.|[^"\\])*"'
+    for lang, group in re.findall(r'    "([a-z]+)" to mapOf\(\n(.*?)\n    \),', words, re.S):
+        pairs = re.findall(rf'"(\w+)" to AzkarWording\(\s*({literal}),\s*({literal}),\s*\)', group)
+        by_id = {key: {"title": json.loads(title), "meaning": json.loads(meaning)}
+                 for key, title, meaning in pairs}
+        if len(pairs) != len(by_id) or set(by_id) != {item["id"] for item in entries.values()}:
+            raise ValueError(f"Incomplete or duplicate Azkar translation for {lang}")
+        translations[lang] = by_id
+    if set(translations) != {"uz", "tg", "kk", "ky", "az", "tr"}:
+        raise ValueError("Missing daily remembrance language")
+    for item in entries.values():
+        item["wording"] = {lang: words[item["id"]] for lang, words in translations.items()}
     shared = re.search(r"private val shared = listOf\(([^)]+)\)", source)[1].split(", ")
     result = {}
     for period in ("morning", "evening"):

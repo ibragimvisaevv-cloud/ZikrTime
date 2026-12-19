@@ -126,9 +126,9 @@ check(Streaks.best(streak) == 3, "Лучшая серия")
 // Файлы с вопросами и городами (общие с Android)
 let root = URL(fileURLWithPath: CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : ".")
 for lang in ["ru", "en", "uz", "tg", "kk", "ky", "az", "tr"] {
-    let url = root.appendingPathComponent("app/src/main/assets/quiz/\(lang).json")
+    let url = root.appendingPathComponent("ios/Shared/quiz/\(lang).json")
     if let data = try? Data(contentsOf: url), let bank = try? QuizBank.parse(data) {
-        check(bank.questions.count >= 80, "\(lang): мало вопросов")
+        check(bank.questions.count == 450 && Set(bank.questions.map(\.id)).count == 450, "\(lang): мало вопросов")
         check(bank.categories.count == 6, "\(lang): темы")
         let order = bank.roundOrder(category: nil, recent: [])
         for level in 1...3 {
