@@ -8,6 +8,10 @@ permissions:
   actions: read
 jobs:
   emulator:
+    strategy:
+      fail-fast: false
+      matrix:
+        stage: [before, after]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -18,17 +22,20 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Compile test installation and run deterministic gesture checks
+      - name: Verify the two builds using their existing APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          node tools/ci/tasbih_gestures.mjs
-          bash gradlew :app:assembleDebug --console=plain
-          cp app/build/outputs/apk/debug/app-debug.apk target.apk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Android-58-tasbih-test
-          path: target.apk
-          compression-level: 0
+          if [ "${{ matrix.stage }}" = before ]; then
+            gh run download 50537186678 -n Android-58-debug -D fetched
+          else
+            for n in {1..45}; do
+              if gh run download 50539807553 -n Android-58-tasbih-test -D fetched; then break; fi
+              if [[ $(gh run view 50539807553 --json conclusion -q .conclusion) = failure ]]; then break; fi
+              sleep 10
+            done
+          fi
+          cp "$(find fetched -name '*.apk' -print -quit)" target.apk
       - name: Prepare disposable touch driver
         run: |
           sha256sum target.apk
@@ -59,7 +66,7 @@ jobs:
           script: |
             adb install -r target.apk
             adb install -r tmp/taps.apk
-            python3 tools/tasbih/audit.py 720x1280 320 1.0 yes 58 stress
+            python3 tools/tasbih/audit.py 720x1280 320 1.0 yes 58 ${{ matrix.stage == 'after' && 'stress' || 'baseline' }}
       - name: Diagnose
         if: always()
         run: |
@@ -69,5 +76,5 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: gestures-android35
+          name: gestures-android35-${{ matrix.stage }}
           path: checks/

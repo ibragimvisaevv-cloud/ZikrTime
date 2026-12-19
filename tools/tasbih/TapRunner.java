@@ -12,8 +12,23 @@ public class TapRunner extends Instrumentation {
     private UiAutomation ua;
     public void onCreate(Bundle b) { super.onCreate(b); args=b; start(); }
     private void focus(){
-        AccessibilityNodeInfo n=ua.getRootInActiveWindow();
-        if(n==null || !"com.zikrtime.app".contentEquals(n.getPackageName())) throw new IllegalStateException("ZikrTime is not foreground");
+        // A newly attached accessibility service often has no active root for the first frame.
+        // On this empty test device only dispatch to the ZikrTime activity.
+        for(int i=0;i<30;i++){
+            AccessibilityNodeInfo n=ua.getRootInActiveWindow();
+            if(n!=null && "com.zikrtime.app".equals(String.valueOf(n.getPackageName())))return;
+            if(i%5==0) {
+                try(java.io.BufferedReader reader=new java.io.BufferedReader(new java.io.InputStreamReader(
+                    new android.os.ParcelFileDescriptor.AutoCloseInputStream(ua.executeShellCommand("dumpsys window windows"))))){
+                    String line;
+                    while((line=reader.readLine())!=null) {
+                        if(line.contains("mCurrentFocus=Window{") && line.contains("com.zikrtime.app/"))return;
+                    }
+                }catch(java.io.IOException e){throw new IllegalStateException("Window diagnostic",e);}
+            }
+            SystemClock.sleep(120);
+        }
+        throw new IllegalStateException("No foreground window for ZikrTime");
     }
     private void ev(long start,int action,int points,int x,int y) {
         MotionEvent.PointerProperties[] a=new MotionEvent.PointerProperties[points];

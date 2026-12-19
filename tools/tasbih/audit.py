@@ -160,6 +160,8 @@ def check(name,expected,actual,strict=True):
  event('assert',test=name,expected=expected,actual=actual,ok=expected==actual)
  if expected!=actual and strict:failures.append(name)
 def send(n=1,mode='tap',gap=18):
+ focus=next((x for x in sh('dumpsys','window').splitlines() if 'mCurrentFocus=Window{' in x),'')
+ if P+'/' not in focus:raise AssertionError(('Window changed before contacts',focus))
  r=sh('am','instrument','-w','-e','mode',mode,'-e','count',n,'-e','gap',gap,'com.zikrtime.audit.taps/.TapRunner')
  if 'sent='+str(n)+' ' not in r:raise RuntimeError('Instrumentation failure: '+r)
  event('input',mode=mode,n=n,gap=gap,device_ms=int(re.search(r'duration=(\d+)',r).group(1)))
