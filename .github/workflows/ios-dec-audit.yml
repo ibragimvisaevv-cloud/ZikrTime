@@ -13,6 +13,14 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check out shared timetable inputs
+        uses: actions/checkout@v4
+        with:
+          ref: bea50e3eff7ba1b98c306e0b903e4d84cb51f0fc
+          path: calendar-src
+          sparse-checkout: app/src/main/assets/prayer
+          persist-credentials: false
+
       - name: Prepare the iPhone project with Xcode 26
         timeout-minutes: 8
         run: |
@@ -23,10 +31,15 @@ jobs:
           sudo xcode-select --switch "$xc"
           xcodebuild -version
           mkdir -p ci-out
+          git -C calendar-src rev-parse HEAD | tee ci-out/android-assets.txt
+          src=app/src/main/assets
+          cp calendar-src/$src/cities{.json,_ru_regions.tsv} $src/
+          cp -R calendar-src/$src/prayer/. $src/prayer/
+          shasum -a 256 $src/prayer/*.tsv $src/prayer/alternatives/*.tsv $src/cities* > ci-out/assets.sha256
           command -v xcodegen >/dev/null || brew install xcodegen
           command -v pod >/dev/null || brew install cocoapods
           python3 tools/ios/configure.py
-          bash ios/Tests/linux_check.sh
+          bash ios/Tests/linux_check.sh | tee ci-out/core-tests.log
           cd ios
           xcodegen generate --spec project.yml
           pod install --deployment
@@ -41,12 +54,12 @@ jobs:
           xcrun simctl bootstatus "$sim" -b | tee ci-out/boot.log
 
       - name: Build native app and test bundle
-        timeout-minutes: 10
+        timeout-minutes: 19
         run: |
           set -euo pipefail
           xcodebuild -workspace ios/ZikrTime.xcworkspace -scheme ZikrTime -configuration Debug \
             -destination "platform=iOS Simulator,id=$SIM_UDID,arch=arm64" -destination-timeout 45 \
-            -derivedDataPath ios/build build-for-testing > ci-out/build.log 2>&1 || { tail -100 ci-out/build.log; exit 1; }
+            -derivedDataPath ios/build build-for-testing > ci-out/build.log 2>&1 || { grep -m 100 "error:" ci-out/build.log || tail -50 ci-out/build.log; exit 1; }
           lipo ios/build/Build/Products/Debug-iphonesimulator/ZikrTime.app/ZikrTime -verify_arch arm64
 
       - name: Test Quran reader, prayer focus and tasbih

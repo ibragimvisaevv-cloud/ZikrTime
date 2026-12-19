@@ -29,13 +29,33 @@ final class Store: ObservableObject {
     }
 
     // MARK: Город и расчёт
-    @Published var city: City { didSet { d.set(try? JSONEncoder().encode(city), forKey: K.city) } }
-    @Published var method: CalcMethod { didSet { d.set(method.rawValue, forKey: K.method) } }
-    @Published var madhab: AsrMadhab { didSet { d.set(madhab.rawValue, forKey: K.madhab) } }
+    private var restoring = false
+    @Published var city: City {
+        didSet {
+            d.set(try? JSONEncoder().encode(city), forKey: K.city)
+            guard city != oldValue else { return }
+            let profile = CityPrayerProfile.read(city, entries: CityCatalog.shared.cities, defaults: d)
+            restoring = true
+            method = profile.method
+            madhab = profile.madhab
+            preferRegional = profile.regional
+            alternatePublisher = profile.secondary
+            adjustments = profile.adjustments
+            restoring = false
+        }
+    }
+    @Published var method: CalcMethod { didSet { savePrayerProfile() } }
+    @Published var madhab: AsrMadhab { didSet { savePrayerProfile() } }
     @Published var onlineTimes: Bool { didSet { d.set(onlineTimes, forKey: K.online) } }
-    @Published var preferRegional: Bool { didSet { d.set(preferRegional, forKey: "regional_prayers_preferred") } }
-    /// Ручные поправки в минутах для каждого времени (индекс = Prayer.rawValue).
-    @Published var adjustments: [Int] { didSet { d.set(adjustments, forKey: K.adjustments) } }
+    @Published var preferRegional: Bool { didSet { savePrayerProfile() } }
+    @Published var alternatePublisher: Bool { didSet { savePrayerProfile() } }
+    @Published var adjustments: [Int] { didSet { savePrayerProfile() } }
+
+    private func savePrayerProfile() {
+        guard !restoring else { return }
+        CityPrayerProfile(method: method, madhab: madhab, regional: preferRegional,
+                          secondary: alternatePublisher, adjustments: adjustments).save(city, defaults: d)
+    }
 
     // MARK: Уведомления
     @Published var notify: Bool { didSet { d.set(notify, forKey: K.notify) } }
@@ -78,17 +98,24 @@ final class Store: ObservableObject {
         ramadanFasts = Set(defaults.stringArray(forKey: "ramadan_fasts") ?? [])
         onboarded = defaults.bool(forKey: K.onboarded)
         language = defaults.string(forKey: K.language) ?? ""
+        let initialCity: City
         if let data = defaults.data(forKey: K.city), let saved = try? JSONDecoder().decode(City.self, from: data) {
-            city = saved
+            if let id = saved.id, let entry = CityCatalog.shared.cities.first(where: { $0.id == id }) {
+                initialCity = City(id: id, name: saved.name, latitude: entry.lat, longitude: entry.lon)
+            } else {
+                initialCity = saved
+            }
         } else {
-            city = .moscow
+            initialCity = .moscow
         }
-        method = CalcMethod(rawValue: defaults.string(forKey: K.method) ?? "") ?? .russia
-        madhab = AsrMadhab(rawValue: defaults.string(forKey: K.madhab) ?? "") ?? .standard
+        city = initialCity
+        let profile = CityPrayerProfile.read(initialCity, entries: CityCatalog.shared.cities, defaults: defaults, importLegacy: true)
+        method = profile.method
+        madhab = profile.madhab
+        preferRegional = profile.regional
+        alternatePublisher = profile.secondary
+        adjustments = profile.adjustments
         onlineTimes = defaults.object(forKey: K.online) as? Bool ?? true
-        preferRegional = defaults.object(forKey: "regional_prayers_preferred") as? Bool ?? true
-        let adj = defaults.array(forKey: K.adjustments) as? [Int] ?? []
-        adjustments = adj.count == Prayer.allCases.count ? adj : Array(repeating: 0, count: Prayer.allCases.count)
         notify = defaults.object(forKey: K.notify) as? Bool ?? true
         notifyAdhan = defaults.object(forKey: K.notifyAdhan) as? Bool ?? false
         notifyVoice = AdhanVoice.byId(defaults.string(forKey: K.notifyVoice) ?? "").id

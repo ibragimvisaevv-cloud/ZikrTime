@@ -23,5 +23,5 @@ swiftc -O -o build-logic/serial-update-check \
 ./build-logic/serial-update-check
 swiftc -O -o build-logic/regional-check \
   ios/ZikrTime/Core/PrayerCalculator.swift ios/ZikrTime/Core/Content.swift \
-  ios/ZikrTime/Core/RegionalPrayerSource.swift ios/Tests/RegionalCheck.swift
+  ios/ZikrTime/Core/CityPrayerProfile.swift ios/ZikrTime/Core/RegionalPrayerSource.swift ios/Tests/RegionalCheck.swift
 ./build-logic/regional-check "$(pwd)"

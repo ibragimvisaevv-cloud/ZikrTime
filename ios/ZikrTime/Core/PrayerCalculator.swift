@@ -62,9 +62,11 @@ struct LocalDay: Hashable, Comparable, Codable {
     var key: String { String(format: "%04d-%02d-%02d", year, month, day) }
 
     init?(key: String) {
-        let parts = key.split(separator: "-").compactMap { Int($0) }
-        guard parts.count == 3 else { return nil }
-        self.init(year: parts[0], month: parts[1], day: parts[2])
+        let fields = key.split(separator: "-", omittingEmptySubsequences: false)
+        guard fields.count == 3, let y = Int(fields[0]), let m = Int(fields[1]), let d = Int(fields[2]),
+              (1...9999).contains(y), (1...12).contains(m), (1...31).contains(d) else { return nil }
+        self.init(year: y, month: m, day: d)
+        guard day <= daysInMonth, key == self.key else { return nil }
     }
 
     static func < (a: LocalDay, b: LocalDay) -> Bool {
@@ -137,7 +139,6 @@ enum CalcMethod: String, CaseIterable {
     }
 
     /// Поправки в минутах (фаджр, восход, зухр, аср, магриб, иша), подобранные по официальному расписанию.
-    /// Московская Соборная мечеть: совпадает с dumrf.ru минута в минуту (сверка 24.10.2026).
     var offsets: [Double] {
         self == .moscowCathedral ? [0.5, -5, 5, -0.5, 4, -0.5] : [0, 0, 0, 0, 0, 0]
     }
@@ -169,29 +170,55 @@ enum PrayerCalculator {
         let utcZone = TimeZone(secondsFromGMT: 0)!
         let solarDay = zone.map { LocalDay(day.at(hour: 12, minute: 0, in: $0).addingTimeInterval((longitude * 240).rounded()), in: utcZone) } ?? day
         let jd = julian(solarDay.year, solarDay.month, solarDay.day) - longitude / 360
-        func positions(_ lat: Double) -> [Double] {
+        func positions(_ lat: Double, _ instant: Double) -> [Double] {
             var t: [Double] = [5, 6, 12, 13, 18, 18, 18]
             for _ in 0..<2 {
-                t = compute(t.map { ($0.isNaN ? 0 : $0) / 24 }, jDate: jd, lat: lat, method: method, madhab: madhab)
+                t = compute(t.map { ($0.isNaN ? 0 : $0) / 24 }, jDate: instant, lat: lat, method: method, madhab: madhab)
             }
             var utc = t.map { $0 - longitude / 15 }
             adjustHighLatitudes(&utc, method: method)
             utc[MAGHRIB] = utc[SUNSET]
             if let minutes = method.ishaMinutes { utc[ISHA] = utc[MAGHRIB] + Double(minutes) / 60 }
             return zip([FAJR, SUNRISE, DHUHR, ASR, MAGHRIB, ISHA], method.offsets).map { field, adjustment in
-                (utc[field] * 60 + adjustment + 0.5).rounded(.down)
+                (utc[field] + adjustment / 60) * 60
             }
         }
+        func rounded(_ value: Double) -> Double { (value + 0.5).rounded(.down) }
+        func nearest(_ lat: inout Double, _ instant: Double) -> [Double] {
+            var values = positions(lat, instant)
+            while abs(lat) > 45 && (!values.allSatisfy(\.isFinite) ||
+                    !zip(values, values.dropFirst()).allSatisfy({ rounded($0.0) < rounded($0.1) })) {
+                lat += lat < 0 ? 0.5 : -0.5
+                values = positions(lat, instant)
+            }
+            return values
+        }
         var lat = latitude
-        var minutes = positions(lat)
-        // Use the nearest latitude giving six ordered events in polar night or midnight sun.
-        while abs(lat) > 45 && (!minutes.allSatisfy(\.isFinite) || !zip(minutes, minutes.dropFirst()).allSatisfy({ $0.0 < $0.1 })) {
-            lat += lat < 0 ? 0.5 : -0.5
-            minutes = positions(lat)
+        var minutes = nearest(&lat, jd)
+        var estimated = lat != latitude
+        // At the edge of midnight sun use tomorrow's actual sunrise if Isha overlaps Fajr.
+        if abs(latitude) >= 60 && minutes[4] - minutes[1] > 18 * 60 {
+            var nextLat = latitude
+            let tomorrow = nearest(&nextLat, jd + 1)
+            let dawn = 1440 + rounded(tomorrow[0])
+            while abs(lat) > 45 && rounded(minutes[5]) >= dawn {
+                estimated = true
+                if let angle = method.ishaAngle {
+                    let sunset = minutes[4] - method.offsets[4]
+                    let sunrise = 1440 + tomorrow[1] - method.offsets[1]
+                    let limit = sunset + (sunrise - sunset) * angle / 60 + method.offsets[5]
+                    if rounded(limit) > rounded(minutes[4]) && rounded(limit) < dawn {
+                        minutes[5] = limit
+                        break
+                    }
+                }
+                lat += lat < 0 ? 0.5 : -0.5
+                minutes = nearest(&lat, jd)
+            }
         }
         let midnight = solarDay.start(in: utcZone)
-        let times = Dictionary(uniqueKeysWithValues: zip(Prayer.allCases, minutes.map { midnight.addingTimeInterval(60 * $0) }))
-        return (times, lat != latitude)
+        let times = Dictionary(uniqueKeysWithValues: zip(Prayer.allCases, minutes.map { midnight.addingTimeInterval(60 * rounded($0)) }))
+        return (times, estimated)
     }
 
     private static func compute(_ p: [Double], jDate: Double, lat: Double, method: CalcMethod, madhab: AsrMadhab) -> [Double] {

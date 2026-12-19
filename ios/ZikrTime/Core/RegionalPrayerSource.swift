@@ -1,6 +1,6 @@
 import Foundation
 
-/// Regional authorities and city identities match the Android 0.8.28 catalog.
+/// Regional authorities and city identities match the shared Android/iOS calendar assets.
 enum RegionalFeed: String { case grozny, kazan, dagestan, bashkortostan, kazakhstan, kyrgyzstan, bundled }
 
 struct RegionalPrayerSource {
@@ -12,6 +12,29 @@ struct RegionalPrayerSource {
 
     static let sources: [String: Self] = {
         let rows = """
+moscow	Europe/Moscow	ДУМ РФ · Московская Соборная мечеть	bundled	https://dumrf.ru/
+jalal_abad	Asia/Bishkek	ДУМ Кыргызстана	kyrgyzstan	42
+ankara	Europe/Istanbul	Diyanet	bundled	https://namazvakitleri.diyanet.gov.tr/tr-TR/9206
+istanbul	Europe/Istanbul	Diyanet	bundled	https://namazvakitleri.diyanet.gov.tr/tr-TR/9541
+bursa	Europe/Istanbul	Diyanet	bundled	https://namazvakitleri.diyanet.gov.tr/tr-TR/9335
+berlin	Europe/Berlin	Diyanet	bundled	https://namazvakitleri.diyanet.gov.tr/tr-TR/11002
+amsterdam	Europe/Amsterdam	Diyanet	bundled	https://namazvakitleri.diyanet.gov.tr/tr-TR/13976
+paris	Europe/Paris	Diyanet	bundled	https://namazvakitleri.diyanet.gov.tr/tr-TR/13382
+dushanbe	Asia/Dushanbe	Маркази исломии Тоҷикистон	bundled	https://shuroiulamo.tj/en/namaz
+khujand	Asia/Dushanbe	Маркази исломии Тоҷикистон	bundled	https://shuroiulamo.tj/en/namaz
+kulob	Asia/Dushanbe	Маркази исломии Тоҷикистон	bundled	https://shuroiulamo.tj/en/namaz
+bokhtar	Asia/Dushanbe	Маркази исломии Тоҷикистон	bundled	https://shuroiulamo.tj/en/namaz
+istaravshan	Asia/Dushanbe	Маркази исломии Тоҷикистон	bundled	https://shuroiulamo.tj/en/namaz
+khorog	Asia/Dushanbe	Маркази исломии Тоҷикистон	bundled	https://shuroiulamo.tj/en/namaz
+birobidzhan	Asia/Vladivostok	ДУМ Дальнего Востока	bundled	https://dumdv.ru/namaz.html
+blagoveshchensk	Asia/Yakutsk	ДУМ Дальнего Востока	bundled	https://dumdv.ru/namaz.html
+yuzhno_sakhalinsk	Asia/Sakhalin	ДУМ Дальнего Востока	bundled	https://dumdv.ru/namaz.html
+kemerovo	Asia/Novokuznetsk	ДУМ Кемеровской области	bundled	https://www.42islam.ru/raspisanie.html
+tyumen	Asia/Yekaterinburg	ДУМ Тюменской области	bundled	https://www.al-hakk.ru/namaz/
+vladimir	Europe/Moscow	Соборная мечеть Владимира	bundled	https://vladmuslim.ru/%D1%80%D0%B0%D1%81%D0%BF%D0%B8%D1%81%D0%B0%D0%BD%D0%B8%D0%B5-%D0%BD%D0%B0%D0%BC%D0%B0%D0%B7%D0%BE%D0%B2
+nalchik	Europe/Moscow	ДУМ Кабардино-Балкарии	bundled	https://dinri-duneiri.ru/azan/2026.pdf
+london	Europe/London	East London Mosque · Mithl 1	bundled	https://www.eastlondonmosque.org.uk/prayer-times
+new_york	America/New_York	Islamic Cultural Center of New York	bundled	https://www.icc-ny.us/monthlyprayer/
 grozny	Europe/Moscow	ДУМ ЧР · таблица через Assolat	grozny
 kazan	Europe/Moscow	ДУМ Республики Татарстан	kazan
 makhachkala	Europe/Moscow	Муфтият Республики Дагестан	dagestan	mahashkala
@@ -48,26 +71,26 @@ turkistan	Asia/Almaty	ДУМ Казахстана	kazakhstan	Түркістан 
 bishkek	Asia/Bishkek	ДУМ Кыргызстана	kyrgyzstan	1
 osh	Asia/Bishkek	ДУМ Кыргызстана	kyrgyzstan	2
 karakol	Asia/Bishkek	ДУМ Кыргызстана	kyrgyzstan	7
-saint_petersburg	Europe/Moscow	ЦДУМ России	bundled
-astrakhan	Europe/Astrakhan	ЦДУМ России	bundled
-kirov	Europe/Kirov	ЦДУМ России	bundled
-yekaterinburg	Asia/Yekaterinburg	ЦДУМ России	bundled
-izhevsk	Europe/Samara	ЦДУМ России	bundled
-yoshkar_ola	Europe/Moscow	ЦДУМ России	bundled
-volgograd	Europe/Volgograd	ЦДУМ России	bundled
-kurgan	Asia/Yekaterinburg	ЦДУМ России	bundled
-orenburg	Asia/Yekaterinburg	ЦДУМ России	bundled
-penza	Europe/Moscow	ЦДУМ России	bundled
-perm	Asia/Yekaterinburg	ЦДУМ России	bundled
-rostov_on_don	Europe/Moscow	ЦДУМ России	bundled
-salekhard	Asia/Yekaterinburg	ЦДУМ России	bundled
-samara	Europe/Samara	ЦДУМ России	bundled
-ulyanovsk	Europe/Ulyanovsk	ЦДУМ России	bundled
-khabarovsk	Asia/Vladivostok	ЦДУМ России	bundled
-cheboksary	Europe/Moscow	ЦДУМ России	bundled
-chelyabinsk	Asia/Yekaterinburg	ЦДУМ России	bundled
-nizhny_novgorod	Europe/Moscow	ДУМ Нижегородской области	bundled
-saratov	Europe/Saratov	ДУМ Саратовской области	bundled
+saint_petersburg	Europe/Moscow	ЦДУМ России	bundled	https://www.cdum.ru/time-namaz/Spb.php
+astrakhan	Europe/Astrakhan	ЦДУМ России	bundled	https://www.cdum.ru/time-namaz/astrakhan/Astrakhan.php
+kirov	Europe/Kirov	ЦДУМ России	bundled	https://www.cdum.ru/time-namaz/%D0%9A%D0%B8%D1%80%D0%BE%D0%B2/Kirov.php
+yekaterinburg	Asia/Yekaterinburg	ЦДУМ России	bundled	https://www.cdum.ru/time-namaz/ekb/Ekb2015.php
+izhevsk	Europe/Samara	ЦДУМ России	bundled	https://www.cdum.ru/time-namaz/izhevsk/Izhevsk2015.php
+yoshkar_ola	Europe/Moscow	ЦДУМ России	bundled	https://www.cdum.ru/time-namaz/yoshkar-ola/Yoshkar-Ola2015.php
+volgograd	Europe/Volgograd	ЦДУМ России	bundled	https://www.cdum.ru/time-namaz/%D0%92%D0%BE%D0%BB%D0%B3%D0%BE%D0%B3%D1%80%D0%B0%D0%B4/Volgograd.php
+kurgan	Asia/Yekaterinburg	ЦДУМ России	bundled	https://www.cdum.ru/time-namaz/Kurgan/Kurgan.php
+orenburg	Asia/Yekaterinburg	ЦДУМ России	bundled	https://www.cdum.ru/time-namaz/orenburg/Orenburg2015.php
+penza	Europe/Moscow	ЦДУМ России	bundled	https://www.cdum.ru/time-namaz/%D0%9F%D0%B5%D0%BD%D0%B7%D0%B0/Penza2015.php
+perm	Asia/Yekaterinburg	ЦДУМ России	bundled	https://www.cdum.ru/time-namaz/%D0%9F%D0%B5%D1%80%D0%BC%D1%8C/Perm.php
+rostov_on_don	Europe/Moscow	ЦДУМ России	bundled	https://www.cdum.ru/time-namaz/Rostov-na-Dony/Rostov.php
+salekhard	Asia/Yekaterinburg	ЦДУМ России	bundled	https://www.cdum.ru/time-namaz/Surgut/Surgut2015.php
+samara	Europe/Samara	ЦДУМ России	bundled	https://www.cdum.ru/time-namaz/samara/Samara2015.php
+ulyanovsk	Europe/Ulyanovsk	ЦДУМ России	bundled	https://www.cdum.ru/time-namaz/Ulyanovsk/Ulyanovsk2015.php
+khabarovsk	Asia/Vladivostok	ЦДУМ России	bundled	https://www.cdum.ru/time-namaz/khabarovsk/Habarovsk2015.php
+cheboksary	Europe/Moscow	ЦДУМ России	bundled	https://www.cdum.ru/time-namaz/cheboksary/Cheboksary.php
+chelyabinsk	Asia/Yekaterinburg	ЦДУМ России	bundled	https://www.cdum.ru/time-namaz/Chelyabinsk/Chelyabinsk2015.php
+nizhny_novgorod	Europe/Moscow	ДУМ Нижегородской области	bundled	https://islamnn.ru/namazy/2026/nn2026.pdf
+saratov	Europe/Saratov	ДУМ Саратовской области	bundled	https://dumso.ru/raspisanie
 """
         return Dictionary(uniqueKeysWithValues: rows.split(separator: "\n").compactMap { row in
             let fields = row.components(separatedBy: "\t")
@@ -107,27 +130,57 @@ saratov	Europe/Saratov	ДУМ Саратовской области	bundled
         return TimeZone(identifier: name)
     }
 
-    static func match(_ city: City, entries: [CityCatalog.Entry]) -> Self? {
+    static func entry(_ city: City, entries: [CityCatalog.Entry]) -> CityCatalog.Entry? {
+        guard city.latitude.isFinite, city.longitude.isFinite else { return nil }
         let name = city.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        for entry in entries {
-            guard let source = sources[entry.id] else { continue }
-            let named = city.id.map { $0 == entry.id } ?? entry.names.values.contains {
-                let short = $0.components(separatedBy: " (")[0].components(separatedBy: ",")[0]
-                return $0.caseInsensitiveCompare(name) == .orderedSame || short.caseInsensitiveCompare(name) == .orderedSame
+        let candidates = entries.filter { entry in
+            let named = city.id.map { $0 == entry.id } ?? entry.names.values.contains { label in
+                let short = label.components(separatedBy: " (")[0].components(separatedBy: ",")[0]
+                let alias = label.components(separatedBy: " (").dropFirst().first?.split(separator: ")").first
+                return [label, short, alias.map(String.init) ?? ""].contains { !name.isEmpty && $0.caseInsensitiveCompare(name) == .orderedSame }
             }
-            guard named else { continue }
+            guard named else { return false }
             let rad = Double.pi / 180
             let dy = (entry.lat - city.latitude) * rad, dx = (entry.lon - city.longitude) * rad
             let hav = pow(sin(dy / 2), 2) + cos(entry.lat * rad) * cos(city.latitude * rad) * pow(sin(dx / 2), 2)
-            if 12742 * asin(sqrt(min(1, max(0, hav)))) <= 20 { return source }
+            return 12742 * asin(sqrt(min(1, max(0, hav)))) <= 20
         }
-        return nil
+        return candidates.count == 1 ? candidates.first : nil
+    }
+
+    static func match(_ city: City, entries: [CityCatalog.Entry]) -> Self? {
+        entry(city, entries: entries).flatMap { sources[$0.id] }
+    }
+
+    var alternative: Self? {
+        switch city {
+        case "moscow", "kazan":
+            let path = city == "moscow" ? "Moskva/index.php" : "Kazan/Kazan.php"
+            return Self(city: city, zone: zone, publisher: "ЦДУМ России", feed: .bundled, parameter: "https://www.cdum.ru/time-namaz/" + path)
+        case "london":
+            return Self(city: city, zone: zone, publisher: "East London Mosque · Mithl 2", feed: .bundled, parameter: parameter)
+        default: return nil
+        }
+    }
+
+    func publisherURL(_ day: LocalDay) -> URL? {
+        switch feed {
+        case .grozny: return URL(string: "https://dumchr.ru/")
+        case .kazan: return URL(string: day.year == 2027
+            ? "https://dumrt.ru/netcat_files/multifile/2649/6/vremena_namazov_RT_2027_261217_2.xlsx"
+            : "https://dumrt.ru/ru/")
+        case .dagestan: return URL(string: "https://muftiyatrd.ru/vremya-namaza")
+        case .bashkortostan: return URL(string: "https://dumrb.com/")
+        case .kazakhstan: return URL(string: "https://www.muftyat.kz/ru/namaz_times/")
+        case .kyrgyzstan: return URL(string: "https://muftiyat.kg/ru/calendar/")
+        case .bundled: return URL(string: parameter)
+        }
     }
 
     func url(for month: LocalDay) -> URL? {
         switch feed {
         case .grozny: return URL(string: "https://assolat.ru/api/namaz/\(month.year)/\(month.month)?city=grozny")
-        case .kazan: return URL(string: "https://dumrt.ru/netcat_files/391/638/Kazan.csv")
+        case .kazan: return month.year == 2026 ? URL(string: "https://dumrt.ru/netcat_files/391/638/Kazan.csv") : nil
         case .dagestan: return month.year == 2026 ? URL(string: "https://muftiyatrd.ru/json/namaz/\(parameter).json") : nil
         case .bashkortostan:
             var c = URLComponents(string: "https://api.dumrb.com/Prayer/GetByCity")
@@ -149,23 +202,37 @@ saratov	Europe/Saratov	ДУМ Саратовской области	bundled
     static func parseRow(_ fields: [String]) -> [Int]? {
         let values = fields.compactMap { value -> Int? in
             let parts = value.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: ":", omittingEmptySubsequences: false)
-            guard parts.count == 2, let h = Int(parts[0]), let m = Int(parts[1]), (0..<24).contains(h), (0..<60).contains(m) else { return nil }
+            guard parts.count == 2, (1...2).contains(parts[0].count), parts[1].count == 2,
+                  parts.allSatisfy({ $0.allSatisfy({ $0.isASCII && $0.isNumber }) }), let h = Int(parts[0]), let m = Int(parts[1]), (0..<24).contains(h), (0..<60).contains(m) else { return nil }
             return h * 60 + m
         }
-        guard values.count == 6, fields.count == 6,
+        return fields.count == 6 && valid(values) ? values : nil
+    }
+
+    static func valid(_ values: [Int]) -> Bool {
+        guard values.count == 6, values.allSatisfy({ (0..<1440).contains($0) }),
               values[0] < values[1] || (values[0] >= 1200 && values[1] < 720),
               values[1] < values[2], values[2] < values[3], values[3] < values[4],
-              values[4] < values[5] || (values[5] < 360 && values[4] > 720) else { return nil }
-        return values
+              values[4] < values[5] || (values[5] < 360 && values[4] > 720) else { return false }
+        return true
     }
 
     func bundledTable(files: [URL]) -> Month {
         var result = Month()
+        var conflicts = Set<String>()
         for file in files {
+            let year = file.deletingPathExtension().lastPathComponent.split(separator: "-").last.flatMap { Int($0) }
             guard let data = try? String(contentsOf: file, encoding: .utf8) else { continue }
             for row in data.split(whereSeparator: \.isNewline) where row.hasPrefix(city + "\t") {
-                let f = row.split(separator: "\t").map(String.init)
-                if f.count == 8, let times = Self.parseRow(Array(f.dropFirst(2))) { result[f[1]] = times }
+                let f = row.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+                guard f.count == 8, let day = LocalDay(key: f[1]), year == nil || year == day.year,
+                      !conflicts.contains(f[1]), let times = Self.parseRow(Array(f.dropFirst(2))) else { continue }
+                if let old = result[f[1]], old != times {
+                    conflicts.insert(f[1])
+                    result[f[1]] = nil
+                } else {
+                    result[f[1]] = times
+                }
             }
         }
         return result
@@ -200,7 +267,7 @@ saratov	Europe/Saratov	ДУМ Саратовской области	bundled
             guard json?["city"] as? String == city, json?["year"] as? Int == month.year, json?["month"] as? Int == month.month,
                   dated(json?["data"] as? [JSON], key: "date") else { return nil }
         case .kazan:
-            guard let csv = String(data: data, encoding: .utf8) else { return nil }
+            guard month.year == 2026, let csv = String(data: data, encoding: .utf8) else { return nil }
             for line in csv.split(whereSeparator: \.isNewline) where !line.trimmingCharacters(in: .whitespaces).isEmpty {
                 let fields = line.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "\u{feff}")).components(separatedBy: ";")
                 guard fields.count >= 9, add(reverse(fields[0], sep: "."), values: [1,3,5,6,7,8].map { fields[$0] }) else { return nil }

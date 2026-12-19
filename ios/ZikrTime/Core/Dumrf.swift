@@ -26,7 +26,7 @@ enum DumrfParser {
     static func parse(_ html: String) -> [Prayer: (hour: Int, minute: Int)]? {
         var text = replace(html, "<(script|style)[^>]*>.*?</\\1>", with: " ", options: [.caseInsensitive, .dotMatchesLineSeparators])
         text = replace(text, "<[^>]+>", with: " ")
-        text = text.replacingOccurrences(of: "&nbsp;", with: " ")
+        text = replace(text, "&(?:nbsp|#160|#xA0);", with: " ", options: [.caseInsensitive])
         text = replace(text, "\\s+", with: " ")
         guard let start = text.range(of: "Время намаз") else { return nil }
         let block = String(text[start.lowerBound...].prefix(1500))

@@ -40,6 +40,85 @@ struct RegionalCheck {
             precondition(polar.polar && times.count == 6 && times.allSatisfy(\.isFinite))
             precondition(zip(times, times.dropFirst()).allSatisfy { $0.0 < $0.1 })
         }
+
+        let fm = FileManager.default
+        let primary = try fm.contentsOfDirectory(at: assets.appendingPathComponent("prayer"), includingPropertiesForKeys: nil).filter { $0.pathExtension == "tsv" }
+        let secondary = try fm.contentsOfDirectory(at: assets.appendingPathComponent("prayer/alternatives"), includingPropertiesForKeys: nil).filter { $0.pathExtension == "tsv" }
+        let name = "test." + UUID().uuidString
+        let d = UserDefaults(suiteName: name)!
+        defer { d.removePersistentDomain(forName: name) }
+        d.set("KARACHI", forKey: "method")
+        d.set([1, 0, 0, -2, 0, 0], forKey: "adjustments")
+        func profile(_ city: City) -> CityPrayerProfile {
+            CityPrayerProfile.read(city, entries: catalog.cities, defaults: d, importLegacy: true)
+        }
+        let migrated = profile(.moscow)
+        precondition(migrated.method == .karachi && !migrated.regional && migrated.adjustments[3] == -2)
+        precondition(profile(gps).regional && profile(gps).adjustments.allSatisfy { $0 == 0 })
+        let custom = CityPrayerProfile(method: .mwl, madhab: .hanafi, regional: true, secondary: true, adjustments: [40,0,0,0,-45,0])
+        custom.save(.moscow, defaults: d)
+        precondition(profile(.moscow) == custom && custom.adjustments == [30,0,0,0,-30,0])
+        precondition(profile(gps).madhab == .standard && !profile(gps).secondary)
+        precondition(LocalDay(key: "2027-02-29") == nil && LocalDay(key: "2028-02-29") != nil)
+        precondition(LocalDay(key: "2027-13-01") == nil && LocalDay(key: "2026-01-00") == nil)
+        precondition(RegionalPrayerSource.sources["kazan"]!.url(for: LocalDay(key: "2027-01-01")!) == nil)
+        precondition(RegionalPrayerSource.sources["derbent"]!.url(for: LocalDay(key: "2027-01-01")!) == nil)
+        precondition(RegionalPrayerSource.sources["jalal_abad"]!.parameter == "42")
+        let dates = (2026...2027).flatMap { year in
+            (0..<365).map { LocalDay(year: year, month: 1, day: 1).adding(days: $0) }
+        } + (0..<3).map { LocalDay(year: 2028, month: 2, day: 28).adding(days: $0) }
+        var publishedCount = 0, secondaryCount = 0, polarCount = 0
+        let output = URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent("ci-out")
+        try fm.createDirectory(at: output, withIntermediateDirectories: true)
+        var csv = "city_id,date,source,zone,fajr,sunrise,dhuhr,asr,maghrib,isha\n"
+        var secondaryCSV = csv
+        for e in catalog.cities {
+            let city = e.city("ru")
+            let pref = CityPrayerProfile.cityDefaults(city, entries: catalog.cities)
+            let source = RegionalPrayerSource.match(city, entries: catalog.cities)
+            let zone = source?.zone ?? RegionalPrayerSource.cityZone(e.id) ?? e.zone.flatMap { TimeZone(identifier: $0) }
+            guard let zone else { fatalError("Missing timezone " + e.id) }
+            let table = source?.bundledTable(files: primary) ?? [:]
+            let alt = source?.alternative?.bundledTable(files: secondary) ?? [:]
+            if !table.isEmpty { precondition(source?.publisherURL(date)?.scheme == "https") }
+            var cal = Calendar(identifier: .gregorian)
+            cal.timeZone = zone
+            func line(_ date: LocalDay, _ kind: String, _ times: [Int]) -> String {
+                let formatted = times.map { String(format: "%02d:%02d", $0 / 60, $0 % 60) }.joined(separator: ",")
+                return "\(e.id),\(date.key),\(kind),\(zone.identifier),\(formatted)\n"
+            }
+            var previous: Date?
+            for date in dates {
+                let calc = PrayerCalculator.calculation(day: date, latitude: city.latitude, longitude: city.longitude,
+                                                      method: pref.method, madhab: pref.madhab, zone: zone)
+                let instants = Prayer.allCases.compactMap { calc.times[$0] }
+                precondition(instants.count == 6 && zip(instants, instants.dropFirst()).allSatisfy { $0.0 < $0.1 }, e.id + date.key)
+                if let p = previous, p >= instants[0] { fatalError("Isha/Fajr overlap \(e.id) \(date.key)") }
+                previous = instants[5]
+                if let row = alt[date.key] {
+                    secondaryCount += 1
+                    secondaryCSV += line(date, "alternative", row)
+                }
+                if let row = table[date.key] {
+                    publishedCount += 1
+                    csv += line(date, "published", row)
+                } else {
+                    if calc.polar { polarCount += 1 }
+                    let local = instants.map { cal.component(.hour, from: $0) * 60 + cal.component(.minute, from: $0) }
+                    csv += line(date, calc.polar ? "polar" : "calculated", local)
+                }
+            }
+        }
+        func rawRows(_ inputs: [URL]) throws -> Int {
+            try inputs.reduce(0) { count, path in
+                count + (try String(contentsOf: path, encoding: .utf8)).split(whereSeparator: \.isNewline).count
+            }
+        }
+        try csv.write(to: output.appendingPathComponent("ios-sweep.csv"), atomically: true, encoding: .utf8)
+        try secondaryCSV.write(to: output.appendingPathComponent("ios-alternatives.csv"), atomically: true, encoding: .utf8)
+        let expected = try rawRows(primary), expectedSecondary = try rawRows(secondary)
+        print("Swift sweep \(catalog.cities.count) cities x \(dates.count) days: \(publishedCount)/\(expected) primary, \(secondaryCount)/\(expectedSecondary) secondary, \(polarCount) polar.")
+        precondition(publishedCount == expected && secondaryCount == expectedSecondary)
         print("Regional city matching, offline timetable, calendar boundaries and complete-month refresh passed.")
     }
 }
