@@ -58,6 +58,17 @@ def setdate(city,day):
 def dump():
     global latest
     latest=call('dump')
+    r=latest['rows']
+    # Preserve OS failure evidence, then dismiss only Pixel Launcher's own dialog.
+    if "Pixel Launcher isn't responding" in strings(r):
+        q=next((v for v in r if v[2]=='Close app'),None)
+        if q:
+            stamp='launcher-anr-'+str(time.monotonic_ns())
+            save(stamp);shot(stamp)
+            print('DISMISS_LAUNCHER_ANR',stamp,flush=True)
+            tap(q)
+            time.sleep(.8)
+            latest=call('dump')
     return latest['rows']
 def wait(f,limit=6):
     end=time.monotonic()+limit
@@ -86,7 +97,7 @@ def home(cold=False,seed=False):
     args+=['-n',A,'-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER']
     sh(*args)
     if seed:
-        tag("onboarding_next",25)
+        tag("onboarding_next",45)
         tap(tag("onboarding_next"))
         tag("onboarding_step_1")
         time.sleep(.45)

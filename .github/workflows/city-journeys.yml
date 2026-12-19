@@ -1,7 +1,7 @@
-name: Device clock - all cities with visible confirmation and no instrumentation in the app
+name: Android 15 - resume shard 2 after Pixel Launcher ANR
 on:
   push:
-    branches: [ci/dec-cities-signed]
+    branches: [ci/dec-signed-resume-two]
     paths:
       - '.github/workflows/city-journeys.yml'
       - 'audit-dec/results/city-ui/**'
@@ -10,7 +10,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: city-ui-58-signed
+  group: city-ui-58-resume-two
   cancel-in-progress: true
 env:
   REF_TEST: 6017ba2b3522dec588c5fa95df0f91fbbbc47d7a
@@ -69,7 +69,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [0, 1, 2, 3]
+        part: [2]
     env:
       PART: ${{ matrix.part }}
     steps:
@@ -108,38 +108,3 @@ jobs:
           name: city-ui-${{ matrix.part }}
           path: evidence
           retention-days: 30
-  compare:
-    needs: verify
-    if: always() && needs.verify.result != 'cancelled'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Test every on-device observation against the expected values
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          mkdir results
-          gh run download 50549184511 -n calendar-58 -D cal
-          for i in 0 1 2 3; do
-            gh run download "$GITHUB_RUN_ID" -n "city-ui-$i" -D "results/$i"
-          done
-          python3 audit-dec/results/city-ui/compare.py results cal/daily.csv
-          python3 - <<'PY'
-          import json, csv, pathlib
-          x = json.load(open("results/comparison.json"))
-          q = list(csv.DictReader(open("results/comparison.csv", encoding="utf-8-sig")))
-          for it in q:
-              if it["status"]!="matched":print(it['id'],it['phase'],it['issues'])
-          print('Device signatures', [pathlib.Path(f'results/{p}/ondevice.txt').read_text().split()[0] for p in range(4)])
-          assert x['attempted']==146 and len(q)==438 and not x['missing_full_journey']
-          assert all(it["status"]=="matched" for it in q)
-          PY
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ZikrTime-58-signed-city-UI
-          path: results
-          retention-days: 90
