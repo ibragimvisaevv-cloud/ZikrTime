@@ -1,0 +1,32 @@
+name: Offline quiz register for 58
+on:
+  push:
+    branches: [ci/dec-question-backup]
+    paths: ['.github/workflows/quiz-register.yml','audit-bank/**']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d9605b6e9209776ccafd8632244efcdce30ed782
+          persist-credentials: false
+          path: before
+          sparse-checkout: app/src/main/assets/quiz
+      - name: Gather existing, isolated UI records
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 50546103244 -n quiz-ui-diagnostics -D evidence/ru
+          gh run download 50546683374 -n Quiz-101x7-UI-summary -D evidence/others
+          find app/src -iname '*quiz*' -o -iname '*azkar*' -o -iname '*learn*' -o -iname '*dua*' | sort
+          find evidence -type f | grep -v -E '\.(jpg|png|gif)$' | head -80
+          for i in $(find evidence -type f -name '*.tsv' -o -name '*.csv' -o -name 'totals.json'); do echo START_FILE "$i"; head -2 "$i"; done
