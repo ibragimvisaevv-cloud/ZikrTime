@@ -1,0 +1,31 @@
+name: Review only generated fixture evidence
+on:
+  push:
+    branches: [ci/dec-shop]
+    paths: ['.github/workflows/shop-samples.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  sample:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Collect synthetic screenshots only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh run download 50542598438 -R "$GITHUB_REPOSITORY" -n isolated-shop-api -D input
+          if ! command -v convert >/dev/null; then sudo apt-get -qq update; sudo apt-get -qq install imagemagick >/dev/null; fi
+          mkdir samples
+          for shot in input/acceptance/*.png input/miniapp/miniapp-user-light-320.png input/miniapp/miniapp-owner-dark.png; do
+            if [ -f "$shot" ]; then convert "$shot" -strip -quality 83 "samples/$(basename "$shot" .png).jpg"; fi
+          done
+          cp input/miniapp/miniapp-result.json input/acceptance/{catalog,reviews,calls}.json samples/
+          cp -r input/acceptance/img samples/
+          cd samples
+          zip -q -r ../sample.zip .
+          sha256sum ../sample.zip
+          base64 -w 0 ../sample.zip | fold -w 8000 | sed 's/^/LOCAL_FIXTURE:/'
+          echo
