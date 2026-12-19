@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="adhan_name_original">Adam-synagda</string>
+    <string name="adhan_name_andrewler">Andrewler</string>
+    <string name="adhan_name_aaqib">Aaqib Azeez</string>
+    <string name="adhan_name_madinah">Мадина · Масҷиди Паёмбар</string>
+    <string name="adhan_name_makkah">Макка · Масҷидулҳаром</string>
+    <string name="adhan_name_fajr">Besim Azemi · Бомдод</string>
+    <string name="adhan_fajr_only">Барои занги бомдод</string>
+    <string name="adhan_recording_source">Манбаи сабт</string>
+    <string name="adhan_open_recording_source">Кушодани сабти аслӣ</string>
+    <string name="adhan_open_license">Иҷозатнома</string>
+    <string name="adhan_close_source">Пӯшидан</string>
+    <string name="adhan_link_failed">Пайванд кушода нашуд.</string>
+    <string name="adhan_stop_preview">Қатъи шунидан</string>
+    <string name="adhan_preview_failed">Сабт садо надод. Сабти дигарро интихоб кунед.</string>
+    <string name="adhan_preview_volume">Баландии садо аз танзимоти медиаи телефон вобаста аст.</string>
+    <string name="quran_title">Қуръон</string>
+    <string name="quran_quiz">Саволҳои Қуръон</string>
+    <string name="quran_sources">Манбаъҳо</string>
+    <string name="quran_surahs">Сураҳо</string>
+    <string name="quran_bookmarks">Хатчӯбҳо</string>
+    <string name="quran_search">Ном ё рақами сура</string>
+    <string name="quran_continue">Идомаи хондан</string>
+    <string name="quran_ayah_count">Шумораи оятҳо — %1$d</string>
+    <string name="quran_ayah">Оят</string>
+    <string name="quran_go">Гузаштан</string>
+    <string name="quran_save">Хатчӯб гузоштан</string>
+    <string name="quran_saved">Захира шуд ✓</string>
+    <string name="quran_jump_error">Рақами оятро аз 1 то %1$d ворид кунед.</string>
+    <string name="quran_no_bookmarks">Барои пайдо кардани оят дар ин ҷо ҳангоми хондан хатчӯб гузоред.</string>
+    <string name="quran_no_results">Сура ёфт нашуд. Рақам ё номи дигарро санҷед.</string>
+    <string name="quran_load_error">Матни Қуръон санҷида нашуд. Бори дигар кӯшиш кунед.</string>
+    <string name="quran_retry">Такрор кардан</string>
+    <string name="quran_close">Пӯшидан</string>
+    <string name="quran_translation_label">Тарҷумаи маъноҳо ба русӣ</string>
+    <string name="quran_notes">Шарҳи тарҷума</string>
+    <string name="quran_source_arabic">Матни арабӣ — Tanzil, хатти усмонӣ, 1.1. Бетағйир нигоҳ дошта, пеш аз хондан санҷида мешавад. Бе интернет дастрас аст.</string>
+    <string name="quran_source_translation">Тарҷумаи русии маъноҳо — Rowwad Translation Center, 1.0.1, QuranEnc. Тарҷума маъноҳоро мерасонад ва аз матни арабӣ ҷудо аст.</string>
+</resources>

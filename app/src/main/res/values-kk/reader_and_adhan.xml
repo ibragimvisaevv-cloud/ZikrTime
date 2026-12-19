@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="adhan_name_original">Adam-synagda</string>
+    <string name="adhan_name_andrewler">Andrewler</string>
+    <string name="adhan_name_aaqib">Aaqib Azeez</string>
+    <string name="adhan_name_madinah">Мәдина · Пайғамбар мешіті</string>
+    <string name="adhan_name_makkah">Мекке · Әл-Харам мешіті</string>
+    <string name="adhan_name_fajr">Besim Azemi · Таң</string>
+    <string name="adhan_fajr_only">Таң намазының оятқышына</string>
+    <string name="adhan_recording_source">Жазба дереккөзі</string>
+    <string name="adhan_open_recording_source">Түпнұсқа жазбаны ашу</string>
+    <string name="adhan_open_license">Лицензия</string>
+    <string name="adhan_close_source">Жабу</string>
+    <string name="adhan_link_failed">Сілтеме ашылмады.</string>
+    <string name="adhan_stop_preview">Тыңдауды тоқтату</string>
+    <string name="adhan_preview_failed">Жазбаны ойнату мүмкін болмады. Басқасын таңдаңыз.</string>
+    <string name="adhan_preview_volume">Дыбыс деңгейі телефонның медиа дыбысына байланысты.</string>
+    <string name="quran_title">Құран</string>
+    <string name="quran_quiz">Құран сұрақтары</string>
+    <string name="quran_sources">Дереккөздер</string>
+    <string name="quran_surahs">Сүрелер</string>
+    <string name="quran_bookmarks">Бетбелгілер</string>
+    <string name="quran_search">Сүренің атауы немесе нөмірі</string>
+    <string name="quran_continue">Оқуды жалғастыру</string>
+    <string name="quran_ayah_count">Аят саны — %1$d</string>
+    <string name="quran_ayah">Аят</string>
+    <string name="quran_go">Өту</string>
+    <string name="quran_save">Бетбелгі қосу</string>
+    <string name="quran_saved">Сақталды ✓</string>
+    <string name="quran_jump_error">Аят нөмірін енгізіңіз (1–%1$d).</string>
+    <string name="quran_no_bookmarks">Аятты осы жерден табу үшін оқу кезінде бетбелгі қосыңыз.</string>
+    <string name="quran_no_results">Сүре табылмады. Нөмірін не басқа атауын енгізіңіз.</string>
+    <string name="quran_load_error">Құран мәтінін тексеру мүмкін болмады. Қайталап көріңіз.</string>
+    <string name="quran_retry">Қайталау</string>
+    <string name="quran_close">Жабу</string>
+    <string name="quran_translation_label">Мағыналардың орысша аудармасы</string>
+    <string name="quran_notes">Аударма ескертпелері</string>
+    <string name="quran_source_arabic">Арабша мәтін — Tanzil, Осман жазуы, 1.1. Өзгеріссіз сақталады, оқу алдында тексеріледі. Интернетсіз қолжетімді.</string>
+    <string name="quran_source_translation">Мағыналардың орысша аудармасы — Rowwad Translation Center, 1.0.1, QuranEnc. Аударма мағынаны жеткізеді және арабша мәтіннен бөлек беріледі.</string>
+</resources>

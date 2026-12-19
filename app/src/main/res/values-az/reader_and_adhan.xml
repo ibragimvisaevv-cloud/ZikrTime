@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="adhan_name_original">Adam-synagda</string>
+    <string name="adhan_name_andrewler">Andrewler</string>
+    <string name="adhan_name_aaqib">Aaqib Azeez</string>
+    <string name="adhan_name_madinah">Mədinə · Peyğəmbər məscidi</string>
+    <string name="adhan_name_makkah">Məkkə · Məscidül-Həram</string>
+    <string name="adhan_name_fajr">Besim Azemi · Sübh</string>
+    <string name="adhan_fajr_only">Sübh zəngi üçün</string>
+    <string name="adhan_recording_source">Səs yazısının mənbəyi</string>
+    <string name="adhan_open_recording_source">Orijinal yazını aç</string>
+    <string name="adhan_open_license">Lisenziya</string>
+    <string name="adhan_close_source">Bağla</string>
+    <string name="adhan_link_failed">Keçid açılmadı.</string>
+    <string name="adhan_stop_preview">Dinləməni dayandır</string>
+    <string name="adhan_preview_failed">Bu yazı səslənmir. Başqa yazı seçin.</string>
+    <string name="adhan_preview_volume">Səs səviyyəsi telefonun media ayarına uyğundur.</string>
+    <string name="quran_title">Quran</string>
+    <string name="quran_quiz">Quran sualları</string>
+    <string name="quran_sources">Mənbələr</string>
+    <string name="quran_surahs">Surələr</string>
+    <string name="quran_bookmarks">Əlfəcinlər</string>
+    <string name="quran_search">Surənin adı və ya nömrəsi</string>
+    <string name="quran_continue">Oxumağa davam et</string>
+    <string name="quran_ayah_count">Ayələrin sayı — %1$d</string>
+    <string name="quran_ayah">Ayə</string>
+    <string name="quran_go">Keç</string>
+    <string name="quran_save">Əlfəcin əlavə et</string>
+    <string name="quran_saved">Saxlanıldı ✓</string>
+    <string name="quran_jump_error">1-dən %1$d-dək ayə nömrəsi daxil edin.</string>
+    <string name="quran_no_bookmarks">Ayəni burada tapmaq üçün oxuyarkən əlfəcin əlavə edin.</string>
+    <string name="quran_no_results">Surə tapılmadı. Nömrəni və ya başqa adı yoxlayın.</string>
+    <string name="quran_load_error">Quran mətni yoxlanıla bilmədi. Yenidən cəhd edin.</string>
+    <string name="quran_retry">Yenidən cəhd et</string>
+    <string name="quran_close">Bağla</string>
+    <string name="quran_translation_label">Mənaların rusca tərcüməsi</string>
+    <string name="quran_notes">Tərcümə qeydləri</string>
+    <string name="quran_source_arabic">Ərəbcə mətn — Tanzil, Osmani yazısı, 1.1. Dəyişdirilmədən saxlanılır, oxumazdan əvvəl yoxlanılır. Oflayn açılır.</string>
+    <string name="quran_source_translation">Mənaların rusca tərcüməsi — Rowwad Translation Center, 1.0.1, QuranEnc. Tərcümə mənaları çatdırır və ərəb mətnindən ayrıdır.</string>
+</resources>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="adhan_name_original">Adam-synagda</string>
+    <string name="adhan_name_andrewler">Andrewler</string>
+    <string name="adhan_name_aaqib">Aaqib Azeez</string>
+    <string name="adhan_name_madinah">Медина · Пайгамбар мечити</string>
+    <string name="adhan_name_makkah">Мекке · Ал-Харам мечити</string>
+    <string name="adhan_name_fajr">Besim Azemi · Багымдат</string>
+    <string name="adhan_fajr_only">Багымдат ойготкучу үчүн</string>
+    <string name="adhan_recording_source">Жазуунун булагы</string>
+    <string name="adhan_open_recording_source">Түпнуска жазууну ачуу</string>
+    <string name="adhan_open_license">Лицензия</string>
+    <string name="adhan_close_source">Жабуу</string>
+    <string name="adhan_link_failed">Шилтеме ачылган жок.</string>
+    <string name="adhan_stop_preview">Угууну токтотуу</string>
+    <string name="adhan_preview_failed">Жазууну ойнотуу мүмкүн болгон жок. Башкасын тандаңыз.</string>
+    <string name="adhan_preview_volume">Үн деңгээли телефондогу медиа үнүнө жараша болот.</string>
+    <string name="quran_title">Куран</string>
+    <string name="quran_quiz">Куран боюнча суроолор</string>
+    <string name="quran_sources">Булактар</string>
+    <string name="quran_surahs">Сүрөлөр</string>
+    <string name="quran_bookmarks">Кыстармалар</string>
+    <string name="quran_search">Сүрөнүн аталышы же номери</string>
+    <string name="quran_continue">Окууну улантуу</string>
+    <string name="quran_ayah_count">Аят саны — %1$d</string>
+    <string name="quran_ayah">Аят</string>
+    <string name="quran_go">Өтүү</string>
+    <string name="quran_save">Кыстарма кошуу</string>
+    <string name="quran_saved">Сакталды ✓</string>
+    <string name="quran_jump_error">Аяттын номерин киргизиңиз (1–%1$d).</string>
+    <string name="quran_no_bookmarks">Аятты бул жерден табуу үчүн окуп жатканда кыстарма кошуңуз.</string>
+    <string name="quran_no_results">Сүрө табылган жок. Номерин же башка аталышын жазыңыз.</string>
+    <string name="quran_load_error">Куран тексти текшерилген жок. Кайра аракет кылыңыз.</string>
+    <string name="quran_retry">Кайталоо</string>
+    <string name="quran_close">Жабуу</string>
+    <string name="quran_translation_label">Маанилердин орусча котормосу</string>
+    <string name="quran_notes">Котормонун эскертмелери</string>
+    <string name="quran_source_arabic">Арабча текст — Tanzil, Усман жазмасы, 1.1. Өзгөртүүсүз сакталат, окуудан мурун текшерилет. Интернетсиз жеткиликтүү.</string>
+    <string name="quran_source_translation">Маанилердин орусча котормосу — Rowwad Translation Center, 1.0.1, QuranEnc. Котормо маанилерди берет жана арабча тексттен бөлөк көрсөтүлөт.</string>
+</resources>

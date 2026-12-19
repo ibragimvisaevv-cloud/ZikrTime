@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="adhan_name_original">Adam-synagda</string>
+    <string name="adhan_name_andrewler">Andrewler</string>
+    <string name="adhan_name_aaqib">Aaqib Azeez</string>
+    <string name="adhan_name_madinah">Madina · Payg‘ambar masjidi</string>
+    <string name="adhan_name_makkah">Makka · Masjidul Harom</string>
+    <string name="adhan_name_fajr">Besim Azemi · Bomdod</string>
+    <string name="adhan_fajr_only">Bomdod budilnigi uchun</string>
+    <string name="adhan_recording_source">Yozuv manbasi</string>
+    <string name="adhan_open_recording_source">Asl yozuvni ochish</string>
+    <string name="adhan_open_license">Litsenziya</string>
+    <string name="adhan_close_source">Yopish</string>
+    <string name="adhan_link_failed">Havola ochilmadi.</string>
+    <string name="adhan_stop_preview">Tinglashni to‘xtatish</string>
+    <string name="adhan_preview_failed">Yozuv ijro etilmadi. Boshqasini tanlang.</string>
+    <string name="adhan_preview_volume">Tinglashda telefonning media ovozi ishlatiladi.</string>
+    <string name="quran_title">Qur’on</string>
+    <string name="quran_quiz">Qur’on savollari</string>
+    <string name="quran_sources">Manbalar</string>
+    <string name="quran_surahs">Suralar</string>
+    <string name="quran_bookmarks">Xatcho‘plar</string>
+    <string name="quran_search">Sura nomi yoki raqami</string>
+    <string name="quran_continue">O‘qishni davom ettirish</string>
+    <string name="quran_ayah_count">Oyatlar soni — %1$d</string>
+    <string name="quran_ayah">Oyat</string>
+    <string name="quran_go">O‘tish</string>
+    <string name="quran_save">Xatcho‘p qo‘shish</string>
+    <string name="quran_saved">Saqlandi ✓</string>
+    <string name="quran_jump_error">Oyat raqamini kiriting (1–%1$d).</string>
+    <string name="quran_no_bookmarks">Oyatni bu yerda ko‘rish uchun o‘qish paytida xatcho‘p qo‘shing.</string>
+    <string name="quran_no_results">Sura topilmadi. Raqami yoki boshqa nomini kiriting.</string>
+    <string name="quran_load_error">Qur’on matnini tekshirib bo‘lmadi. Qayta urinib ko‘ring.</string>
+    <string name="quran_retry">Qayta urinish</string>
+    <string name="quran_close">Yopish</string>
+    <string name="quran_translation_label">Ma’nolarning ruscha tarjimasi</string>
+    <string name="quran_notes">Tarjima izohlari</string>
+    <string name="quran_source_arabic">Arabcha matn — Tanzil, Usmoniy yozuv, 1.1. O‘zgartirilmay saqlanadi va o‘qishdan oldin tekshiriladi. Internetsiz ishlaydi.</string>
+    <string name="quran_source_translation">Ma’nolarning ruscha tarjimasi — Rowwad Translation Center, 1.0.1, QuranEnc. Tarjima ma’noni yetkazadi va arabcha matndan alohida ko‘rsatiladi.</string>
+</resources>

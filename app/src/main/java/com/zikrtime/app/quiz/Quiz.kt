@@ -18,6 +18,7 @@ data class Question(
     val contentVersion: Int = 1,
     val source: SourceInfo = SourceInfo(),
     val difficulty: Int = 1,
+    val excluded: Boolean = false,
 ) {
     val correctOption: String get() = options[answerIndex]
 
@@ -28,7 +29,11 @@ data class Question(
     }
 }
 
-class QuizBank(val categories: List<Pair<String, String>>, val questions: List<Question>) {
+class QuizBank(val categories: List<Pair<String, String>>, questions: List<Question>) {
+    // Keep retired entries available to integrity tests. They never enter a playable round.
+    internal val sourceQuestions = questions
+    val questions = questions.filterNot { it.excluded || it.id in QuizExclusions.reasons }
+
     fun categoryName(id: String): String = categories.firstOrNull { it.first == id }?.second ?: id
     fun questionsFor(category: String?, level: Int): List<Question> = questions.filter {
         it.difficulty == level && (category == null || it.category == category)
@@ -59,22 +64,37 @@ object QuestionBank {
             (0 until a.length()).map { a.getJSONObject(it).let { c -> c.getString("id") to c.getString("name") } }
         }
         val qs = root.getJSONArray("questions")
-        val questions = (0 until qs.length()).map { i ->
-            val o = qs.getJSONObject(i)
-            val opts = o.getJSONArray("options")
+        // Never silently grade a missing answer as the first choice. Ambiguous IDs
+        // are all withdrawn so history and rewards cannot be attributed by position.
+        val entries = (0 until qs.length()).mapNotNull { qs.optJSONObject(it) }
+        val occurrences = entries.groupingBy { it.optString("id") }.eachCount()
+        val questions = entries.mapNotNull { o ->
+            val id = (o.opt("id") as? String)?.takeIf { it.isNotBlank() && it == it.trim() } ?: return@mapNotNull null
+            if (occurrences[id] != 1) return@mapNotNull null
+            val category = (o.opt("cat") as? String)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val question = (o.opt("q") as? String)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val opts = o.optJSONArray("options") ?: return@mapNotNull null
+            if (opts.length() != 4) return@mapNotNull null
+            val options = (0 until opts.length()).map { index ->
+                (opts.opt(index) as? String)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            }
+            if (options.distinctBy { it.trim().lowercase() }.size != options.size) return@mapNotNull null
+            val answer = o.opt("answer") as? Number ?: return@mapNotNull null
+            if (answer.toInt() !in options.indices || answer.toInt().toDouble() != answer.toDouble()) return@mapNotNull null
             val difficulty = if (o.has("difficulty")) o.getInt("difficulty") else 1
             require(KnowledgeLevel.fromId(difficulty) != null) { "Invalid difficulty for ${o.getString("id")}" }
             Question(
-                id = o.getString("id"),
-                category = o.getString("cat"),
-                text = o.getString("q"),
+                id = id,
+                category = category,
+                text = question,
                 arabic = o.optString("arabic").takeIf { it.isNotBlank() },
-                options = (0 until opts.length()).map { opts.getString(it) },
-                answerIndex = o.optInt("answer", 0),
+                options = options,
+                answerIndex = answer.toInt(),
                 info = o.optString("info"),
                 contentVersion = o.optInt("contentVersion",1),
                 source = SourceInfo.fromJson(o.optJSONObject("source"), o.optInt("contentVersion",1)),
                 difficulty = difficulty,
+                excluded = o.optBoolean("excluded", false),
             )
         }
         return QuizBank(cats, questions)

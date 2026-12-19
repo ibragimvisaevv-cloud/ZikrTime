@@ -100,6 +100,7 @@ object LearningStore {
     fun answer(scope: String, q: Question, canonicalOption: Int, now: Long = System.currentTimeMillis(),
         expectedSessionId: String? = null): LearningSession? {
         val s=session(scope) ?: return null
+        if(q.excluded || q.id in QuizExclusions.reasons || q.answerIndex !in q.options.indices)return s
         if(expectedSessionId != null && s.id != expectedSessionId)return s
         if(s.level!=selectedLevel?.id || q.difficulty!=s.level || (s.category!=null && q.category!=s.category) ||
             s.versions[q.id]!=q.contentVersion || s.selected!=null || s.stage!="QUIZ" ||
@@ -122,10 +123,10 @@ object LearningStore {
         if(expectedSessionId != null && s.id != expectedSessionId)return 0
         if(s.level==null || s.level!=selectedLevel?.id)return 0
         if(s.stage=="RESULT")return if(scope in setOf("review","training"))0 else s.addedMinutes
-        if(s.stage!="QUIZ" || s.selected==null)return 0
-        if(scope=="training" && s.index < s.questionIds.lastIndex)return 0
+        if (!LearningSessions.readyToFinish(s, Store.CORRECT_ANSWERS_PER_ROUND)) return 0
+        val earned = s.correctIds.intersect(s.questionIds.take(s.index + 1).toSet()).filterNot { it in QuizExclusions.reasons }.toSet()
         val added=if(scope in setOf("review","training"))0 else Store.quizBonusForSession(s.id).takeIf { it>0 }
-            ?: Store.awardQuizBonusOnce(s.id,s.correctIds,LocalDate.parse(s.rewardDate))
+            ?: Store.awardQuizBonusOnce(s.id,earned,LocalDate.parse(s.rewardDate))
         update(s.copy(stage="RESULT",addedMinutes=added),expected=s)
         Store.recordLearningCompleted(s.id,s.category,scope in setOf("review","training"))
         return added

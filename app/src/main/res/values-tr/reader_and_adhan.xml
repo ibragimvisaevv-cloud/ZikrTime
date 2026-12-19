@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="adhan_name_original">Adam-synagda</string>
+    <string name="adhan_name_andrewler">Andrewler</string>
+    <string name="adhan_name_aaqib">Aaqib Azeez</string>
+    <string name="adhan_name_madinah">Medine · Mescid-i Nebevî</string>
+    <string name="adhan_name_makkah">Mekke · Mescid-i Harâm</string>
+    <string name="adhan_name_fajr">Besim Azemi · Sabah</string>
+    <string name="adhan_fajr_only">Sabah namazı alarmı için</string>
+    <string name="adhan_recording_source">Kayıt kaynağı</string>
+    <string name="adhan_open_recording_source">Özgün kaydı aç</string>
+    <string name="adhan_open_license">Lisans</string>
+    <string name="adhan_close_source">Kapat</string>
+    <string name="adhan_link_failed">Bağlantı açılamadı.</string>
+    <string name="adhan_stop_preview">Ön dinlemeyi durdur</string>
+    <string name="adhan_preview_failed">Kayıt çalınamadı. Başka bir kayıt deneyin.</string>
+    <string name="adhan_preview_volume">Ön dinlemede telefonun medya sesi kullanılır.</string>
+    <string name="quran_title">Kur’an</string>
+    <string name="quran_quiz">Kur’an testi</string>
+    <string name="quran_sources">Kaynaklar</string>
+    <string name="quran_surahs">Sureler</string>
+    <string name="quran_bookmarks">Yer imleri</string>
+    <string name="quran_search">Sure adı veya numarası</string>
+    <string name="quran_continue">Okumaya devam et</string>
+    <string name="quran_ayah_count">Ayet sayısı — %1$d</string>
+    <string name="quran_ayah">Ayet</string>
+    <string name="quran_go">Git</string>
+    <string name="quran_save">Yer imi ekle</string>
+    <string name="quran_saved">Kaydedildi ✓</string>
+    <string name="quran_jump_error">Ayet numarasını girin (1–%1$d).</string>
+    <string name="quran_no_bookmarks">Ayeti burada bulmak için okurken yer imi ekleyin.</string>
+    <string name="quran_no_results">Sure bulunamadı. Numarayı veya başka bir adı deneyin.</string>
+    <string name="quran_load_error">Kur’an metni doğrulanamadı. Yeniden deneyin.</string>
+    <string name="quran_retry">Yeniden dene</string>
+    <string name="quran_close">Kapat</string>
+    <string name="quran_translation_label">Rusça meal</string>
+    <string name="quran_notes">Meal notları</string>
+    <string name="quran_source_arabic">Arapça metin — Tanzil, Osmanî yazım, 1.1. Değiştirilmeden saklanır ve okumadan önce doğrulanır. Çevrimdışı kullanılabilir.</string>
+    <string name="quran_source_translation">Rusça meal — Rowwad Translation Center, 1.0.1, QuranEnc. Meal anlamı aktarır ve Arapça metinden ayrı gösterilir.</string>
+</resources>

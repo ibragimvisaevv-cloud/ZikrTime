@@ -104,7 +104,10 @@ class WeakTopicPolicyTest {
 
     @Test fun trainingSessionKeepsOrderAndAnswerThroughRestartAndLanguageChange() {
         val b=bank(q("a"),q("b"),q("easy",level=1))
-        val original=session().copy(selected=2,correctIds=setOf("b"))
+        // A was answered correctly. B is currently shown with an incorrect choice.
+        val original=session().copy(index=1,selected=2,correctIds=setOf("a"))
+        val corrupt = session().copy(selected=2,correctIds=setOf("b"))
+        assertTrue(LearningSessions.validated(corrupt,b,KnowledgeLevel.INTERMEDIATE)!!.correctIds.isEmpty())
         val restored=LearningSessions.decode(JSONObject(LearningSessions.encode(original).toString()),"training")!!
         assertEquals(original,LearningSessions.validated(restored,b,KnowledgeLevel.INTERMEDIATE))
         assertEquals(LearningSessions.displayOrder(original,4),LearningSessions.displayOrder(restored,4))
