@@ -41,7 +41,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.zikrtime.app.BuildConfig
 import com.zikrtime.app.R
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.selected
 import com.zikrtime.app.data.Reviews
 import com.zikrtime.app.ui.theme.Gold
 import kotlinx.coroutines.launch
@@ -82,7 +85,7 @@ fun ReviewsBlock(target: String, inCard: Boolean = true) {
     LaunchedEffect(Unit) { Reviews.refresh() }
     val summary = Reviews.data?.reviews?.get(target)
     var showAll by remember { mutableStateOf(false) }
-    var writing by rememberSaveable { mutableStateOf(false) }
+    var writing by rememberSaveable(target) { mutableStateOf(false) }
     var sent by remember(target) { mutableStateOf(Reviews.alreadySent(target)) }
     val content: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -106,7 +109,7 @@ fun ReviewsBlock(target: String, inCard: Boolean = true) {
                     ReviewItem(item)
                 }
                 if (!showAll && summary.items.size > 3) {
-                    TextButton(onClick = { showAll = true }) { Text(stringResource(R.string.reviews_show_all, summary.count)) }
+                    TextButton(onClick = { showAll = true }) { Text(stringResource(R.string.reviews_show_all, summary.items.size)) }
                 }
             }
             if (sent) {
@@ -158,12 +161,14 @@ private fun ReviewDialog(target: String, onDismiss: () -> Unit, onSent: () -> Un
     val thanks = stringResource(R.string.reviews_thanks)
     val offline = stringResource(R.string.reviews_offline)
     val error = stringResource(R.string.reviews_error)
+    val disabled = stringResource(R.string.review_debug_disabled)
     var sendError by remember { mutableStateOf<String?>(null) }
     HorizonSheet(stringResource(R.string.reviews_dialog_title), { if (!sending) onDismiss() }) {
         Text(stringResource(R.string.reviews_rate), style = MaterialTheme.typography.bodyMedium)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             for (i in 1..5) {
-                androidx.compose.material3.IconButton(onClick = { rating = i }, enabled = !sending) {
+                androidx.compose.material3.IconButton(onClick = { rating = i }, enabled = !sending,
+                    modifier = Modifier.testTag("review_rating_$i").semantics { selected = i == rating }) {
                     Text(if (i <= rating) "★" else "☆", fontSize = 28.sp,
                         color = if (i <= rating) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.semantics { contentDescription = "$i / 5" })
@@ -178,8 +183,15 @@ private fun ReviewDialog(target: String, onDismiss: () -> Unit, onSent: () -> Un
             shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth())
         Text(stringResource(R.string.reviews_rules), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         sendError?.let { StatePanel(it, error = true) }
-        PrimaryButton(stringResource(R.string.reviews_send), enabled = rating > 0 && !sending, onClick = {
-            sending = true; sendError = null
+        if (BuildConfig.DEBUG) {
+            Text(disabled, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.testTag("review_debug_disabled"))
+        }
+        PrimaryButton(stringResource(R.string.reviews_send), enabled = !BuildConfig.DEBUG && rating > 0 && !sending,
+            modifier = Modifier.testTag("review_send"), onClick = {
+            if (sending || BuildConfig.DEBUG) return@PrimaryButton
+            sending = true
+            sendError = null
             scope.launch {
                 val result = Reviews.send(target, rating, text, name)
                 sending = false
@@ -187,6 +199,7 @@ private fun ReviewDialog(target: String, onDismiss: () -> Unit, onSent: () -> Un
                     Reviews.SendResult.OK -> { Toast.makeText(context, thanks, Toast.LENGTH_LONG).show(); onSent() }
                     Reviews.SendResult.OFFLINE -> sendError = offline
                     Reviews.SendResult.ERROR -> sendError = error
+                    Reviews.SendResult.DEBUG_DISABLED -> sendError = disabled
                 }
             }
         })
