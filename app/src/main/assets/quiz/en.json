@@ -38,11 +38,13 @@
     "112"
    ],
    "answer": 0,
-   "info": "The Quran has 114 surahs and more than 6,200 ayahs. Surahs are classed as Meccan or Medinan, by when and where they were revealed.",
+   "info": "The Quran has 114 surahs. The first is Al-Fatiha and the last is An-Nas.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Tanzil · Quran Metadata",
+    "url": "https://tanzil.net/docs/Quran_Metadata"
    }
   },
   {
@@ -56,11 +58,13 @@
     "An-Nas"
    ],
    "answer": 0,
-   "info": "Al-Fatiha means \"The Opening\". It is recited in every rak'ah of prayer, which is why it is also called Umm al-Kitab — \"the Mother of the Book\".",
+   "info": "Al-Fatiha means “The Opening”. It is also called Umm al-Kitab, “the Mother of the Book”.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 1:1–7 · Jāmiʿ at-Tirmidhī 3124",
+    "url": "https://sunnah.com/tirmidhi:3124"
    }
   },
   {
@@ -79,13 +83,14 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 2:282"
+    "reference": "Quran 2:255, 2:282, 2:286",
+    "url": "https://quran.com/2/info"
    }
   },
   {
    "id": "quran_shortest",
    "cat": "quran",
-   "q": "Which is the shortest surah?",
+   "q": "Which surah of the Quran has the fewest words?",
    "options": [
     "Al-Kawthar",
     "Al-Fatiha",
@@ -97,7 +102,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 108:1–3 · Ṣaḥīḥ al-Bukhārī 4964",
+    "url": "https://quran.com/108/info"
    }
   },
   {
@@ -116,7 +123,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 2:185"
+    "reference": "Quran 2:185, 97:1 · Ṣaḥīḥ al-Bukhārī 3902",
+    "url": "https://quran.com/97:1/tafsirs/en-tafisr-ibn-kathir"
    }
   },
   {
@@ -135,13 +143,14 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 26:193"
+    "reference": "Quran 2:97, 26:193 · Ibn Kathīr",
+    "url": "https://quran.com/26:193/tafsirs/en-tafisr-ibn-kathir"
    }
   },
   {
    "id": "quran_hira",
    "cat": "quran",
-   "q": "Where was the first revelation given to the Prophet ﷺ?",
+   "q": "Where did the Prophet ﷺ receive the first verses of the Quran?",
    "options": [
     "In the cave of Hira",
     "In the cave of Thawr",
@@ -153,13 +162,15 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 96:1–5 · Ṣaḥīḥ al-Bukhārī 4953",
+    "url": "https://sunnah.com/bukhari:4953"
    }
   },
   {
    "id": "quran_iqra",
    "cat": "quran",
-   "q": "With which word does the first revelation begin?",
+   "q": "What is the first word of the first Quranic verse to be revealed?",
    "options": [
     "\"Read!\" (Iqra)",
     "\"Say!\" (Qul)",
@@ -172,7 +183,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 96:1–5"
+    "reference": "Quran 96:1–5 · Ṣaḥīḥ al-Bukhārī 4953",
+    "url": "https://sunnah.com/bukhari:4953"
    }
   },
   {
@@ -191,13 +203,14 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Al-Baqarah, verse 255"
+    "reference": "Quran 2:255",
+    "url": "https://quranenc.com/ar/browse/russian_rwwad/2"
    }
   },
   {
    "id": "quran_greatest_ayah",
    "cat": "quran",
-   "q": "Which ayah did the Prophet ﷺ call the greatest in the Quran?",
+   "q": "Which verse did Ubayy ibn Kaʿb name as the greatest in the Quran when the Prophet ﷺ asked him?",
    "options": [
     "Ayat al-Kursi",
     "The first ayah of Al-Fatiha",
@@ -205,12 +218,13 @@
     "The first ayah of Al-Ikhlas"
    ],
    "answer": 0,
-   "info": "This is reported in a hadith from Ubayy ibn Ka'b, narrated by Muslim. Ayat al-Kursi is commonly recited after the obligatory prayers and before sleep.",
+   "info": "Ubayy ibn Kaʿb recited the opening words of Ayat al-Kursi (2:255). The Prophet ﷺ praised his knowledge.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Muslim; narration from Ubayy ibn Kaab (number not provided in the bank)"
+    "reference": "Quran 2:255 · Ṣaḥīḥ Muslim 810",
+    "url": "https://sunnah.com/muslim/6/313"
    }
   },
   {
@@ -228,7 +242,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 9:1 · At-Tawbah",
+    "url": "https://quran.com/9/info"
    }
   },
   {
@@ -242,11 +258,13 @@
     "Maryam"
    ],
    "answer": 0,
-   "info": "In Surah An-Naml the basmala appears at the start and in ayah 30 — in Prophet Sulayman's letter to the Queen of Sheba. So the Quran has 114 basmalas, one per surah.",
+   "info": "The basmala opens 113 surahs, all except At-Tawbah. In An-Naml it also appears in Sulayman’s letter (27:30), making 114 occurrences in total.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 9:1, 27:1, 27:29–30",
+    "url": "https://quran.com/27/30"
    }
   },
   {
@@ -265,7 +283,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Al-Bukhari (number not provided in the bank)"
+    "reference": "Quran 112:1–4 · Ṣaḥīḥ al-Bukhārī 5013",
+    "url": "https://sunnah.com/bukhari:5013"
    }
   },
   {
@@ -283,7 +302,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 19:16, 19:34 · Maryam",
+    "url": "https://quran.com/19/info"
    }
   },
   {
@@ -297,18 +318,19 @@
     "8"
    ],
    "answer": 0,
-   "info": "Al-Fatiha has seven ayahs. The Quran calls it \"the seven oft-repeated\" (15:87) because it is repeated in every rak'ah.",
+   "info": "Al-Fatiha has seven verses. The Prophet ﷺ identified it as the “seven oft-repeated” in 15:87.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 15:87"
+    "reference": "Quran 1:1–7, 15:87 · Ṣaḥīḥ al-Bukhārī 4474",
+    "url": "https://sunnah.com/bukhari:4474"
    }
   },
   {
    "id": "prophet_adam",
    "cat": "prophets",
-   "q": "Who was the first human and the first prophet?",
+   "q": "According to Islam, who was the first human being?",
    "options": [
     "Adam",
     "Nuh",
@@ -316,11 +338,13 @@
     "Ibrahim"
    ],
    "answer": 0,
-   "info": "Adam (peace be upon him) was the first human created by Allah and the first prophet. All people descend from him and his wife Hawwa.",
+   "info": "Adam was the first human being. He is also widely considered the first prophet.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · ÂDEM · TDV · PEYGAMBER · Quran 3:59, 4:1",
+    "url": "https://islamansiklopedisi.org.tr/adem--peygamber"
    }
   },
   {
@@ -338,7 +362,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 11:37–40, 11:44, 29:14",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/11"
    }
   },
   {
@@ -357,7 +383,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 2:127"
+    "reference": "Quran 2:127",
+    "url": "https://quranenc.com/ar/browse/russian_rwwad/2"
    }
   },
   {
@@ -376,7 +403,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 21:87"
+    "reference": "Quran 37:139–142, 21:87–88 · Jāmiʿ at-Tirmidhī 3505",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/37"
    }
   },
   {
@@ -394,7 +422,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · TEVRAT · Ṣaḥīḥ Muslim 8a · Quran 6:154, 5:44",
+    "url": "https://islamansiklopedisi.org.tr/tevrat"
    }
   },
   {
@@ -412,7 +442,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 4:163, 17:55, 38:20 · Ṣaḥīḥ al-Bukhārī 5048",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/4"
    }
   },
   {
@@ -430,7 +462,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 5:46, 4:158, 4:171",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/5"
    }
   },
   {
@@ -448,7 +482,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 34:12, 27:16–19, 38:35–37",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/34"
    }
   },
   {
@@ -462,11 +498,13 @@
     "Nuh"
    ],
    "answer": 0,
-   "info": "Prophet Ayyub (peace be upon him) lost his health, wealth and children, yet never complained. Allah healed him and restored his blessings — his patience became an example for believers.",
+   "info": "Ayyub told his Lord of his suffering. Allah answered his prayer, relieved his distress and praised his patience.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 21:83–84, 38:41–44",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/21"
    }
   },
   {
@@ -484,7 +522,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Ṣaḥīḥ al-Bukhārī 3390 · TDV · YA‘KŪB · Quran 12:6, 12:38",
+    "url": "https://sunnah.com/bukhari:3390"
    }
   },
   {
@@ -503,7 +543,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 12:3"
+    "reference": "Quran 12:10, 12:15, 12:19, 12:3",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/12"
    }
   },
   {
@@ -522,7 +563,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 20:29–36"
+    "reference": "Quran 20:29–32, 20:36, 28:34, 19:53",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/20"
    }
   },
   {
@@ -541,13 +583,14 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 19:7"
+    "reference": "Quran 19:7–8, 3:39",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/19"
    }
   },
   {
    "id": "prophet_count",
    "cat": "prophets",
-   "q": "How many prophets are named in the Quran?",
+   "q": "How many prophets are on the traditional list of those named in the Quran?",
    "options": [
     "25",
     "12",
@@ -560,7 +603,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 40:78"
+    "reference": "Islamweb 84425 · Quran 6:83–86, 40:78",
+    "url": "https://www.islamweb.net/amp/en/fatwa/84425/"
    }
   },
   {
@@ -579,7 +623,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 33:40"
+    "reference": "Quran 33:40 · Ṣaḥīḥ al-Bukhārī 3535",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/33"
    }
   },
   {
@@ -593,11 +638,13 @@
     "Jerusalem"
    ],
    "answer": 0,
-   "info": "The Prophet ﷺ was born in Makkah in the Year of the Elephant — around 570 CE. He was from the clan of Hashim of the Quraysh tribe.",
+   "info": "The Prophet ﷺ was born in Makkah in the Year of the Elephant. He belonged to the Banu Hashim clan of Quraysh.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · MUHAMMED",
+    "url": "https://islamansiklopedisi.org.tr/muhammed"
    }
   },
   {
@@ -611,17 +658,19 @@
     "Fatimah"
    ],
    "answer": 0,
-   "info": "His mother was Aminah bint Wahb. She passed away when the Prophet ﷺ was about six; his father, Abdullah, had died before he was born.",
+   "info": "The Prophet’s ﷺ mother was Aminah bint Wahb. She died when he was about six years old.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · ÂMİNE",
+    "url": "https://islamansiklopedisi.org.tr/amine"
    }
   },
   {
    "id": "seerah_nurse",
    "cat": "seerah",
-   "q": "What was the name of the Prophet's ﷺ wet nurse?",
+   "q": "Which woman from Banu Saʿd was a wet nurse of the Prophet ﷺ?",
    "options": [
     "Halimah as-Sa'diyyah",
     "Aminah",
@@ -633,7 +682,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · HALÎME",
+    "url": "https://islamansiklopedisi.org.tr/halime"
    }
   },
   {
@@ -651,7 +702,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · HATİCE · Ṣaḥīḥ al-Bukhārī 3",
+    "url": "https://islamansiklopedisi.org.tr/hatice"
    }
   },
   {
@@ -669,7 +722,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Ṣaḥīḥ al-Bukhārī 3902 · TDV · MUHAMMED",
+    "url": "https://sunnah.com/bukhari:3902"
    }
   },
   {
@@ -687,7 +742,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Ṣaḥīḥ al-Bukhārī 3902 · TDV · MUHAMMED",
+    "url": "https://sunnah.com/bukhari:3902"
    }
   },
   {
@@ -701,11 +758,13 @@
     "Isra"
    ],
    "answer": 0,
-   "info": "The Hijrah took place in 622 CE. In Madinah, then called Yathrib, the first Muslim community took shape.",
+   "info": "In 622 CE, the Prophet ﷺ migrated from Makkah to Madinah, then known as Yathrib.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · HİCRET",
+    "url": "https://islamansiklopedisi.org.tr/hicret"
    }
   },
   {
@@ -723,13 +782,15 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · HİCRET · TDV · TAKVİM",
+    "url": "https://islamansiklopedisi.org.tr/hicret"
    }
   },
   {
    "id": "seerah_companion_hijra",
    "cat": "seerah",
-   "q": "Who accompanied the Prophet ﷺ during the Hijrah?",
+   "q": "Who took shelter with the Prophet ﷺ in the cave of Thawr during the Hijrah?",
    "options": [
     "Abu Bakr",
     "Umar",
@@ -737,12 +798,13 @@
     "Uthman"
    ],
    "answer": 0,
-   "info": "Abu Bakr (may Allah be pleased with him) hid with the Prophet ﷺ in the cave of Thawr for three days. This is mentioned in the Quran (9:40).",
+   "info": "Quran 9:40 mentions two people in the cave. Sahih al-Bukhari 3905 reports that the Prophet ﷺ and Abu Bakr stayed there for three nights.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 9:40"
+    "reference": "Ṣaḥīḥ al-Bukhārī 3905 · Ṣaḥīḥ al-Bukhārī 3653 · Quran 9:40",
+    "url": "https://sunnah.com/bukhari:3905"
    }
   },
   {
@@ -760,7 +822,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · Mİ‘RAC · Ṣaḥīḥ al-Bukhārī 3207 · Quran 17:1",
+    "url": "https://islamansiklopedisi.org.tr/mirac"
    }
   },
   {
@@ -778,7 +842,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · BEDİR GAZVESİ · Ṣaḥīḥ al-Bukhārī 3957 · Ṣaḥīḥ Muslim 1763 · Quran 3:123",
+    "url": "https://islamansiklopedisi.org.tr/bedir-gazvesi"
    }
   },
   {
@@ -792,11 +858,13 @@
     "Salman al-Farisi"
    ],
    "answer": 0,
-   "info": "Bilal was enslaved in Makkah and tortured for his faith until Abu Bakr freed him. The Prophet ﷺ chose him to call the adhan for his beautiful, strong voice.",
+   "info": "Bilal ibn Rabah was the Prophet’s ﷺ first muezzin. The Prophet ﷺ chose him to call the adhan because his voice carried further.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · BİLÂL-i HABEŞÎ · Sunan Abī Dāwūd 499",
+    "url": "https://islamansiklopedisi.org.tr/bilal-i-habesi"
    }
   },
   {
@@ -814,13 +882,15 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · HÜCRE-i SAÂDET · Ṣaḥīḥ al-Bukhārī 1392",
+    "url": "https://islamansiklopedisi.org.tr/hucre-i-saadet"
    }
   },
   {
    "id": "seerah_first_caliph",
    "cat": "seerah",
-   "q": "Who was the first rightly guided caliph?",
+   "q": "In Sunni tradition, who was the first of the four Rightly Guided Caliphs?",
    "options": [
     "Abu Bakr",
     "Umar",
@@ -832,7 +902,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · HULEFÂ-yi RÂŞİDÎN",
+    "url": "https://islamansiklopedisi.org.tr/hulefa-yi-rasidin"
    }
   },
   {
@@ -984,7 +1056,7 @@
   {
    "id": "fiqh_adhan",
    "cat": "fiqh",
-   "q": "What is the call to prayer called?",
+   "q": "What is the call announcing that the time for prayer has begun?",
    "options": [
     "Adhan",
     "Iqamah",
@@ -1020,7 +1092,7 @@
   {
    "id": "fiqh_first_qibla",
    "cat": "fiqh",
-   "q": "What was the first qibla of the Muslims?",
+   "q": "What was the Muslims’ first qibla in Medina after the Hijrah?",
    "options": [
     "Al-Aqsa Mosque",
     "The Kaaba",
@@ -1039,7 +1111,7 @@
   {
    "id": "fiqh_zakat",
    "cat": "fiqh",
-   "q": "What is the obligatory annual charity on wealth called?",
+   "q": "Which of the five pillars of Islam involves giving an obligatory share of one’s wealth?",
    "options": [
     "Zakat",
     "Sadaqah",
@@ -1047,7 +1119,7 @@
     "Fidyah"
    ],
    "answer": 0,
-   "info": "Zakat is one of the five pillars of Islam. It is usually 2.5% of savings that have reached the nisab and been held for a year.",
+   "info": "For cash savings that reach the nisab, zakat is usually 2.5% after one lunar year.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
@@ -1065,7 +1137,7 @@
     "Fidyah"
    ],
    "answer": 0,
-   "info": "Zakat al-Fitr is paid for oneself and one's family so that the poor can celebrate too. It must be given before the Eid prayer.",
+   "info": "Zakat al-Fitr provides food for people in need. Ibn Umar reported that the Prophet ﷺ directed people to give it before leaving for the Eid prayer.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
@@ -1137,7 +1209,7 @@
     "Mina and Arafat"
    ],
    "answer": 0,
-   "info": "Sa'i recalls Hajar, who searched for water for little Ismail, running seven times between the hills of Safa and Marwah (2:158).",
+   "info": "The Quran names Safa and Marwah (2:158). A hadith recounts how Hajar went between the two hills seven times in search of water for Ismail (al-Bukhari, 3364).",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
@@ -1148,7 +1220,7 @@
   {
    "id": "fiqh_hajj_month",
    "cat": "fiqh",
-   "q": "In which month is Hajj performed?",
+   "q": "In which month do the main rites of Hajj, including the standing at Arafat, take place?",
    "options": [
     "Dhu al-Hijjah",
     "Ramadan",
@@ -1229,7 +1301,7 @@
     "Tasnim"
    ],
    "answer": 0,
-   "info": "The spring of Zamzam appeared by Allah's mercy when Hajar was searching for water for her son Ismail. It has not dried up for thousands of years.",
+   "info": "The spring of Zamzam appeared by Allah's mercy when Hajar was searching for water for her son Ismail.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
@@ -1247,11 +1319,13 @@
     "I seek Allah's forgiveness"
    ],
    "answer": 0,
-   "info": "With these words we glorify Allah and declare Him free of any imperfection. After prayer it is customary to say it 33 times.",
+   "info": "These words declare Allah free of all imperfections. One form of remembrance after prayer, reported in Sahih Muslim 597a, includes saying them 33 times.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Ṣaḥīḥ Muslim 597a · TDV · SÜBHANALLAH · Quran 37:180",
+    "url": "https://sunnah.com/muslim:597a"
    }
   },
   {
@@ -1265,11 +1339,13 @@
     "Allah is the Greatest"
    ],
    "answer": 0,
-   "info": "Muslims thank Allah with these words in every situation — in joy and in hardship. They open Al-Fatiha after the basmala.",
+   "info": "These words express praise of Allah. They begin verse 1:2 of Al-Fatihah.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 1:2 · TDV · HAMD",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/1"
    }
   },
   {
@@ -1287,7 +1363,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · TEKBİR · Sunan Abī Dāwūd 499",
+    "url": "https://islamansiklopedisi.org.tr/tekbir"
    }
   },
   {
@@ -1306,7 +1384,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 18:23–24"
+    "reference": "Quran 18:23–24, 18:39 · TDV · İNŞALLAH · TDV · MÂŞALLAH",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/18"
    }
   },
   {
@@ -1324,7 +1403,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Ṣaḥīḥ al-Bukhārī 6307 · Quran 71:10",
+    "url": "https://sunnah.com/bukhari:6307"
    }
   },
   {
@@ -1343,7 +1424,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 2:153"
+    "reference": "Quran 2:153 · TDV · SABIR",
+    "url": "https://quranenc.com/ar/browse/russian_rwwad/2"
    }
   },
   {
@@ -1362,7 +1444,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 14:7"
+    "reference": "Quran 14:7, 34:13 · TDV · ŞÜKÜR",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/14"
    }
   },
   {
@@ -1376,12 +1459,13 @@
     "Charity"
    ],
    "answer": 0,
-   "info": "A well-known hadith in al-Bukhari and Muslim begins by saying that deeds are judged by intentions. A good intention turns an ordinary act into worship.",
+   "info": "Niyyah is the intention behind an action. Deeds are judged by intentions (Sahih al-Bukhari 1, Sahih Muslim 1907a).",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Al-Bukhari and Muslim (numbers not provided in the bank)"
+    "reference": "Ṣaḥīḥ al-Bukhārī 1 · Ṣaḥīḥ Muslim 1907a",
+    "url": "https://sunnah.com/bukhari:1"
    }
   },
   {
@@ -1399,7 +1483,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · BEREKET · Ṣaḥīḥ al-Bukhārī 2079 · Quran 7:96, 11:73",
+    "url": "https://islamansiklopedisi.org.tr/bereket"
    }
   },
   {
@@ -1417,13 +1503,15 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · İSLÂM · Quranic Arabic Corpus · س ل م · Quran 2:131, 3:19",
+    "url": "https://islamansiklopedisi.org.tr/islam"
    }
   },
   {
    "id": "ayah_ikhlas",
    "cat": "ayah",
-   "q": "Complete the ayah of Surah Al-Ikhlas:",
+   "q": "Which verse comes next in Surah Al-Ikhlas?",
    "options": [
     "اللَّهُ الصَّمَدُ",
     "الرَّحْمَٰنِ الرَّحِيمِ",
@@ -1436,14 +1524,15 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Surah Al-Ikhlas, ayahs 1–2"
+    "reference": "Quran 112:1–2, 35:15",
+    "url": "https://quranenc.com/ar/browse/russian_rwwad/112"
    },
    "arabic": "قُلْ هُوَ اللَّهُ أَحَدٌ"
   },
   {
    "id": "ayah_fatiha_2",
    "cat": "ayah",
-   "q": "Complete the ayah of Surah Al-Fatiha:",
+   "q": "Which verse comes next in Surah Al-Fatiha?",
    "options": [
     "الرَّحْمَٰنِ الرَّحِيمِ",
     "اللَّهُ الصَّمَدُ",
@@ -1456,7 +1545,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Surah Al-Fatiha, ayahs 2–3"
+    "reference": "Quran 1:2–3",
+    "url": "https://quranenc.com/ar/browse/russian_rwwad/1"
    },
    "arabic": "الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ"
   },
@@ -1476,14 +1566,15 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Surah Al-Fatiha, ayah 5"
+    "reference": "Surah Al-Fatiha, ayah 5 · Quran 1:5",
+    "url": "https://quranenc.com/ar/browse/russian_rwwad/1"
    },
    "arabic": "إِيَّاكَ نَعْبُدُ"
   },
   {
    "id": "ayah_asr",
    "cat": "ayah",
-   "q": "Complete the ayah of Surah Al-Asr:",
+   "q": "Which verse comes next in Surah Al-Asr?",
    "options": [
     "إِنَّ الْإِنسَانَ لَفِي خُسْرٍ",
     "الرَّحْمَٰنِ الرَّحِيمِ",
@@ -1491,19 +1582,20 @@
     "اللَّهُ الصَّمَدُ"
    ],
    "answer": 0,
-   "info": "Surah Al-Asr, ayahs 1–2. Imam ash-Shafi'i said that if people reflected only on this surah, it would be enough for them.",
+   "info": "After the oath by time, the next verse says that humanity is in loss. The third verse explains who is exempt (103:1–3).",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Surah Al-Asr, ayahs 1–2"
+    "reference": "Quran 103:1–3",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/103"
    },
    "arabic": "وَالْعَصْرِ"
   },
   {
    "id": "ayah_falaq",
    "cat": "ayah",
-   "q": "Complete the ayah of Surah Al-Falaq:",
+   "q": "Which verse comes next in Surah Al-Falaq?",
    "options": [
     "مِن شَرِّ مَا خَلَقَ",
     "مَلِكِ النَّاسِ",
@@ -1516,14 +1608,15 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Surah Al-Falaq, ayahs 1–2"
+    "reference": "Quran 113:1–2 · Ṣaḥīḥ al-Bukhārī 4976",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/113"
    },
    "arabic": "قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ"
   },
   {
    "id": "ayah_nas",
    "cat": "ayah",
-   "q": "Complete the ayah of Surah An-Nas:",
+   "q": "Which verse comes next in Surah An-Nas?",
    "options": [
     "مَلِكِ النَّاسِ",
     "مِن شَرِّ مَا خَلَقَ",
@@ -1536,14 +1629,15 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Surah An-Nas, ayahs 1–2"
+    "reference": "Quran 114:1–2 · Ṣaḥīḥ al-Bukhārī 5017",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/114"
    },
    "arabic": "قُلْ أَعُوذُ بِرَبِّ النَّاسِ"
   },
   {
    "id": "ayah_kawthar",
    "cat": "ayah",
-   "q": "Complete the ayah of Surah Al-Kawthar:",
+   "q": "Which verse comes next in Surah Al-Kawthar?",
    "options": [
     "فَصَلِّ لِرَبِّكَ وَانْحَرْ",
     "إِنَّ الْإِنسَانَ لَفِي خُسْرٍ",
@@ -1556,7 +1650,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Surah Al-Kawthar, ayahs 1–2"
+    "reference": "Quran 108:1–2",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/108"
    },
    "arabic": "إِنَّا أَعْطَيْنَاكَ الْكَوْثَرَ"
   },
@@ -5764,7 +5859,7 @@
    "id": "l2x_mustard_hidden_locations",
    "cat": "quran",
    "difficulty": 2,
-   "q": "Which locations for a hidden mustard seed are listed in Luqman's counsel in 31:16?",
+   "q": "Where might a deed weighing as little as a mustard seed be hidden in Luqman’s counsel (31:16)?",
    "options": [
     "In a rock, in the heavens or in the earth",
     "In the sea, in a ship or in a garden",
@@ -5804,7 +5899,7 @@
    "id": "l2x_words_and_deeds_rise",
    "cat": "quran",
    "difficulty": 2,
-   "q": "How are good words and righteous deeds related in 35:10?",
+   "q": "How does the Rowwad Translation Center’s rendering of 35:10 relate good words to righteous deeds?",
    "options": [
     "Good words ascend, and righteous deeds raise them",
     "Good words are recorded, and deeds serve as collateral",
@@ -5815,7 +5910,7 @@
    "info": "The verse links good words with righteous action and states that all honor belongs to Allah.",
    "contentVersion": 1,
    "source": {
-    "reference": "Quran 35:10",
+    "reference": "Quran 35:10 · Rowwad Translation Center (ru)",
     "url": "https://quranenc.com/en/browse/russian_rwwad/35",
     "translationVersion": 1
    }
@@ -6106,7 +6201,7 @@
    "difficulty": 3,
    "q": "What did Dhul-Qarnayn request when offered payment for a barrier?",
    "options": [
-    "Help with their strength, since his Lord’s gift was better",
+    "Their physical help in building the barrier",
     "Twice the offered payment",
     "Rule over their settlement",
     "Their entire food supply"
@@ -6244,9 +6339,9 @@
    "id": "l3_musa_helper_purpose",
    "cat": "prophets",
    "difficulty": 3,
-   "q": "Why did Musa ask for Harun as his helper?",
+   "q": "In 20:29–32, what did Musa ask Allah to do through Harun’s help?",
    "options": [
-    "To strengthen him and share in his task",
+    "To strengthen Musa through Harun and let Harun share in the task",
     "Leave Harun with the people and go to Pharaoh alone",
     "Entrust Harun with keeping the Scripture and teaching children",
     "Entrust Harun only with answering Pharaoh’s questions"
@@ -6366,7 +6461,7 @@
    "difficulty": 3,
    "q": "How do the queen’s gift and Sulayman’s response correspond?",
    "options": [
-    "Observe the envoys’ return; Allah’s gift surpasses their wealth",
+    "To see what reply the envoys bring back. Allah’s gift is better than the wealth offered",
     "Pay for construction; the wealth offered is insufficient",
     "Ransom captives; Allah’s gift surpasses their wealth",
     "Acknowledge defeat; the gift is accepted as annual tribute"
@@ -6466,7 +6561,7 @@
    "difficulty": 3,
    "q": "What were Musa’s service terms in Madyan?",
    "options": [
-    "Eight years; ten voluntarily; either term without reproach",
+    "Eight years, optionally extended to ten. Either term is acceptable",
     "Ten years; eight with a payment; otherwise reproach",
     "Seven years; ten required; no shorter term accepted",
     "Eight years, then ten after marriage; both required"
@@ -7544,7 +7639,7 @@
    "id": "l3x_waiting_proposal_contract",
    "cat": "fiqh",
    "difficulty": 3,
-   "q": "How are an indirect proposal and concluding marriage distinguished before the waiting term ends? (2:235)",
+   "q": "How does hinting at marriage differ from concluding a marriage contract during a widow’s waiting period? (2:235)",
    "options": [
     "An indirect proposal is allowed; marriage waits until the term ends",
     "Both hint and marriage contract are allowed before the term ends",
@@ -8186,7 +8281,7 @@
    "difficulty": 3,
    "q": "Who found Yusuf, and what then happened in 12:19?",
    "options": [
-    "A water-drawer lowered a bucket; he was hidden as merchandise",
+    "A water-drawer lowered a bucket, then Yusuf was hidden as merchandise",
     "A shepherd heard a voice; he was taken to his father",
     "A guard inspected the well; he was brought to the king",
     "A merchant saw the shirt; he was sent home"
@@ -8272,7 +8367,7 @@
     "Herding cows; carrying bread eaten by birds"
    ],
    "answer": 0,
-   "info": "One young man describes pressing wine; the other describes bread on his head and birds.",
+   "info": "One young man dreamed of pressing grapes for wine. The other dreamed of carrying bread on his head while birds ate it.",
    "contentVersion": 1,
    "source": {
     "reference": "Quran 12:36",
@@ -8386,7 +8481,7 @@
    "difficulty": 3,
    "q": "Why does Yusuf order the brothers' goods put back in their packs (12:62)?",
    "options": [
-    "So they recognise them at home and may return",
+    "So they might recognise their goods at home and come back",
     "So guards find them and detain the brothers",
     "So their father recognises the lost shirt",
     "So the brothers sell them to the king on the way"
@@ -8584,19 +8679,19 @@
    "id": "l3n_fear_comparison",
    "cat": "prophets",
    "difficulty": 3,
-   "q": "Which two attitudes to fear does Ibrahim compare in 6:81?",
+   "q": "Which two attitudes does Ibrahim contrast in 6:81?",
    "options": [
-    "His fear of their partners and their lack of fear in associating them without proof",
-    "His fear of their partners and their fear of associating them without proof",
-    "His lack of fear of Allah and their fear of Him",
-    "Their fear of partners and his demand to fear them more"
+    "He asks why he should fear their idols when they do not fear associating partners with Allah without proof",
+    "He says he fears their idols, and they fear associating partners with Allah",
+    "He says he does not fear Allah, while his people fear Allah",
+    "They fear their idols, and he tells them to fear the idols even more"
    ],
    "answer": 0,
-   "info": "He challenges those demanding fear of idols while not fearing association without evidence.",
+   "info": "In 6:80 Ibrahim says he does not fear the idols. In 6:81 he challenges his people for associating partners with Allah without proof.",
    "contentVersion": 1,
    "source": {
-    "reference": "Quran 6:81",
-    "url": "https://quranenc.com/en/browse/russian_rwwad/6",
+    "reference": "Quran 6:80–81",
+    "url": "https://quranenc.com/fr/browse/russian_rwwad/6",
     "translationVersion": 1
    }
   },
@@ -8686,7 +8781,7 @@
    "difficulty": 3,
    "q": "How do the people's argument and Ibrahim's reply relate in 21:52–54?",
    "options": [
-    "They appeal to their fathers; he rejects both generations' error",
+    "They appeal to their fathers’ practice, and he says both generations went astray",
     "They appeal to their fathers; he condemns only the present generation",
     "They appeal to their fathers; he accepts the ancestors' correctness",
     "They appeal to their fathers; he postpones his reply until their return"
@@ -8715,7 +8810,7 @@
    "info": "The verse singles out the largest idol among the shattered ones so people might turn to it.",
    "contentVersion": 1,
    "source": {
-    "reference": "Quran 21:58",
+    "reference": "Quran 21:58 · Ibn Kathir (Abridged) · 21:58",
     "url": "https://quranenc.com/en/browse/russian_rwwad/21",
     "translationVersion": 1
    }
@@ -8826,16 +8921,16 @@
    "difficulty": 3,
    "q": "Which commands and resting place match 11:44?",
    "options": [
-    "Earth swallows water, sky stops; the ark rests on al-Judi",
-    "Earth swallows water, sky stops; the ark rests on al-Tur",
-    "Sky swallows water, earth stops; the ark rests on al-Judi",
+    "The earth swallows the water, the rain stops and the ark comes to rest on al-Judi",
+    "The earth swallows the water, the rain stops and the ark comes to rest on al-Tur",
+    "The sky swallows the water, the earth dries up and the ark comes to rest on al-Judi",
     "Earth releases water, sky increases rain; the ark rests on Arafat"
    ],
    "answer": 0,
    "info": "The verse distinguishes commands to earth and sky, then names al-Judi as the ark's resting place.",
    "contentVersion": 1,
    "source": {
-    "reference": "Quran 11:44",
+    "reference": "Quran 11:44 · Ibn Kathir (Abridged) · 11:44",
     "url": "https://quranenc.com/en/browse/russian_rwwad/11",
     "translationVersion": 1
    }

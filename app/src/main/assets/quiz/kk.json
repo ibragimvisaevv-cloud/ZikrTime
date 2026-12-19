@@ -38,11 +38,13 @@
     "112"
    ],
    "answer": 0,
-   "info": "Құранда 114 сүре және 6200-ден астам аят бар. Сүрелер қашан және қай жерде түскеніне қарай Меккелік және Мәдиналық болып бөлінеді.",
+   "info": "Құранда 114 сүре бар. Бірінші сүре — «Фатиха», соңғысы — «Нас».",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Tanzil · Quran Metadata",
+    "url": "https://tanzil.net/docs/Quran_Metadata"
    }
   },
   {
@@ -56,11 +58,13 @@
     "Нас"
    ],
    "answer": 0,
-   "info": "«Фатиха» — «Ашушы» деген мағынаны білдіреді. Ол намаздың әр рәкағатында оқылады, сондықтан оны «Үммул-Китаб» — «Кітаптың анасы» деп те атайды.",
+   "info": "«Фатиха» «Ашушы» деген мағынаны білдіреді. Сүренің тағы бір атауы — «Үммул-Китаб» («Кітаптың анасы»).",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Құран 1:1–7 · Jāmiʿ at-Tirmidhī 3124",
+    "url": "https://sunnah.com/tirmidhi:3124"
    }
   },
   {
@@ -79,13 +83,14 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 2:282"
+    "reference": "Құран 2:255, 2:282, 2:286",
+    "url": "https://quran.com/2/info"
    }
   },
   {
    "id": "quran_shortest",
    "cat": "quran",
-   "q": "Ең қысқа сүре қайсы?",
+   "q": "Құранның қай сүресінде сөз саны ең аз?",
    "options": [
     "Кәусар",
     "Фатиха",
@@ -97,7 +102,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Құран 108:1–3 · Ṣaḥīḥ al-Bukhārī 4964",
+    "url": "https://quran.com/108/info"
    }
   },
   {
@@ -116,7 +123,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 2:185"
+    "reference": "Құран 2:185, 97:1 · Ṣaḥīḥ al-Bukhārī 3902",
+    "url": "https://quran.com/97:1/tafsirs/en-tafisr-ibn-kathir"
    }
   },
   {
@@ -135,13 +143,14 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 26:193"
+    "reference": "Құран 2:97, 26:193 · Ibn Kathīr",
+    "url": "https://quran.com/26:193/tafsirs/en-tafisr-ibn-kathir"
    }
   },
   {
    "id": "quran_hira",
    "cat": "quran",
-   "q": "Пайғамбарымызға ﷺ алғашқы уахи қай жерде түсті?",
+   "q": "Құранның алғашқы аяттары Пайғамбарымызға ﷺ қай жерде түсті?",
    "options": [
     "Хира үңгірінде",
     "Сәур үңгірінде",
@@ -153,13 +162,15 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Құран 96:1–5 · Ṣaḥīḥ al-Bukhārī 4953",
+    "url": "https://sunnah.com/bukhari:4953"
    }
   },
   {
    "id": "quran_iqra",
    "cat": "quran",
-   "q": "Алғашқы уахи қай сөзбен басталады?",
+   "q": "Құранның алғаш түскен аяты қай сөзден басталады?",
    "options": [
     "«Оқы!» (Иқра)",
     "«Айт!» (Құл)",
@@ -172,7 +183,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 96:1–5"
+    "reference": "Құран 96:1–5 · Ṣaḥīḥ al-Bukhārī 4953",
+    "url": "https://sunnah.com/bukhari:4953"
    }
   },
   {
@@ -191,13 +203,14 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Әл-Бақара, 255-аят"
+    "reference": "Құран 2:255",
+    "url": "https://quranenc.com/ar/browse/russian_rwwad/2"
    }
   },
   {
    "id": "quran_greatest_ayah",
    "cat": "quran",
-   "q": "Пайғамбарымыз ﷺ қай аятты Құрандағы ең ұлы аят деп атады?",
+   "q": "Пайғамбарымыздың ﷺ сұрағына жауап берген Убай ибн Кағб Құранның қай аятын ең ұлы аят деп атады?",
    "options": [
     "Аятул-Күрси",
     "«Фатиханың» алғашқы аяты",
@@ -205,12 +218,13 @@
     "«Ықыластың» алғашқы аяты"
    ],
    "answer": 0,
-   "info": "Бұл Имам Муслим риуаят еткен Убай ибн Кағбтың хадисінде келген. Аятул-Күрсиді парыз намаздардан кейін және ұйықтар алдында оқиды.",
+   "info": "Убай ибн Кағб Аят әл-Курсидің (2:255) алғашқы сөздерін оқыды. Пайғамбарымыз ﷺ оның білімін мақтады.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Муслим; Убай ибн Кағбтан риуаят (банкте нөмірі жоқ)"
+    "reference": "Құран 2:255 · Ṣaḥīḥ Muslim 810",
+    "url": "https://sunnah.com/muslim/6/313"
    }
   },
   {
@@ -228,7 +242,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Құран 9:1 · At-Tawbah",
+    "url": "https://quran.com/9/info"
    }
   },
   {
@@ -242,11 +258,13 @@
     "Мәриям"
    ],
    "answer": 0,
-   "info": "«Нәміл» сүресінде бисмилләһ басында және 30-аятта — Сүлеймен пайғамбардың Сәба патшайымына жазған хатында келеді. Сондықтан Құранда барлығы 114 бисмилләһ бар.",
+   "info": "«Тәубе» сүресінен басқа 113 сүре бисмилләһпен басталады. «Нәміл» сүресінде ол Сүлейменнің хатында да бар (27:30). Барлығы 114 рет.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Құран 9:1, 27:1, 27:29–30",
+    "url": "https://quran.com/27/30"
    }
   },
   {
@@ -265,7 +283,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Әл-Бұхари (банкте нөмірі жоқ)"
+    "reference": "Құран 112:1–4 · Ṣaḥīḥ al-Bukhārī 5013",
+    "url": "https://sunnah.com/bukhari:5013"
    }
   },
   {
@@ -283,7 +302,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Құран 19:16, 19:34 · Maryam",
+    "url": "https://quran.com/19/info"
    }
   },
   {
@@ -297,18 +318,19 @@
     "8"
    ],
    "answer": 0,
-   "info": "«Фатиха» жеті аяттан тұрады. Құран оны «қайталанатын жеті аят» деп атайды (15:87), себебі ол әр рәкағатта қайталанады.",
+   "info": "«Фатиха» жеті аяттан тұрады. Пайғамбарымыз ﷺ бұл сүрені «қайталанатын жеті аят» деп атаған (15:87).",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 15:87"
+    "reference": "Құран 1:1–7, 15:87 · Ṣaḥīḥ al-Bukhārī 4474",
+    "url": "https://sunnah.com/bukhari:4474"
    }
   },
   {
    "id": "prophet_adam",
    "cat": "prophets",
-   "q": "Алғашқы адам және алғашқы пайғамбар кім?",
+   "q": "Ислам сенімі бойынша алғашқы адам кім?",
    "options": [
     "Адам",
     "Нұх",
@@ -316,11 +338,13 @@
     "Ибраһим"
    ],
    "answer": 0,
-   "info": "Адам (оған сәлем болсын) — Алла жаратқан алғашқы адам және алғашқы пайғамбар. Барлық адамдар одан және жұбайы Хауадан тараған.",
+   "info": "Адам ата алғашқы адам болған. Кең тараған пікір бойынша ол алғашқы пайғамбар да болған.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · ÂDEM · TDV · PEYGAMBER · Quran 3:59, 4:1",
+    "url": "https://islamansiklopedisi.org.tr/adem--peygamber"
    }
   },
   {
@@ -338,7 +362,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 11:37–40, 11:44, 29:14",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/11"
    }
   },
   {
@@ -357,7 +383,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 2:127"
+    "reference": "Quran 2:127",
+    "url": "https://quranenc.com/ar/browse/russian_rwwad/2"
    }
   },
   {
@@ -376,7 +403,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 21:87"
+    "reference": "Quran 37:139–142, 21:87–88 · Jāmiʿ at-Tirmidhī 3505",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/37"
    }
   },
   {
@@ -394,7 +422,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · TEVRAT · Ṣaḥīḥ Muslim 8a · Quran 6:154, 5:44",
+    "url": "https://islamansiklopedisi.org.tr/tevrat"
    }
   },
   {
@@ -412,7 +442,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 4:163, 17:55, 38:20 · Ṣaḥīḥ al-Bukhārī 5048",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/4"
    }
   },
   {
@@ -430,7 +462,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 5:46, 4:158, 4:171",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/5"
    }
   },
   {
@@ -448,7 +482,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 34:12, 27:16–19, 38:35–37",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/34"
    }
   },
   {
@@ -462,11 +498,13 @@
     "Нұх"
    ],
    "answer": 0,
-   "info": "Әйюб пайғамбар денсаулығынан, мал-мүлкінен және балаларынан айырылды, бірақ шағымданбады. Алла оны сауықтырып, игіліктерін қайтарды — оның сабыры мүміндерге үлгі болды.",
+   "info": "Әйюб Раббысына басына түскен ауыртпалығын айтты. Алла дұғасын қабыл алып, оны қиындықтан құтқарды әрі сабырын мақтады.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 21:83–84, 38:41–44",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/21"
    }
   },
   {
@@ -484,7 +522,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Ṣaḥīḥ al-Bukhārī 3390 · TDV · YA‘KŪB · Quran 12:6, 12:38",
+    "url": "https://sunnah.com/bukhari:3390"
    }
   },
   {
@@ -503,7 +543,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 12:3"
+    "reference": "Quran 12:10, 12:15, 12:19, 12:3",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/12"
    }
   },
   {
@@ -522,7 +563,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 20:29–36"
+    "reference": "Quran 20:29–32, 20:36, 28:34, 19:53",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/20"
    }
   },
   {
@@ -541,13 +583,14 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 19:7"
+    "reference": "Quran 19:7–8, 3:39",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/19"
    }
   },
   {
    "id": "prophet_count",
    "cat": "prophets",
-   "q": "Құранда неше пайғамбардың аты аталған?",
+   "q": "Құранда аты аталған пайғамбарлардың дәстүрлі тізімінде неше есім бар?",
    "options": [
     "25",
     "12",
@@ -560,7 +603,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 40:78"
+    "reference": "Islamweb 84425 · Quran 6:83–86, 40:78",
+    "url": "https://www.islamweb.net/amp/en/fatwa/84425/"
    }
   },
   {
@@ -579,7 +623,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 33:40"
+    "reference": "Quran 33:40 · Ṣaḥīḥ al-Bukhārī 3535",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/33"
    }
   },
   {
@@ -593,11 +638,13 @@
     "Иерусалим"
    ],
    "answer": 0,
-   "info": "Пайғамбарымыз ﷺ Меккеде, Піл жылы — шамамен 570 жылы дүниеге келді. Ол Құрайыш тайпасының Һашим әулетінен еді.",
+   "info": "Пайғамбарымыз ﷺ Піл жылы Меккеде дүниеге келді. Ол Құрайыш тайпасының Һашим руынан еді.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · MUHAMMED",
+    "url": "https://islamansiklopedisi.org.tr/muhammed"
    }
   },
   {
@@ -611,17 +658,19 @@
     "Фатима"
    ],
    "answer": 0,
-   "info": "Анасы — Әмина бинт Уаһб. Пайғамбарымыз ﷺ шамамен алты жаста болғанда ол қайтыс болды, ал әкесі Абдулла ол дүниеге келмей тұрып қайтыс болған еді.",
+   "info": "Пайғамбарымыздың ﷺ анасы Әмина бинт Уаһб еді. Ол қайтыс болғанда Пайғамбарымыз ﷺ шамамен алты жаста болатын.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · ÂMİNE",
+    "url": "https://islamansiklopedisi.org.tr/amine"
    }
   },
   {
    "id": "seerah_nurse",
    "cat": "seerah",
-   "q": "Пайғамбарымызды ﷺ емізген сүт анасы кім?",
+   "q": "Пайғамбарымызды ﷺ емізген Бәни Сағд тайпасынан шыққан сүт анасы кім еді?",
    "options": [
     "Халима Сағдия",
     "Әмина",
@@ -633,7 +682,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · HALÎME",
+    "url": "https://islamansiklopedisi.org.tr/halime"
    }
   },
   {
@@ -651,7 +702,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · HATİCE · Ṣaḥīḥ al-Bukhārī 3",
+    "url": "https://islamansiklopedisi.org.tr/hatice"
    }
   },
   {
@@ -669,7 +722,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Ṣaḥīḥ al-Bukhārī 3902 · TDV · MUHAMMED",
+    "url": "https://sunnah.com/bukhari:3902"
    }
   },
   {
@@ -687,7 +742,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Ṣaḥīḥ al-Bukhārī 3902 · TDV · MUHAMMED",
+    "url": "https://sunnah.com/bukhari:3902"
    }
   },
   {
@@ -701,11 +758,13 @@
     "Исра"
    ],
    "answer": 0,
-   "info": "Һижра 622 жылы болды. Ол кезде Ясриб деп аталған Мединеде алғашқы мұсылман қауымы қалыптасты.",
+   "info": "622 жылы Пайғамбарымыз ﷺ Меккеден сол кезде Ясриб деп аталған Медине қаласына қоныс аударды.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · HİCRET",
+    "url": "https://islamansiklopedisi.org.tr/hicret"
    }
   },
   {
@@ -723,13 +782,15 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · HİCRET · TDV · TAKVİM",
+    "url": "https://islamansiklopedisi.org.tr/hicret"
    }
   },
   {
    "id": "seerah_companion_hijra",
    "cat": "seerah",
-   "q": "Һижра кезінде Пайғамбарымызбен ﷺ кім бірге болды?",
+   "q": "Һижра кезінде Пайғамбарымызбен ﷺ бірге Сәур үңгіріне кім паналады?",
    "options": [
     "Әбу Бәкір",
     "Омар",
@@ -737,12 +798,13 @@
     "Осман"
    ],
    "answer": 0,
-   "info": "Әбу Бәкір (Алла оған разы болсын) Пайғамбарымызбен ﷺ бірге Сәур үңгірінде үш күн жасырынды. Бұл Құранда айтылған (9:40).",
+   "info": "Құранның 9:40 аятында үңгірдегі екі адам туралы айтылады. Әл-Бұхаридің 3905-хадисінде Пайғамбарымыз ﷺ бен Әбу Бәкірдің онда үш түн болғаны баяндалады.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 9:40"
+    "reference": "Ṣaḥīḥ al-Bukhārī 3905 · Ṣaḥīḥ al-Bukhārī 3653 · Quran 9:40",
+    "url": "https://sunnah.com/bukhari:3905"
    }
   },
   {
@@ -760,7 +822,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · Mİ‘RAC · Ṣaḥīḥ al-Bukhārī 3207 · Quran 17:1",
+    "url": "https://islamansiklopedisi.org.tr/mirac"
    }
   },
   {
@@ -778,7 +842,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · BEDİR GAZVESİ · Ṣaḥīḥ al-Bukhārī 3957 · Ṣaḥīḥ Muslim 1763 · Quran 3:123",
+    "url": "https://islamansiklopedisi.org.tr/bedir-gazvesi"
    }
   },
   {
@@ -792,11 +858,13 @@
     "Салман Фариси"
    ],
    "answer": 0,
-   "info": "Біләл Меккеде құл болып, иманы үшін азапталды, кейін Әбу Бәкір оны азат етті. Пайғамбарымыз ﷺ оны әсем әрі күшті дауысы үшін азан айтуға таңдады.",
+   "info": "Біләл ибн Рабах Пайғамбарымыздың ﷺ алғашқы азаншысы еді. Даусы зор болғандықтан Пайғамбарымыз ﷺ оған азан айтуды тапсырды.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · BİLÂL-i HABEŞÎ · Sunan Abī Dāwūd 499",
+    "url": "https://islamansiklopedisi.org.tr/bilal-i-habesi"
    }
   },
   {
@@ -814,13 +882,15 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · HÜCRE-i SAÂDET · Ṣaḥīḥ al-Bukhārī 1392",
+    "url": "https://islamansiklopedisi.org.tr/hucre-i-saadet"
    }
   },
   {
    "id": "seerah_first_caliph",
    "cat": "seerah",
-   "q": "Алғашқы әділ халифа кім?",
+   "q": "Сүннит дәстүрінде төрт әділ халифаның біріншісі кім?",
    "options": [
     "Әбу Бәкір",
     "Омар",
@@ -832,7 +902,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · HULEFÂ-yi RÂŞİDÎN",
+    "url": "https://islamansiklopedisi.org.tr/hulefa-yi-rasidin"
    }
   },
   {
@@ -984,7 +1056,7 @@
   {
    "id": "fiqh_adhan",
    "cat": "fiqh",
-   "q": "Намазға шақыру қалай аталады?",
+   "q": "Намаз уақыты кіргенін білдіретін шақыру қалай аталады?",
    "options": [
     "Азан",
     "Қамат",
@@ -1020,7 +1092,7 @@
   {
    "id": "fiqh_first_qibla",
    "cat": "fiqh",
-   "q": "Мұсылмандардың алғашқы құбыласы қайда болды?",
+   "q": "Һижрадан кейін Мәдинадағы мұсылмандардың алғашқы құбыласы қайда болды?",
    "options": [
     "Әл-Ақса мешіті",
     "Қағба",
@@ -1039,7 +1111,7 @@
   {
    "id": "fiqh_zakat",
    "cat": "fiqh",
-   "q": "Мал-мүліктен жыл сайын берілетін парыз садақа қалай аталады?",
+   "q": "Исламның бес парызының қайсысы мал-мүліктен міндетті үлес беруді білдіреді?",
    "options": [
     "Зекет",
     "Садақа",
@@ -1047,7 +1119,7 @@
     "Фидия"
    ],
    "answer": 0,
-   "info": "Зекет — Исламның бес парызының бірі. Әдетте ол нисапқа жеткен және бір жыл сақталған қаржының 2,5 пайызын құрайды.",
+   "info": "Нисапқа жеткен ақшалай жинақтан бір қамари жыл өткен соң, әдетте, 2,5% зекет беріледі.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
@@ -1065,7 +1137,7 @@
     "Фидия"
    ],
    "answer": 0,
-   "info": "Пітір садақаны өзі және отбасы үшін береді, кедейлер де мерекені тойласын деп. Ол айт намазына дейін берілуі керек.",
+   "info": "Пітір садақа мұқтаж жандарға азық алуға көмектеседі. Ибн Омардың риуаяты бойынша, Пайғамбар ﷺ оны жұрт айт намазына шыққанға дейін беруді бұйырған.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
@@ -1137,7 +1209,7 @@
     "Мина мен Арафат"
    ],
    "answer": 0,
-   "info": "Сағи кішкентай Ысмайылға су іздеп, Сафа мен Мәруа төбелерінің арасында жеті рет жүгірген Һажар анамызды еске салады (2:158).",
+   "info": "Құранда Сафа мен Мәруа аталады (2:158). Хадисте Һажардың Ысмайылға су іздеп, екі төбенің арасын жеті рет жүріп өткені айтылады (Бұхари, 3364).",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
@@ -1148,7 +1220,7 @@
   {
    "id": "fiqh_hajj_month",
    "cat": "fiqh",
-   "q": "Қажылық қай айда орындалады?",
+   "q": "Арафатта тұруды қоса алғанда, қажылықтың негізгі рәсімдері қай айда орындалады?",
    "options": [
     "Зұлқиджа",
     "Рамазан",
@@ -1229,7 +1301,7 @@
     "Тәсним"
    ],
    "answer": 0,
-   "info": "Зәмзәм бұлағы Һажар ұлы Ысмайылға су іздеп жүргенде Алланың рақымымен пайда болды. Ол мыңдаған жылдар бойы құрымай келеді.",
+   "info": "Зәмзәм бұлағы Һажар ұлы Ысмайылға су іздеп жүргенде Алланың рақымымен пайда болды.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
@@ -1247,11 +1319,13 @@
     "Алладан кешірім сұраймын"
    ],
    "answer": 0,
-   "info": "Бұл сөздермен біз Алланы ұлықтап, Оны кез келген кемшіліктен пәк деп білеміз. Намаздан кейін оны 33 рет айту әдетке айналған.",
+   "info": "Бұл сөздер Алланың барлық кемшіліктен пәк екенін білдіреді. Муслимнің 597a хадисінде намаздан кейін осы зікірді 33 рет айту баяндалады.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Ṣaḥīḥ Muslim 597a · TDV · SÜBHANALLAH · Quran 37:180",
+    "url": "https://sunnah.com/muslim:597a"
    }
   },
   {
@@ -1265,11 +1339,13 @@
     "Алла ұлы"
    ],
    "answer": 0,
-   "info": "Мұсылмандар кез келген жағдайда — қуанышта да, қиындықта да — осы сөздермен Аллаға шүкір етеді. «Фатиха» бисмилләдан кейін осы сөздермен басталады.",
+   "info": "Бұл сөздермен Аллаға мадақ айтылады. «Фатиха» сүресінің 1:2 аяты осы сөздермен басталады.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 1:2 · TDV · HAMD",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/1"
    }
   },
   {
@@ -1277,7 +1353,7 @@
    "cat": "arabic",
    "q": "«Аллаһу акбар» нені білдіреді?",
    "options": [
-    "Алла ұлы",
+    "Алла бәрінен ұлы",
     "Мадақ Аллаға тән",
     "Алладан басқа құдай жоқ",
     "Алла пәк"
@@ -1287,7 +1363,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · TEKBİR · Sunan Abī Dāwūd 499",
+    "url": "https://islamansiklopedisi.org.tr/tekbir"
    }
   },
   {
@@ -1306,7 +1384,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 18:23–24"
+    "reference": "Quran 18:23–24, 18:39 · TDV · İNŞALLAH · TDV · MÂŞALLAH",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/18"
    }
   },
   {
@@ -1324,7 +1403,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Ṣaḥīḥ al-Bukhārī 6307 · Quran 71:10",
+    "url": "https://sunnah.com/bukhari:6307"
    }
   },
   {
@@ -1343,7 +1424,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 2:153"
+    "reference": "Quran 2:153 · TDV · SABIR",
+    "url": "https://quranenc.com/ar/browse/russian_rwwad/2"
    }
   },
   {
@@ -1362,7 +1444,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 14:7"
+    "reference": "Quran 14:7, 34:13 · TDV · ŞÜKÜR",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/14"
    }
   },
   {
@@ -1376,12 +1459,13 @@
     "Садақа"
    ],
    "answer": 0,
-   "info": "Бұхари мен Муслим риуаят еткен белгілі хадис амалдар ниетке байланысты деген сөзбен басталады. Жақсы ниет қарапайым істі құлшылыққа айналдырады.",
+   "info": "Ниет — адамның жүрегіндегі мақсаты. Амалдар ниетке қарай бағаланады (әл-Бұхари 1, Муслим 1907a).",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Әл-Бұхари және Муслим (банкте нөмірлері жоқ)"
+    "reference": "Ṣaḥīḥ al-Bukhārī 1 · Ṣaḥīḥ Muslim 1907a",
+    "url": "https://sunnah.com/bukhari:1"
    }
   },
   {
@@ -1399,7 +1483,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · BEREKET · Ṣaḥīḥ al-Bukhārī 2079 · Quran 7:96, 11:73",
+    "url": "https://islamansiklopedisi.org.tr/bereket"
    }
   },
   {
@@ -1417,13 +1503,15 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · İSLÂM · Quranic Arabic Corpus · س ل م · Quran 2:131, 3:19",
+    "url": "https://islamansiklopedisi.org.tr/islam"
    }
   },
   {
    "id": "ayah_ikhlas",
    "cat": "ayah",
-   "q": "«Ықылас» сүресінің аятын жалғастырыңыз:",
+   "q": "«Ықылас» сүресінде бұдан кейін қай аят келеді?",
    "options": [
     "اللَّهُ الصَّمَدُ",
     "الرَّحْمَٰنِ الرَّحِيمِ",
@@ -1436,14 +1524,15 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "«Ықылас» сүресі, 1–2-аяттар"
+    "reference": "Құран 112:1–2, 35:15",
+    "url": "https://quranenc.com/ar/browse/russian_rwwad/112"
    },
    "arabic": "قُلْ هُوَ اللَّهُ أَحَدٌ"
   },
   {
    "id": "ayah_fatiha_2",
    "cat": "ayah",
-   "q": "«Фатиха» сүресінің аятын жалғастырыңыз:",
+   "q": "«Фатиха» сүресінде бұдан кейін қай аят келеді?",
    "options": [
     "الرَّحْمَٰنِ الرَّحِيمِ",
     "اللَّهُ الصَّمَدُ",
@@ -1456,7 +1545,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "«Фатиха» сүресі, 2–3-аяттар"
+    "reference": "Құран 1:2–3",
+    "url": "https://quranenc.com/ar/browse/russian_rwwad/1"
    },
    "arabic": "الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ"
   },
@@ -1476,14 +1566,15 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "«Фатиха» сүресі, 5-аят"
+    "reference": "«Фатиха» сүресі, 5-аят · Құран 1:5",
+    "url": "https://quranenc.com/ar/browse/russian_rwwad/1"
    },
    "arabic": "إِيَّاكَ نَعْبُدُ"
   },
   {
    "id": "ayah_asr",
    "cat": "ayah",
-   "q": "«Аср» сүресінің аятын жалғастырыңыз:",
+   "q": "«Аср» сүресінде бұдан кейін қай аят келеді?",
    "options": [
     "إِنَّ الْإِنسَانَ لَفِي خُسْرٍ",
     "الرَّحْمَٰنِ الرَّحِيمِ",
@@ -1491,19 +1582,20 @@
     "اللَّهُ الصَّمَدُ"
    ],
    "answer": 0,
-   "info": "«Аср» сүресі, 1–2-аяттар. Имам Шафиғи: егер адамдар тек осы сүре туралы ойланса, оларға жеткілікті болар еді, деген.",
+   "info": "Уақытпен ант етілгеннен кейін адамның зиянда екені айтылады. Үшінші аятта кімдердің бұған кірмейтіні түсіндіріледі (103:1–3).",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "«Аср» сүресі, 1–2-аяттар"
+    "reference": "Құран 103:1–3",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/103"
    },
    "arabic": "وَالْعَصْرِ"
   },
   {
    "id": "ayah_falaq",
    "cat": "ayah",
-   "q": "«Фалақ» сүресінің аятын жалғастырыңыз:",
+   "q": "«Фалақ» сүресінде бұдан кейін қай аят келеді?",
    "options": [
     "مِن شَرِّ مَا خَلَقَ",
     "مَلِكِ النَّاسِ",
@@ -1516,14 +1608,15 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "«Фалақ» сүресі, 1–2-аяттар"
+    "reference": "Құран 113:1–2 · Ṣaḥīḥ al-Bukhārī 4976",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/113"
    },
    "arabic": "قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ"
   },
   {
    "id": "ayah_nas",
    "cat": "ayah",
-   "q": "«Нас» сүресінің аятын жалғастырыңыз:",
+   "q": "«Нас» сүресінде бұдан кейін қай аят келеді?",
    "options": [
     "مَلِكِ النَّاسِ",
     "مِن شَرِّ مَا خَلَقَ",
@@ -1536,14 +1629,15 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "«Нас» сүресі, 1–2-аяттар"
+    "reference": "Құран 114:1–2 · Ṣaḥīḥ al-Bukhārī 5017",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/114"
    },
    "arabic": "قُلْ أَعُوذُ بِرَبِّ النَّاسِ"
   },
   {
    "id": "ayah_kawthar",
    "cat": "ayah",
-   "q": "«Кәусар» сүресінің аятын жалғастырыңыз:",
+   "q": "«Кәусар» сүресінде бұдан кейін қай аят келеді?",
    "options": [
     "فَصَلِّ لِرَبِّكَ وَانْحَرْ",
     "إِنَّ الْإِنسَانَ لَفِي خُسْرٍ",
@@ -1556,7 +1650,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "«Кәусар» сүресі, 1–2-аяттар"
+    "reference": "Құран 108:1–2",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/108"
    },
    "arabic": "إِنَّا أَعْطَيْنَاكَ الْكَوْثَرَ"
   },
@@ -5764,7 +5859,7 @@
    "id": "l2x_mustard_hidden_locations",
    "cat": "quran",
    "difficulty": 2,
-   "q": "Лұқманның 31:16 өсиетінде жасырын қыша дәніне қатысты қандай орындар аталады?",
+   "q": "Лұқманның өсиетінде қыша дәнінің салмағындай іс қайда жасырын болуы мүмкін (31:16)?",
    "options": [
     "Жартаста, көктерде немесе жерде",
     "Теңізде, кемеде немесе бақта",
@@ -5804,7 +5899,7 @@
    "id": "l2x_words_and_deeds_rise",
    "cat": "quran",
    "difficulty": 2,
-   "q": "35:10 аятында жақсы сөз бен ізгі іс қалай байланыстырылған?",
+   "q": "«Руввад» аударма орталығының 35:10 аятының аудармасында жақсы сөз бен ізгі іс қалай байланыстырылған?",
    "options": [
     "Жақсы сөз жоғары көтеріледі, ізгі іс оны көтереді",
     "Жақсы сөз жазылады, ал іс кепіл болады",
@@ -5815,7 +5910,7 @@
    "info": "Аят жақсы сөзді ізгі іспен байланыстырып, бүкіл абырой Аллаға тән екенін білдіреді.",
    "contentVersion": 1,
    "source": {
-    "reference": "Quran 35:10",
+    "reference": "Quran 35:10 · Rowwad Translation Center (ru)",
     "url": "https://quranenc.com/en/browse/russian_rwwad/35",
     "translationVersion": 1
    }
@@ -6106,7 +6201,7 @@
    "difficulty": 3,
    "q": "Зұлқарнайын бөгет үшін ақы ұсынғандарға не деді?",
    "options": [
-    "Раббысының сыйын артық көріп, күшпен көмектесуді сұрады",
+    "Бөгет салуға өз күштерімен көмектесуді сұрады",
     "Ұсынылған ақыны екі есе арттыруды сұрады",
     "Қоныс билігін өзіне беруді сұрады",
     "Барлық азық қорын әкелуді сұрады"
@@ -6244,9 +6339,9 @@
    "id": "l3_musa_helper_purpose",
    "cat": "prophets",
    "difficulty": 3,
-   "q": "Мұса Һарунды не үшін көмекші етуді сұрады?",
+   "q": "20:29–32 аяттарында Мұса Һарунды өзіне көмекші етуді сұрағанда нені тіледі?",
    "options": [
-    "Өзін күшейтіп, ісіне ортақ ету үшін",
+    "Мұсаны Һарун арқылы қуаттандырып, Һарунды іске ортақ ету",
     "Һарунды халықпен қалдырып, Перғауынға жалғыз бару",
     "Һарунға Кітапты сақтау мен балаларды оқытуды тапсыру",
     "Һарунға тек Перғауынның сұрақтарына жауап беруді тапсыру"
@@ -6366,7 +6461,7 @@
    "difficulty": 3,
    "q": "Патшайымның сыйлықтағы мақсаты мен Сүлейменнің жауабы қалай сәйкеседі?",
    "options": [
-    "Елшілердің жауабын көру; Алланың бергені артық",
+    "Елшілер қандай жауап әкелетінін білу. Алланың бергені ұсынылған байлықтан артық",
     "Құрылыс ақысын төлеу; ұсынылған байлық аз",
     "Тұтқындарды босату; Алланың бергені артық",
     "Жеңілгенін мойындау; сыйлық жылдық алым ретінде алынды"
@@ -6466,7 +6561,7 @@
    "difficulty": 3,
    "q": "Мұсаның Мәдияндағы қызмет шарты қандай болды?",
    "options": [
-    "Сегіз жыл; он жыл ерікті; екі мерзімнің қайсысы да айыпсыз",
+    "Сегіз жыл, қаласа он жылға дейін. Екі мерзімнің қайсысын да орындауға болады",
     "Он жыл; сегіз жыл төлеммен; әйтпесе айып",
     "Жеті жыл; он жыл міндетті; қысқасы қабылданбайды",
     "Сегіз жыл, некеден соң тағы он; екеуі де міндетті"
@@ -7544,7 +7639,7 @@
    "id": "l3x_waiting_proposal_contract",
    "cat": "fiqh",
    "difficulty": 3,
-   "q": "Күту мерзімі біткенше құда түсу ишарасы мен неке қию қалай ажыратылады? (2:235)",
+   "q": "Жесір әйелдің күту мерзімі кезінде үйлену ниетін тұспалдау мен неке қиюдың айырмасы қандай? (2:235)",
    "options": [
     "Ишараға рұқсат; неке мерзім біткенше қиылмайды",
     "Ишара да, неке де мерзім бітпей рұқсат",
@@ -8186,7 +8281,7 @@
    "difficulty": 3,
    "q": "12:19-да Жүсіпті кім тапты және кейін не болды?",
    "options": [
-    "Сушы шелек түсірді; оны тауар ретінде жасырды",
+    "Сушы шелек түсірді, кейін Жүсіпті тауар ретінде жасырды",
     "Қойшы дауыс естіді; оны әкесіне апарды",
     "Күзетші құдықты қарады; оны патшаға жеткізді",
     "Саудагер көйлекті көрді; оны үйіне жіберді"
@@ -8272,7 +8367,7 @@
     "Сиыр бағу; құстар шоқыған нанды көтеру"
    ],
    "answer": 0,
-   "info": "Бір жігіт шарап сығуды, екіншісі басындағы нан мен құстарды айтады.",
+   "info": "Бір жігіт түсінде шарапқа жүзім сығып жатқанын көрді. Екіншісі басына нан көтеріп келе жатқанын, оны құстар шоқып жатқанын көрді.",
    "contentVersion": 1,
    "source": {
     "reference": "Quran 12:36",
@@ -8386,7 +8481,7 @@
    "difficulty": 3,
    "q": "Жүсіп неге бауырларының тауарын жүктеріне қайтаруды бұйырады (12:62)?",
    "options": [
-    "Үйде танып, бәлкім қайта келсін деп",
+    "Үйде өз тауарларын танып, бәлкім қайта келсін деп",
     "Күзетшілер тауып, ұстасын деп",
     "Әкесі жоғалған көйлекті танысын деп",
     "Жолда патшаға сатсын деп"
@@ -8584,19 +8679,19 @@
    "id": "l3n_fear_comparison",
    "cat": "prophets",
    "difficulty": 3,
-   "q": "6:81-де Ибраһим қорқыныштың қандай екі жағдайын салыстырады?",
+   "q": "Ибраһим 6:81 аятында қандай екі ұстанымды салыстырады?",
    "options": [
-    "Оның олардың серіктерінен қорқуы және олардың дәлелсіз серік қосудан қорықпауы",
-    "Оның олардың серіктерінен қорқуы және олардың дәлелсіз серік қосудан қорқуы",
-    "Оның Алладан қорықпауы және олардың Одан қорқуы",
-    "Олардың серіктерден қорқуы және оның көбірек қорқуды талап етуі"
+    "Ол пұттардан неге қорқуы керегін сұрайды. Ал олар дәлелсіз Аллаға серік қосудан қорықпайды",
+    "Ол пұттардан қорқатынын айтады. Олар да Аллаға серік қосудан қорқады",
+    "Ол Алладан қорықпайтынын айтады, ал халқы Алладан қорқады",
+    "Олар пұттардан қорқады, ал ол пұттардан одан да қатты қорқуды талап етеді"
    ],
    "answer": 0,
-   "info": "Ол пұттардан қорқуды талап етіп, дәлелсіз серік қосудан қорықпайтындарға сұрақ қояды.",
+   "info": "6:80 аятында Ибраһим пұттардан қорықпайтынын айтады. 6:81 аятында ол халқының дәлелсіз Аллаға серік қосуын сынайды.",
    "contentVersion": 1,
    "source": {
-    "reference": "Quran 6:81",
-    "url": "https://quranenc.com/en/browse/russian_rwwad/6",
+    "reference": "Quran 6:80–81",
+    "url": "https://quranenc.com/fr/browse/russian_rwwad/6",
     "translationVersion": 1
    }
   },
@@ -8715,7 +8810,7 @@
    "info": "Аят сынған пұттар арасынан ең үлкенін бөліп, адамдар соған жүгінсін деген мақсатты атайды.",
    "contentVersion": 1,
    "source": {
-    "reference": "Quran 21:58",
+    "reference": "Quran 21:58 · Ibn Kathir (Abridged) · 21:58",
     "url": "https://quranenc.com/en/browse/russian_rwwad/21",
     "translationVersion": 1
    }
@@ -8826,16 +8921,16 @@
    "difficulty": 3,
    "q": "11:44-ке қай бұйрықтар мен тоқтау орны сәйкес?",
    "options": [
-    "Жер суды жұтады, аспан тоқтайды; кеме әл-Жудиде",
-    "Жер суды жұтады, аспан тоқтайды; кеме әт-Турда",
-    "Аспан суды жұтады, жер тоқтайды; кеме әл-Жудиде",
+    "Жер суды жұтады, жаңбыр тоқтайды, кеме әл-Жудиге тоқтайды",
+    "Жер суды жұтады, жаңбыр тоқтайды, кеме әт-Турға тоқтайды",
+    "Аспан суды жұтады, жер құрғайды, кеме әл-Жудиге тоқтайды",
     "Жер су шығарады, аспан жаңбырды күшейтеді; кеме Арафатта"
    ],
    "answer": 0,
    "info": "Аят жер мен аспанға бұйрықтарды ажыратып, кеменің тоқтау орнын әл-Жуди деп атайды.",
    "contentVersion": 1,
    "source": {
-    "reference": "Quran 11:44",
+    "reference": "Quran 11:44 · Ibn Kathir (Abridged) · 11:44",
     "url": "https://quranenc.com/en/browse/russian_rwwad/11",
     "translationVersion": 1
    }

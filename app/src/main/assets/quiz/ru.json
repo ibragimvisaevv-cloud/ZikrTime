@@ -38,11 +38,13 @@
     "112"
    ],
    "answer": 0,
-   "info": "В Коране 114 сур и более 6200 аятов. Суры делятся на мекканские и мединские — по месту и времени ниспослания.",
+   "info": "В Коране 114 сур. Первая из них — «Аль-Фатиха», последняя — «Ан-Нас».",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Tanzil · Quran Metadata",
+    "url": "https://tanzil.net/docs/Quran_Metadata"
    }
   },
   {
@@ -56,11 +58,13 @@
     "Ан-Нас"
    ],
    "answer": 0,
-   "info": "«Аль-Фатиха» означает «Открывающая». Её читают в каждом ракаате намаза, поэтому её называют и «Умм аль-Китаб» — «Мать Книги».",
+   "info": "«Аль-Фатиха» означает «Открывающая». Другое её название — «Умм аль-Китаб» («Мать Книги»).",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Коран 1:1–7 · Джами ат-Тирмизи 3124",
+    "url": "https://sunnah.com/tirmidhi:3124"
    }
   },
   {
@@ -79,13 +83,14 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 2:282"
+    "reference": "Коран 2:255, 2:282, 2:286",
+    "url": "https://quran.com/2/info"
    }
   },
   {
    "id": "quran_shortest",
    "cat": "quran",
-   "q": "Какая сура самая короткая?",
+   "q": "В какой суре Корана меньше всего слов?",
    "options": [
     "Аль-Каусар",
     "Аль-Фатиха",
@@ -97,7 +102,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Коран 108:1–3 · Сахих аль-Бухари 4964",
+    "url": "https://quran.com/108/info"
    }
   },
   {
@@ -116,7 +123,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 2:185"
+    "reference": "Коран 2:185, 97:1 · Сахих аль-Бухари 3902",
+    "url": "https://quran.com/97:1/tafsirs/en-tafisr-ibn-kathir"
    }
   },
   {
@@ -135,13 +143,14 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 26:193"
+    "reference": "Коран 2:97, 26:193 · Тафсир Ибн Касира",
+    "url": "https://quran.com/26:193/tafsirs/en-tafisr-ibn-kathir"
    }
   },
   {
    "id": "quran_hira",
    "cat": "quran",
-   "q": "Где Пророку ﷺ было ниспослано первое откровение?",
+   "q": "Где Пророку ﷺ были ниспосланы первые аяты Корана?",
    "options": [
     "В пещере Хира",
     "В пещере Саур",
@@ -153,13 +162,15 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Коран 96:1–5 · Сахих аль-Бухари 4953",
+    "url": "https://sunnah.com/bukhari:4953"
    }
   },
   {
    "id": "quran_iqra",
    "cat": "quran",
-   "q": "С какого слова начинается первое ниспосланное откровение?",
+   "q": "С какого слова начинается первый ниспосланный аят Корана?",
    "options": [
     "«Читай!» (Икра)",
     "«Скажи!» (Куль)",
@@ -172,7 +183,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 96:1–5"
+    "reference": "Коран 96:1–5 · Сахих аль-Бухари 4953",
+    "url": "https://sunnah.com/bukhari:4953"
    }
   },
   {
@@ -191,13 +203,14 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Аль-Бакара, аят 255"
+    "reference": "Коран 2:255",
+    "url": "https://quranenc.com/ar/browse/russian_rwwad/2"
    }
   },
   {
    "id": "quran_greatest_ayah",
    "cat": "quran",
-   "q": "Какой аят Пророк ﷺ назвал величайшим в Коране?",
+   "q": "Какой аят Убайй ибн Кааб назвал величайшим в Коране, отвечая на вопрос Пророка ﷺ?",
    "options": [
     "Аят аль-Курси",
     "Первый аят «Аль-Фатихи»",
@@ -205,12 +218,13 @@
     "Первый аят «Аль-Ихласа»"
    ],
    "answer": 0,
-   "info": "Об этом говорится в хадисе от Убайя ибн Кааба, который передал Муслим. Аят аль-Курси принято читать после обязательных намазов и перед сном.",
+   "info": "Убайй ибн Кааб прочитал начало Аята аль-Курси (2:255). Пророк ﷺ похвалил его за знание.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Муслим; сообщение от Убайя ибн Кааба (номер в банке не указан)"
+    "reference": "Коран 2:255 · Сахих Муслима 810",
+    "url": "https://sunnah.com/muslim/6/313"
    }
   },
   {
@@ -228,7 +242,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Коран 9:1 · Ат-Тауба",
+    "url": "https://quran.com/9/info"
    }
   },
   {
@@ -242,11 +258,13 @@
     "Марьям"
    ],
    "answer": 0,
-   "info": "В суре «Ан-Намль» басмала стоит в начале и в 30-м аяте — в письме пророка Сулеймана царице Сабы. Поэтому басмал в Коране 114 — по числу сур.",
+   "info": "Басмала открывает 113 сур. Исключение — «Ат-Тауба». В «Ан-Намль» она есть ещё и в письме Сулеймана (27:30). Всего 114 раз.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Коран 9:1, 27:1, 27:29–30",
+    "url": "https://quran.com/27/30"
    }
   },
   {
@@ -265,7 +283,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Аль-Бухари (номер в банке не указан)"
+    "reference": "Коран 112:1–4 · Сахих аль-Бухари 5013",
+    "url": "https://sunnah.com/bukhari:5013"
    }
   },
   {
@@ -283,7 +302,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Коран 19:16, 19:34 · Марьям",
+    "url": "https://quran.com/19/info"
    }
   },
   {
@@ -297,18 +318,19 @@
     "8"
    ],
    "answer": 0,
-   "info": "В «Аль-Фатихе» семь аятов. В Коране её называют «семью повторяемыми» (15:87), потому что её повторяют в каждом ракаате.",
+   "info": "В «Аль-Фатихе» семь аятов. Пророк ﷺ назвал эту суру «семью повторяемыми» (15:87).",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 15:87"
+    "reference": "Коран 1:1–7, 15:87 · Сахих аль-Бухари 4474",
+    "url": "https://sunnah.com/bukhari:4474"
    }
   },
   {
    "id": "prophet_adam",
    "cat": "prophets",
-   "q": "Кто был первым человеком и первым пророком?",
+   "q": "Кто был первым человеком, согласно исламу?",
    "options": [
     "Адам",
     "Нух",
@@ -316,11 +338,13 @@
     "Ибрахим"
    ],
    "answer": 0,
-   "info": "Адам (мир ему) — первый человек, сотворённый Аллахом, и первый пророк. От него и его жены Хаввы произошли все люди.",
+   "info": "Адам — первый человек. Согласно распространённому мнению, он также был первым пророком.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · ÂDEM · TDV · PEYGAMBER · Quran 3:59, 4:1",
+    "url": "https://islamansiklopedisi.org.tr/adem--peygamber"
    }
   },
   {
@@ -338,7 +362,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 11:37–40, 11:44, 29:14",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/11"
    }
   },
   {
@@ -357,7 +383,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 2:127"
+    "reference": "Quran 2:127",
+    "url": "https://quranenc.com/ar/browse/russian_rwwad/2"
    }
   },
   {
@@ -376,7 +403,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 21:87"
+    "reference": "Quran 37:139–142, 21:87–88 · Jāmiʿ at-Tirmidhī 3505",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/37"
    }
   },
   {
@@ -394,7 +422,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · TEVRAT · Ṣaḥīḥ Muslim 8a · Quran 6:154, 5:44",
+    "url": "https://islamansiklopedisi.org.tr/tevrat"
    }
   },
   {
@@ -412,7 +442,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 4:163, 17:55, 38:20 · Ṣaḥīḥ al-Bukhārī 5048",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/4"
    }
   },
   {
@@ -430,7 +462,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 5:46, 4:158, 4:171",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/5"
    }
   },
   {
@@ -448,7 +482,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 34:12, 27:16–19, 38:35–37",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/34"
    }
   },
   {
@@ -462,11 +498,13 @@
     "Нух"
    ],
    "answer": 0,
-   "info": "Пророк Айюб (мир ему) лишился здоровья, богатства и детей, но не роптал. Аллах исцелил его и вернул ему благо — его терпение стало примером для верующих.",
+   "info": "Айюб рассказал Господу о своих страданиях. Аллах ответил на его мольбу, избавил от бедствия и похвалил за терпение.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 21:83–84, 38:41–44",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/21"
    }
   },
   {
@@ -484,7 +522,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Ṣaḥīḥ al-Bukhārī 3390 · TDV · YA‘KŪB · Quran 12:6, 12:38",
+    "url": "https://sunnah.com/bukhari:3390"
    }
   },
   {
@@ -503,7 +543,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 12:3"
+    "reference": "Quran 12:10, 12:15, 12:19, 12:3",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/12"
    }
   },
   {
@@ -522,7 +563,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 20:29–36"
+    "reference": "Quran 20:29–32, 20:36, 28:34, 19:53",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/20"
    }
   },
   {
@@ -541,13 +583,14 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 19:7"
+    "reference": "Quran 19:7–8, 3:39",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/19"
    }
   },
   {
    "id": "prophet_count",
    "cat": "prophets",
-   "q": "Сколько пророков названо по имени в Коране?",
+   "q": "Сколько имён в традиционном списке пророков, упомянутых в Коране?",
    "options": [
     "25",
     "12",
@@ -560,7 +603,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 40:78"
+    "reference": "Islamweb 84425 · Quran 6:83–86, 40:78",
+    "url": "https://www.islamweb.net/amp/en/fatwa/84425/"
    }
   },
   {
@@ -579,7 +623,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 33:40"
+    "reference": "Quran 33:40 · Ṣaḥīḥ al-Bukhārī 3535",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/33"
    }
   },
   {
@@ -593,11 +638,13 @@
     "Иерусалим"
    ],
    "answer": 0,
-   "info": "Пророк ﷺ родился в Мекке в Год слона — около 570 года. Он происходил из рода Хашим племени курайш.",
+   "info": "Пророк ﷺ родился в Мекке в Год слона. Он происходил из рода Хашим племени курайш.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · MUHAMMED",
+    "url": "https://islamansiklopedisi.org.tr/muhammed"
    }
   },
   {
@@ -611,17 +658,19 @@
     "Фатима"
    ],
    "answer": 0,
-   "info": "Его мать — Амина бинт Вахб. Она умерла, когда Пророку ﷺ было около шести лет, а отец, Абдуллах, умер ещё до его рождения.",
+   "info": "Мать Пророка ﷺ звали Амина бинт Вахб. Когда она умерла, ему было около шести лет.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · ÂMİNE",
+    "url": "https://islamansiklopedisi.org.tr/amine"
    }
   },
   {
    "id": "seerah_nurse",
    "cat": "seerah",
-   "q": "Как звали кормилицу Пророка ﷺ?",
+   "q": "Как звали кормилицу Пророка ﷺ из племени бану Саад?",
    "options": [
     "Халима ас-Саадия",
     "Амина",
@@ -633,7 +682,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · HALÎME",
+    "url": "https://islamansiklopedisi.org.tr/halime"
    }
   },
   {
@@ -651,7 +702,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · HATİCE · Ṣaḥīḥ al-Bukhārī 3",
+    "url": "https://islamansiklopedisi.org.tr/hatice"
    }
   },
   {
@@ -669,7 +722,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Ṣaḥīḥ al-Bukhārī 3902 · TDV · MUHAMMED",
+    "url": "https://sunnah.com/bukhari:3902"
    }
   },
   {
@@ -687,7 +742,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Ṣaḥīḥ al-Bukhārī 3902 · TDV · MUHAMMED",
+    "url": "https://sunnah.com/bukhari:3902"
    }
   },
   {
@@ -701,11 +758,13 @@
     "Исра"
    ],
    "answer": 0,
-   "info": "Хиджра произошла в 622 году. В Медине, которая тогда называлась Ясриб, сложилась первая мусульманская община.",
+   "info": "В 622 году Пророк ﷺ переселился из Мекки в Медину, которая тогда называлась Ясриб.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · HİCRET",
+    "url": "https://islamansiklopedisi.org.tr/hicret"
    }
   },
   {
@@ -723,13 +782,15 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · HİCRET · TDV · TAKVİM",
+    "url": "https://islamansiklopedisi.org.tr/hicret"
    }
   },
   {
    "id": "seerah_companion_hijra",
    "cat": "seerah",
-   "q": "Кто сопровождал Пророка ﷺ во время хиджры?",
+   "q": "Кто укрывался вместе с Пророком ﷺ в пещере Саур во время хиджры?",
    "options": [
     "Абу Бакр",
     "Умар",
@@ -737,12 +798,13 @@
     "Усман"
    ],
    "answer": 0,
-   "info": "Абу Бакр (да будет доволен им Аллах) три дня укрывался вместе с Пророком ﷺ в пещере Саур. Об этом сказано в Коране (9:40).",
+   "info": "В Коране (9:40) упомянуты двое в пещере. В хадисе аль-Бухари № 3905 сообщается, что Пророк ﷺ и Абу Бакр провели там три ночи.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 9:40"
+    "reference": "Ṣaḥīḥ al-Bukhārī 3905 · Ṣaḥīḥ al-Bukhārī 3653 · Quran 9:40",
+    "url": "https://sunnah.com/bukhari:3905"
    }
   },
   {
@@ -760,7 +822,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · Mİ‘RAC · Ṣaḥīḥ al-Bukhārī 3207 · Quran 17:1",
+    "url": "https://islamansiklopedisi.org.tr/mirac"
    }
   },
   {
@@ -778,7 +842,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · BEDİR GAZVESİ · Ṣaḥīḥ al-Bukhārī 3957 · Ṣaḥīḥ Muslim 1763 · Quran 3:123",
+    "url": "https://islamansiklopedisi.org.tr/bedir-gazvesi"
    }
   },
   {
@@ -792,11 +858,13 @@
     "Салман аль-Фариси"
    ],
    "answer": 0,
-   "info": "Билал был рабом в Мекке и терпел пытки за веру, пока Абу Бакр не выкупил его. Пророк ﷺ поручил ему призывать к намазу за красивый и сильный голос.",
+   "info": "Билал ибн Рабах был первым муэдзином Пророка ﷺ. Пророк ﷺ поручил ему произносить азан, потому что его голос был более звучным.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · BİLÂL-i HABEŞÎ · Sunan Abī Dāwūd 499",
+    "url": "https://islamansiklopedisi.org.tr/bilal-i-habesi"
    }
   },
   {
@@ -814,13 +882,15 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · HÜCRE-i SAÂDET · Ṣaḥīḥ al-Bukhārī 1392",
+    "url": "https://islamansiklopedisi.org.tr/hucre-i-saadet"
    }
   },
   {
    "id": "seerah_first_caliph",
    "cat": "seerah",
-   "q": "Кто стал первым праведным халифом?",
+   "q": "Кого суннитская традиция называет первым из четырёх праведных халифов?",
    "options": [
     "Абу Бакр",
     "Умар",
@@ -832,7 +902,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · HULEFÂ-yi RÂŞİDÎN",
+    "url": "https://islamansiklopedisi.org.tr/hulefa-yi-rasidin"
    }
   },
   {
@@ -984,7 +1056,7 @@
   {
    "id": "fiqh_adhan",
    "cat": "fiqh",
-   "q": "Как называется призыв к намазу?",
+   "q": "Как называется призыв, который возвещает о наступлении времени намаза?",
    "options": [
     "Азан",
     "Икама",
@@ -1020,7 +1092,7 @@
   {
    "id": "fiqh_first_qibla",
    "cat": "fiqh",
-   "q": "Какой была первая кибла мусульман?",
+   "q": "Какой была первая кибла мусульман в Медине после хиджры?",
    "options": [
     "Мечеть Аль-Акса",
     "Кааба",
@@ -1039,7 +1111,7 @@
   {
    "id": "fiqh_zakat",
    "cat": "fiqh",
-   "q": "Как называется обязательная ежегодная милостыня с имущества?",
+   "q": "Как называется один из пяти столпов ислама, который предписывает отдавать обязательную долю имущества?",
    "options": [
     "Закят",
     "Садака",
@@ -1047,7 +1119,7 @@
     "Фидья"
    ],
    "answer": 0,
-   "info": "Закят — один из пяти столпов Ислама. Обычно он составляет 2,5% от сбережений, которые достигли нисаба и пролежали год.",
+   "info": "Если денежные сбережения достигли нисаба, через лунный год с них обычно выплачивают 2,5% закята.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
@@ -1065,7 +1137,7 @@
     "Фидья"
    ],
    "answer": 0,
-   "info": "Закят аль-фитр выплачивают за себя и членов семьи, чтобы и бедные могли встретить праздник. Его нужно отдать до праздничного намаза.",
+   "info": "Закят аль-фитр помогает обеспечить нуждающихся едой. По сообщению Ибн Умара, Пророк ﷺ велел передать его до того, как люди выйдут на праздничный намаз.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
@@ -1137,7 +1209,7 @@
     "Мина и Арафат"
    ],
    "answer": 0,
-   "info": "Сай напоминает о Хаджар, которая искала воду для маленького Исмаила, семь раз пробегая между холмами Сафа и Марва (2:158).",
+   "info": "В Коране названы Сафа и Марва (2:158). В хадисе рассказано, как Хаджар семь раз преодолела путь между этими холмами в поисках воды для Исмаила (аль-Бухари, 3364).",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
@@ -1148,7 +1220,7 @@
   {
    "id": "fiqh_hajj_month",
    "cat": "fiqh",
-   "q": "В каком месяце совершают хадж?",
+   "q": "В каком месяце проходят главные обряды хаджа, включая стояние на Арафате?",
    "options": [
     "Зуль-хиджа",
     "Рамадан",
@@ -1229,7 +1301,7 @@
     "Таснийм"
    ],
    "answer": 0,
-   "info": "Источник Замзам появился по милости Аллаха, когда Хаджар искала воду для сына Исмаила. Он не иссякает уже тысячи лет.",
+   "info": "Источник Замзам появился по милости Аллаха, когда Хаджар искала воду для сына Исмаила.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
@@ -1247,11 +1319,13 @@
     "Прошу прощения у Аллаха"
    ],
    "answer": 0,
-   "info": "Этими словами прославляют Аллаха и отрицают у Него любые недостатки. После намаза тасбих принято произносить 33 раза.",
+   "info": "Эти слова означают, что Аллах свободен от любых недостатков. Один из хадисов (Муслим, 597a) описывает зикр после намаза, в котором их произносят 33 раза.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Ṣaḥīḥ Muslim 597a · TDV · SÜBHANALLAH · Quran 37:180",
+    "url": "https://sunnah.com/muslim:597a"
    }
   },
   {
@@ -1265,11 +1339,13 @@
     "Аллах Велик"
    ],
    "answer": 0,
-   "info": "Так благодарят Аллаха в любом положении — и в радости, и в трудности. Эти слова открывают «Аль-Фатиху» после басмалы.",
+   "info": "Этими словами восхваляют Аллаха. С них начинается аят 1:2 суры «Аль-Фатиха».",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 1:2 · TDV · HAMD",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/1"
    }
   },
   {
@@ -1277,7 +1353,7 @@
    "cat": "arabic",
    "q": "Что означает «Аллаху Акбар»?",
    "options": [
-    "Аллах Велик",
+    "Аллах превыше всего",
     "Хвала Аллаху",
     "Нет божества, кроме Аллаха",
     "Пречист Аллах"
@@ -1287,7 +1363,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · TEKBİR · Sunan Abī Dāwūd 499",
+    "url": "https://islamansiklopedisi.org.tr/tekbir"
    }
   },
   {
@@ -1306,7 +1384,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 18:23–24"
+    "reference": "Quran 18:23–24, 18:39 · TDV · İNŞALLAH · TDV · MÂŞALLAH",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/18"
    }
   },
   {
@@ -1324,7 +1403,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Ṣaḥīḥ al-Bukhārī 6307 · Quran 71:10",
+    "url": "https://sunnah.com/bukhari:6307"
    }
   },
   {
@@ -1343,7 +1424,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 2:153"
+    "reference": "Quran 2:153 · TDV · SABIR",
+    "url": "https://quranenc.com/ar/browse/russian_rwwad/2"
    }
   },
   {
@@ -1362,7 +1444,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 14:7"
+    "reference": "Quran 14:7, 34:13 · TDV · ŞÜKÜR",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/14"
    }
   },
   {
@@ -1376,12 +1459,13 @@
     "Милостыня"
    ],
    "answer": 0,
-   "info": "Известный хадис из сборников аль-Бухари и Муслима начинается словами о том, что дела оцениваются по намерениям. Намерение делает обычное дело поклонением.",
+   "info": "Ниййа — намерение, с которым человек совершает поступок. Дела оцениваются по намерениям (аль-Бухари, 1 и Муслим, 1907a).",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Аль-Бухари и Муслим (номера в банке не указаны)"
+    "reference": "Ṣaḥīḥ al-Bukhārī 1 · Ṣaḥīḥ Muslim 1907a",
+    "url": "https://sunnah.com/bukhari:1"
    }
   },
   {
@@ -1399,7 +1483,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · BEREKET · Ṣaḥīḥ al-Bukhārī 2079 · Quran 7:96, 11:73",
+    "url": "https://islamansiklopedisi.org.tr/bereket"
    }
   },
   {
@@ -1417,13 +1503,15 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · İSLÂM · Quranic Arabic Corpus · س ل م · Quran 2:131, 3:19",
+    "url": "https://islamansiklopedisi.org.tr/islam"
    }
   },
   {
    "id": "ayah_ikhlas",
    "cat": "ayah",
-   "q": "Продолжите аят суры «Аль-Ихлас»:",
+   "q": "Какой аят следует дальше в суре «Аль-Ихлас»?",
    "options": [
     "اللَّهُ الصَّمَدُ",
     "الرَّحْمَٰنِ الرَّحِيمِ",
@@ -1436,14 +1524,15 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Сура «Аль-Ихлас», аяты 1–2"
+    "reference": "Коран 112:1–2, 35:15",
+    "url": "https://quranenc.com/ar/browse/russian_rwwad/112"
    },
    "arabic": "قُلْ هُوَ اللَّهُ أَحَدٌ"
   },
   {
    "id": "ayah_fatiha_2",
    "cat": "ayah",
-   "q": "Продолжите аят суры «Аль-Фатиха»:",
+   "q": "Какой аят следует дальше в суре «Аль-Фатиха»?",
    "options": [
     "الرَّحْمَٰنِ الرَّحِيمِ",
     "اللَّهُ الصَّمَدُ",
@@ -1456,7 +1545,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Сура «Аль-Фатиха», аяты 2–3"
+    "reference": "Коран 1:2–3",
+    "url": "https://quranenc.com/ar/browse/russian_rwwad/1"
    },
    "arabic": "الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ"
   },
@@ -1476,14 +1566,15 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Сура «Аль-Фатиха», аят 5"
+    "reference": "Сура «Аль-Фатиха», аят 5 · Коран 1:5",
+    "url": "https://quranenc.com/ar/browse/russian_rwwad/1"
    },
    "arabic": "إِيَّاكَ نَعْبُدُ"
   },
   {
    "id": "ayah_asr",
    "cat": "ayah",
-   "q": "Продолжите аят суры «Аль-Аср»:",
+   "q": "Какой аят следует дальше в суре «Аль-Аср»?",
    "options": [
     "إِنَّ الْإِنسَانَ لَفِي خُسْرٍ",
     "الرَّحْمَٰنِ الرَّحِيمِ",
@@ -1491,19 +1582,20 @@
     "اللَّهُ الصَّمَدُ"
    ],
    "answer": 0,
-   "info": "Сура «Аль-Аср», аяты 1–2. Имам аш-Шафии говорил, что если бы люди размышляли только над этой сурой, её было бы им достаточно.",
+   "info": "После клятвы временем говорится, что человек в убытке. В третьем аяте названы те, кто составляет исключение (103:1–3).",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Сура «Аль-Аср», аяты 1–2"
+    "reference": "Коран 103:1–3",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/103"
    },
    "arabic": "وَالْعَصْرِ"
   },
   {
    "id": "ayah_falaq",
    "cat": "ayah",
-   "q": "Продолжите аят суры «Аль-Фаляк»:",
+   "q": "Какой аят следует дальше в суре «Аль-Фаляк»?",
    "options": [
     "مِن شَرِّ مَا خَلَقَ",
     "مَلِكِ النَّاسِ",
@@ -1516,14 +1608,15 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Сура «Аль-Фаляк», аяты 1–2"
+    "reference": "Коран 113:1–2 · Сахих аль-Бухари 4976",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/113"
    },
    "arabic": "قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ"
   },
   {
    "id": "ayah_nas",
    "cat": "ayah",
-   "q": "Продолжите аят суры «Ан-Нас»:",
+   "q": "Какой аят следует дальше в суре «Ан-Нас»?",
    "options": [
     "مَلِكِ النَّاسِ",
     "مِن شَرِّ مَا خَلَقَ",
@@ -1536,14 +1629,15 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Сура «Ан-Нас», аяты 1–2"
+    "reference": "Коран 114:1–2 · Сахих аль-Бухари 5017",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/114"
    },
    "arabic": "قُلْ أَعُوذُ بِرَبِّ النَّاسِ"
   },
   {
    "id": "ayah_kawthar",
    "cat": "ayah",
-   "q": "Продолжите аят суры «Аль-Каусар»:",
+   "q": "Какой аят следует дальше в суре «Аль-Каусар»?",
    "options": [
     "فَصَلِّ لِرَبِّكَ وَانْحَرْ",
     "إِنَّ الْإِنسَانَ لَفِي خُسْرٍ",
@@ -1556,7 +1650,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Сура «Аль-Каусар», аяты 1–2"
+    "reference": "Коран 108:1–2",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/108"
    },
    "arabic": "إِنَّا أَعْطَيْنَاكَ الْكَوْثَرَ"
   },
@@ -2804,7 +2899,7 @@
    "id": "l1x_hud_aad",
    "cat": "prophets",
    "difficulty": 1,
-   "q": "Какой пророк послан к народу ад согласно 11:50?",
+   "q": "Какой пророк был послан к адитам согласно аяту 11:50?",
    "options": [
     "Худ",
     "Салих",
@@ -2812,7 +2907,7 @@
     "Юсуф"
    ],
    "answer": 0,
-   "info": "В этом аяте Худ обращается к народу ад с призывом поклоняться Аллаху.",
+   "info": "В аяте Худ обращается к адитам и призывает их поклоняться Аллаху.",
    "contentVersion": 1,
    "source": {
     "reference": "Quran 11:50",
@@ -5764,7 +5859,7 @@
    "id": "l2x_mustard_hidden_locations",
    "cat": "quran",
    "difficulty": 2,
-   "q": "Какие места скрытого горчичного зерна перечислены в наставлении Лукмана, 31:16?",
+   "q": "Где может быть скрыто деяние весом с горчичное зерно в наставлении Лукмана (31:16)?",
    "options": [
     "В скале, на небесах или на земле",
     "В море, в корабле или в саду",
@@ -5804,7 +5899,7 @@
    "id": "l2x_words_and_deeds_rise",
    "cat": "quran",
    "difficulty": 2,
-   "q": "Как в 35:10 соотносятся благое слово и праведное деяние?",
+   "q": "Как связаны благое слово и праведное деяние в переводе аята 35:10 центра «Руввад»?",
    "options": [
     "Благое слово восходит, праведное деяние возносит его",
     "Благое слово записывается, а деяние служит залогом",
@@ -5815,7 +5910,7 @@
    "info": "Аят соединяет благое слово с праведным действием, указывая, что всё величие принадлежит Аллаху.",
    "contentVersion": 1,
    "source": {
-    "reference": "Quran 35:10",
+    "reference": "Quran 35:10 · Rowwad Translation Center (ru)",
     "url": "https://quranenc.com/en/browse/russian_rwwad/35",
     "translationVersion": 1
    }
@@ -6106,7 +6201,7 @@
    "difficulty": 3,
    "q": "Что Зу-ль-Карнайн попросил у людей в ответ на предложение платы за преграду?",
    "options": [
-    "Помочь силой, признав дар Господа лучшим",
+    "Помочь ему в строительстве своими силами",
     "Удвоить предложенную плату",
     "Передать ему власть над поселением",
     "Принести весь запас продовольствия"
@@ -6244,9 +6339,9 @@
    "id": "l3_musa_helper_purpose",
    "cat": "prophets",
    "difficulty": 3,
-   "q": "Как Муса обосновал просьбу сделать Харуна помощником?",
+   "q": "О чём просил Муса, когда хотел получить Харуна в помощники (20:29–32)?",
    "options": [
-    "Укрепить его и сделать Харуна участником дела",
+    "Укрепить Мусу благодаря Харуну и сделать Харуна участником дела",
     "Оставить Харуна с народом, а к Фараону идти одному",
     "Поручить Харуну хранение Писания и обучение детей",
     "Поручить Харуну только ответы на вопросы Фараона"
@@ -6366,7 +6461,7 @@
    "difficulty": 3,
    "q": "Как соотносятся намерение царицы с подарком и ответ Сулеймана?",
    "options": [
-    "Проверить ответ посланцам; дар Аллаха лучше предложенного богатства",
+    "Узнать, с каким ответом вернутся посланцы. Дар Аллаха лучше предложенного богатства",
     "Оплатить строительство; предложенного богатства недостаточно",
     "Выкупить пленных; дар Аллаха лучше предложенного богатства",
     "Признать победу; подарок принят как ежегодная дань"
@@ -6447,7 +6542,7 @@
    "q": "Какие два качества названы при предложении нанять Мусу после помощи женщинам?",
    "options": [
     "Сила и надёжность",
-    "Знание и хранительская опытность",
+    "Знания и опыт хранения припасов",
     "Красноречие и богатство",
     "Знатность и старшинство"
    ],
@@ -6466,7 +6561,7 @@
    "difficulty": 3,
    "q": "Каковы сроки договора Мусы в Мадьяне и условие их исполнения?",
    "options": [
-    "Восемь лет; десять добровольно; любой из двух сроков без упрёка",
+    "Восемь лет, по желанию до десяти. Любой из двух сроков допустим",
     "Десять лет; восемь при уплате выкупа; иначе упрёк",
     "Семь лет; десять обязательно; меньший срок недопустим",
     "Восемь лет; ещё десять после брака; оба срока обязательны"
@@ -7544,7 +7639,7 @@
    "id": "l3x_waiting_proposal_contract",
    "cat": "fiqh",
    "difficulty": 3,
-   "q": "Как различаются намёк на сватовство и заключение брака до конца срока ожидания? (2:235)",
+   "q": "Чем отличаются намёк на сватовство и заключение брака во время срока ожидания вдовы? (2:235)",
    "options": [
     "Намёк допускается; брак не заключают до окончания срока",
     "Намёк и брачный договор допускаются до конца срока",
@@ -8186,7 +8281,7 @@
    "difficulty": 3,
    "q": "Кто обнаружил Юсуфа и как затем с ним поступили в 12:19?",
    "options": [
-    "Водонос опустил ведро; его скрыли как товар",
+    "Водонос опустил ведро, а найденного Юсуфа спрятали как товар",
     "Пастух услышал голос; его отвели к отцу",
     "Стражник осмотрел колодец; его доставили царю",
     "Купец увидел рубаху; его отпустили домой"
@@ -8272,7 +8367,7 @@
     "Пасти коров; нести хлеб, который клюют птицы"
    ],
    "answer": 0,
-   "info": "Один юноша рассказывает о выжимании вина, другой — о хлебе на голове и птицах.",
+   "info": "Одному юноше приснилось, что он выжимает виноград для вина. Другому — что он несёт на голове хлеб, который клюют птицы.",
    "contentVersion": 1,
    "source": {
     "reference": "Quran 12:36",
@@ -8386,7 +8481,7 @@
    "difficulty": 3,
    "q": "Для чего Юсуф велит вернуть товар братьев в их вьюки (12:62)?",
    "options": [
-    "Чтобы дома они узнали его и, возможно, вернулись",
+    "Чтобы дома они узнали свой товар и, возможно, вернулись",
     "Чтобы стража нашла его и задержала их",
     "Чтобы отец узнал в нём потерянную рубаху",
     "Чтобы братья продали его царю в пути"
@@ -8584,19 +8679,19 @@
    "id": "l3n_fear_comparison",
    "cat": "prophets",
    "difficulty": 3,
-   "q": "Какие два вида страха сопоставляет Ибрахим в 6:81?",
+   "q": "Какие две позиции сопоставляет Ибрахим в аяте 6:81?",
    "options": [
-    "Его страх перед их сотоварищами и их отсутствие страха при недоказанном многобожии",
-    "Его страх перед их сотоварищами и их страх приобщить их без доказательства",
-    "Его отсутствие страха перед Аллахом и их страх перед Ним",
-    "Их страх перед сотоварищами и его требование бояться их сильнее"
+    "Он спрашивает, зачем бояться идолов, когда люди не боятся без доказательств приписывать Аллаху сотоварищей",
+    "Он говорит, что боится идолов, а люди боятся приписывать Аллаху сотоварищей",
+    "Он говорит, что не боится Аллаха, а его народ боится Аллаха",
+    "Люди боятся идолов, а он призывает их бояться идолов ещё сильнее"
    ],
    "answer": 0,
-   "info": "Ибрахим обращает вопрос к тем, кто требует бояться идолов, но не боится приобщать их без доказательства.",
+   "info": "В аяте 6:80 Ибрахим говорит, что не боится идолов. В аяте 6:81 он спрашивает, почему его народ не боится приписывать Аллаху сотоварищей без доказательств.",
    "contentVersion": 1,
    "source": {
-    "reference": "Quran 6:81",
-    "url": "https://quranenc.com/en/browse/russian_rwwad/6",
+    "reference": "Quran 6:80–81",
+    "url": "https://quranenc.com/fr/browse/russian_rwwad/6",
     "translationVersion": 1
    }
   },
@@ -8686,7 +8781,7 @@
    "difficulty": 3,
    "q": "Как соотносятся довод народа и ответ Ибрахима в 21:52–54?",
    "options": [
-    "Они ссылаются на отцов; он отвергает заблуждение обоих поколений",
+    "Они ссылаются на отцов, а он говорит, что оба поколения заблуждались",
     "Они ссылаются на отцов; он осуждает лишь нынешнее поколение",
     "Они ссылаются на отцов; он признаёт правоту предков",
     "Они ссылаются на отцов; он откладывает ответ до их возвращения"
@@ -8715,7 +8810,7 @@
    "info": "Аят выделяет самого большого идола среди разбитых и связывает это с обращением людей к нему.",
    "contentVersion": 1,
    "source": {
-    "reference": "Quran 21:58",
+    "reference": "Quran 21:58 · Ibn Kathir (Abridged) · 21:58",
     "url": "https://quranenc.com/en/browse/russian_rwwad/21",
     "translationVersion": 1
    }
@@ -8826,16 +8921,16 @@
    "difficulty": 3,
    "q": "Какая последовательность повелений и места остановки соответствует 11:44?",
    "options": [
-    "Земля поглощает воду, небо прекращает; ковчег на аль-Джуди",
-    "Земля поглощает воду, небо прекращает; ковчег на ат-Туре",
-    "Небо поглощает воду, земля прекращает; ковчег на аль-Джуди",
+    "Земля поглощает воду, дождь прекращается, ковчег останавливается на аль-Джуди",
+    "Земля поглощает воду, дождь прекращается, ковчег останавливается на ат-Туре",
+    "Небо поглощает воду, земля высыхает, ковчег останавливается на аль-Джуди",
     "Земля извергает воду, небо усиливает дождь; ковчег на Арафате"
    ],
    "answer": 0,
    "info": "Аят различает повеление земле и небу, затем называет аль-Джуди местом остановки ковчега.",
    "contentVersion": 1,
    "source": {
-    "reference": "Quran 11:44",
+    "reference": "Quran 11:44 · Ibn Kathir (Abridged) · 11:44",
     "url": "https://quranenc.com/en/browse/russian_rwwad/11",
     "translationVersion": 1
    }

@@ -38,11 +38,13 @@
     "112"
    ],
    "answer": 0,
-   "info": "Quranda 114 surə və 6200-dən çox ayə var. Surələr nə vaxt və harada nazil olduğuna görə Məkki və Mədəni surələrə bölünür.",
+   "info": "Quranda 114 surə var. İlk surə «Fatihə», sonuncu surə isə «Nas»dır.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Tanzil · Quran Metadata",
+    "url": "https://tanzil.net/docs/Quran_Metadata"
    }
   },
   {
@@ -56,11 +58,13 @@
     "Nas"
    ],
    "answer": 0,
-   "info": "«Fatihə» — «Açan» deməkdir. O, namazın hər rükətində oxunur, buna görə də «Ümmül-Kitab» — «Kitabın anası» da adlanır.",
+   "info": "«Fatihə» «Açan» deməkdir. Surənin digər adı «Ümmül-Kitab»dır («Kitabın anası»).",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 1:1–7 · Jāmiʿ at-Tirmidhī 3124",
+    "url": "https://sunnah.com/tirmidhi:3124"
    }
   },
   {
@@ -79,13 +83,14 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 2:282"
+    "reference": "Quran 2:255, 2:282, 2:286",
+    "url": "https://quran.com/2/info"
    }
   },
   {
    "id": "quran_shortest",
    "cat": "quran",
-   "q": "Ən qısa surə hansıdır?",
+   "q": "Quranda ən az söz olan surə hansıdır?",
    "options": [
     "Kövsər",
     "Fatihə",
@@ -97,7 +102,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 108:1–3 · Ṣaḥīḥ al-Bukhārī 4964",
+    "url": "https://quran.com/108/info"
    }
   },
   {
@@ -116,7 +123,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 2:185"
+    "reference": "Quran 2:185, 97:1 · Ṣaḥīḥ al-Bukhārī 3902",
+    "url": "https://quran.com/97:1/tafsirs/en-tafisr-ibn-kathir"
    }
   },
   {
@@ -135,13 +143,14 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 26:193"
+    "reference": "Quran 2:97, 26:193 · Ibn Kathīr",
+    "url": "https://quran.com/26:193/tafsirs/en-tafisr-ibn-kathir"
    }
   },
   {
    "id": "quran_hira",
    "cat": "quran",
-   "q": "Peyğəmbərə ﷺ ilk vəhy harada gəlib?",
+   "q": "Quranın ilk ayələri Peyğəmbərə ﷺ harada nazil olub?",
    "options": [
     "Hira mağarasında",
     "Sövr mağarasında",
@@ -153,13 +162,15 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 96:1–5 · Ṣaḥīḥ al-Bukhārī 4953",
+    "url": "https://sunnah.com/bukhari:4953"
    }
   },
   {
    "id": "quran_iqra",
    "cat": "quran",
-   "q": "İlk vəhy hansı sözlə başlayır?",
+   "q": "Quranın ilk nazil olan ayəsi hansı sözlə başlayır?",
    "options": [
     "«Oxu!» (İqra)",
     "«De!» (Qul)",
@@ -172,7 +183,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 96:1–5"
+    "reference": "Quran 96:1–5 · Ṣaḥīḥ al-Bukhārī 4953",
+    "url": "https://sunnah.com/bukhari:4953"
    }
   },
   {
@@ -191,13 +203,14 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Əl-Bəqərə, 255-ci ayə"
+    "reference": "Quran 2:255",
+    "url": "https://quranenc.com/ar/browse/russian_rwwad/2"
    }
   },
   {
    "id": "quran_greatest_ayah",
    "cat": "quran",
-   "q": "Peyğəmbər ﷺ hansı ayəni Quranın ən böyük ayəsi adlandırıb?",
+   "q": "Peyğəmbərin ﷺ sualına cavab verən Übey ibn Kəb hansı ayəni Quranın ən böyük ayəsi adlandırdı?",
    "options": [
     "Ayətul-Kürsi",
     "«Fatihə»nin ilk ayəsi",
@@ -205,12 +218,13 @@
     "«İxlas»ın ilk ayəsi"
    ],
    "answer": 0,
-   "info": "Bu, İmam Müslimin rəvayət etdiyi Übeyy ibn Kəbin hədisində gəlir. Ayətul-Kürsi fərz namazlardan sonra və yatmazdan əvvəl oxunur.",
+   "info": "Übey ibn Kəb Ayətül-Kürsinin (2:255) ilk sözlərini oxudu. Peyğəmbər ﷺ onun elmini təriflədi.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Müslim; Übey ibn Kəbdən rəvayət (bankda nömrəsi yoxdur)"
+    "reference": "Quran 2:255 · Ṣaḥīḥ Muslim 810",
+    "url": "https://sunnah.com/muslim/6/313"
    }
   },
   {
@@ -228,7 +242,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 9:1 · At-Tawbah",
+    "url": "https://quran.com/9/info"
    }
   },
   {
@@ -242,11 +258,13 @@
     "Məryəm"
    ],
    "answer": 0,
-   "info": "«Nəml» surəsində bəsmələ əvvəldə və 30-cu ayədə — Süleyman peyğəmbərin Səba məlikəsinə məktubunda gəlir. Buna görə Quranda cəmi 114 bəsmələ var.",
+   "info": "«Tövbə» istisna olmaqla, 113 surə bəsmələ ilə başlayır. «Nəml» surəsində Süleymanın məktubunda da bəsmələ var (27:30). Cəmi 114 dəfə.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 9:1, 27:1, 27:29–30",
+    "url": "https://quran.com/27/30"
    }
   },
   {
@@ -265,7 +283,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Əl-Buxari (bankda nömrəsi yoxdur)"
+    "reference": "Quran 112:1–4 · Ṣaḥīḥ al-Bukhārī 5013",
+    "url": "https://sunnah.com/bukhari:5013"
    }
   },
   {
@@ -283,7 +302,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 19:16, 19:34 · Maryam",
+    "url": "https://quran.com/19/info"
    }
   },
   {
@@ -297,18 +318,19 @@
     "8"
    ],
    "answer": 0,
-   "info": "«Fatihə» yeddi ayədən ibarətdir. Quran onu «təkrarlanan yeddi ayə» adlandırır (15:87), çünki hər rükətdə təkrar oxunur.",
+   "info": "«Fatihə» yeddi ayədən ibarətdir. Peyğəmbər ﷺ bu surəni «təkrarlanan yeddi ayə» adlandırıb (15:87).",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 15:87"
+    "reference": "Quran 1:1–7, 15:87 · Ṣaḥīḥ al-Bukhārī 4474",
+    "url": "https://sunnah.com/bukhari:4474"
    }
   },
   {
    "id": "prophet_adam",
    "cat": "prophets",
-   "q": "İlk insan və ilk peyğəmbər kimdir?",
+   "q": "İslam inancına görə ilk insan kimdir?",
    "options": [
     "Adəm",
     "Nuh",
@@ -316,11 +338,13 @@
     "İbrahim"
    ],
    "answer": 0,
-   "info": "Adəm (ə) Allahın yaratdığı ilk insan və ilk peyğəmbərdir. Bütün insanlar ondan və həyat yoldaşı Həvvadan törəyib.",
+   "info": "İlk insan Adəm idi. Geniş yayılmış görüşə görə, o, həm də ilk peyğəmbər idi.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · ÂDEM · TDV · PEYGAMBER · Quran 3:59, 4:1",
+    "url": "https://islamansiklopedisi.org.tr/adem--peygamber"
    }
   },
   {
@@ -338,7 +362,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 11:37–40, 11:44, 29:14",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/11"
    }
   },
   {
@@ -357,7 +383,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 2:127"
+    "reference": "Quran 2:127",
+    "url": "https://quranenc.com/ar/browse/russian_rwwad/2"
    }
   },
   {
@@ -376,7 +403,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 21:87"
+    "reference": "Quran 37:139–142, 21:87–88 · Jāmiʿ at-Tirmidhī 3505",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/37"
    }
   },
   {
@@ -394,7 +422,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · TEVRAT · Ṣaḥīḥ Muslim 8a · Quran 6:154, 5:44",
+    "url": "https://islamansiklopedisi.org.tr/tevrat"
    }
   },
   {
@@ -412,7 +442,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 4:163, 17:55, 38:20 · Ṣaḥīḥ al-Bukhārī 5048",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/4"
    }
   },
   {
@@ -430,7 +462,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 5:46, 4:158, 4:171",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/5"
    }
   },
   {
@@ -448,7 +482,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 34:12, 27:16–19, 38:35–37",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/34"
    }
   },
   {
@@ -462,11 +498,13 @@
     "Nuh"
    ],
    "answer": 0,
-   "info": "Əyyub (ə) sağlamlığını, var-dövlətini və övladlarını itirib, amma şikayət etməyib. Allah ona şəfa verib, nemətlərini qaytarıb — onun səbri möminlər üçün nümunədir.",
+   "info": "Əyyub çətinliyini Rəbbinə bildirdi. Allah onun duasını qəbul etdi, sıxıntısını aradan qaldırdı və onu səbirli bir bəndə kimi təriflədi.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 21:83–84, 38:41–44",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/21"
    }
   },
   {
@@ -484,7 +522,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Ṣaḥīḥ al-Bukhārī 3390 · TDV · YA‘KŪB · Quran 12:6, 12:38",
+    "url": "https://sunnah.com/bukhari:3390"
    }
   },
   {
@@ -503,7 +543,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 12:3"
+    "reference": "Quran 12:10, 12:15, 12:19, 12:3",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/12"
    }
   },
   {
@@ -522,7 +563,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 20:29–36"
+    "reference": "Quran 20:29–32, 20:36, 28:34, 19:53",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/20"
    }
   },
   {
@@ -541,13 +583,14 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 19:7"
+    "reference": "Quran 19:7–8, 3:39",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/19"
    }
   },
   {
    "id": "prophet_count",
    "cat": "prophets",
-   "q": "Quranda neçə peyğəmbərin adı çəkilir?",
+   "q": "Quranda adı çəkilən peyğəmbərlərin ənənəvi siyahısına neçə peyğəmbər daxildir?",
    "options": [
     "25",
     "12",
@@ -560,7 +603,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 40:78"
+    "reference": "Islamweb 84425 · Quran 6:83–86, 40:78",
+    "url": "https://www.islamweb.net/amp/en/fatwa/84425/"
    }
   },
   {
@@ -579,7 +623,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 33:40"
+    "reference": "Quran 33:40 · Ṣaḥīḥ al-Bukhārī 3535",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/33"
    }
   },
   {
@@ -593,11 +638,13 @@
     "Qüds"
    ],
    "answer": 0,
-   "info": "Peyğəmbər ﷺ Məkkədə, Fil ilində — təxminən 570-ci ildə doğulub. O, Qüreyş qəbiləsinin Haşim nəslindən idi.",
+   "info": "Peyğəmbər ﷺ Fil ilində Məkkədə doğuldu. O, Qüreyş qəbiləsinin Haşim nəslindən idi.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · MUHAMMED",
+    "url": "https://islamansiklopedisi.org.tr/muhammed"
    }
   },
   {
@@ -611,17 +658,19 @@
     "Fatimə"
    ],
    "answer": 0,
-   "info": "Anası Əminə binti Vəhb idi. Peyğəmbər ﷺ təxminən altı yaşında olanda o vəfat edib; atası Abdullah isə o doğulmamışdan əvvəl dünyasını dəyişmişdi.",
+   "info": "Peyğəmbərin ﷺ anası Əminə bint Vəhb idi. O vəfat edəndə Peyğəmbərin ﷺ təxminən altı yaşı vardı.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · ÂMİNE",
+    "url": "https://islamansiklopedisi.org.tr/amine"
    }
   },
   {
    "id": "seerah_nurse",
    "cat": "seerah",
-   "q": "Peyğəmbəri ﷺ əmizdirən süd anasının adı nə idi?",
+   "q": "Peyğəmbərin ﷺ Bəni Səd qəbiləsindən olan süd anası kim idi?",
    "options": [
     "Həlimə Sədiyyə",
     "Əminə",
@@ -633,7 +682,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · HALÎME",
+    "url": "https://islamansiklopedisi.org.tr/halime"
    }
   },
   {
@@ -651,7 +702,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · HATİCE · Ṣaḥīḥ al-Bukhārī 3",
+    "url": "https://islamansiklopedisi.org.tr/hatice"
    }
   },
   {
@@ -669,7 +722,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Ṣaḥīḥ al-Bukhārī 3902 · TDV · MUHAMMED",
+    "url": "https://sunnah.com/bukhari:3902"
    }
   },
   {
@@ -687,7 +742,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Ṣaḥīḥ al-Bukhārī 3902 · TDV · MUHAMMED",
+    "url": "https://sunnah.com/bukhari:3902"
    }
   },
   {
@@ -701,11 +758,13 @@
     "İsra"
    ],
    "answer": 0,
-   "info": "Hicrət 622-ci ildə baş verib. O vaxt Yəsrib adlanan Mədinədə ilk müsəlman icması formalaşıb.",
+   "info": "Peyğəmbər ﷺ 622-ci ildə Məkkədən o vaxt Yəsrib adlanan Mədinəyə hicrət etdi.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · HİCRET",
+    "url": "https://islamansiklopedisi.org.tr/hicret"
    }
   },
   {
@@ -723,13 +782,15 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · HİCRET · TDV · TAKVİM",
+    "url": "https://islamansiklopedisi.org.tr/hicret"
    }
   },
   {
    "id": "seerah_companion_hijra",
    "cat": "seerah",
-   "q": "Hicrət zamanı Peyğəmbərin ﷺ yol yoldaşı kim olub?",
+   "q": "Hicrət zamanı Peyğəmbərlə ﷺ birlikdə Səvr mağarasında kim gizləndi?",
    "options": [
     "Əbu Bəkr",
     "Ömər",
@@ -737,12 +798,13 @@
     "Osman"
    ],
    "answer": 0,
-   "info": "Əbu Bəkr (r.a.) Peyğəmbərlə ﷺ birlikdə Sövr mağarasında üç gün gizlənib. Bu, Quranda qeyd olunur (9:40).",
+   "info": "Quranın 9:40 ayəsində mağaradakı iki nəfərdən bəhs edilir. Əl-Buxarinin 3905 nömrəli hədisində Peyğəmbərin ﷺ və Əbu Bəkrin orada üç gecə qaldığı bildirilir.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 9:40"
+    "reference": "Ṣaḥīḥ al-Bukhārī 3905 · Ṣaḥīḥ al-Bukhārī 3653 · Quran 9:40",
+    "url": "https://sunnah.com/bukhari:3905"
    }
   },
   {
@@ -760,7 +822,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · Mİ‘RAC · Ṣaḥīḥ al-Bukhārī 3207 · Quran 17:1",
+    "url": "https://islamansiklopedisi.org.tr/mirac"
    }
   },
   {
@@ -778,7 +842,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · BEDİR GAZVESİ · Ṣaḥīḥ al-Bukhārī 3957 · Ṣaḥīḥ Muslim 1763 · Quran 3:123",
+    "url": "https://islamansiklopedisi.org.tr/bedir-gazvesi"
    }
   },
   {
@@ -792,11 +858,13 @@
     "Salman Farsi"
    ],
    "answer": 0,
-   "info": "Bilal Məkkədə kölə idi və imanına görə işgəncə görürdü, sonra Əbu Bəkr onu azad etdi. Peyğəmbər ﷺ onu gözəl və gur səsinə görə azan oxumağa seçib.",
+   "info": "Bilal ibn Rəbah Peyğəmbərin ﷺ ilk müəzzini idi. Peyğəmbər ﷺ səsi daha gur olduğu üçün azanı oxumağı ona tapşırdı.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · BİLÂL-i HABEŞÎ · Sunan Abī Dāwūd 499",
+    "url": "https://islamansiklopedisi.org.tr/bilal-i-habesi"
    }
   },
   {
@@ -814,13 +882,15 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · HÜCRE-i SAÂDET · Ṣaḥīḥ al-Bukhārī 1392",
+    "url": "https://islamansiklopedisi.org.tr/hucre-i-saadet"
    }
   },
   {
    "id": "seerah_first_caliph",
    "cat": "seerah",
-   "q": "İlk raşid xəlifə kim olub?",
+   "q": "Sünni ənənəsində dörd raşid xəlifədən birincisi kimdir?",
    "options": [
     "Əbu Bəkr",
     "Ömər",
@@ -832,7 +902,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · HULEFÂ-yi RÂŞİDÎN",
+    "url": "https://islamansiklopedisi.org.tr/hulefa-yi-rasidin"
    }
   },
   {
@@ -984,7 +1056,7 @@
   {
    "id": "fiqh_adhan",
    "cat": "fiqh",
-   "q": "Namaza çağırış necə adlanır?",
+   "q": "Namaz vaxtının girdiyini bildirən çağırış necə adlanır?",
    "options": [
     "Azan",
     "İqamə",
@@ -1020,7 +1092,7 @@
   {
    "id": "fiqh_first_qibla",
    "cat": "fiqh",
-   "q": "Müsəlmanların ilk qibləsi harada olub?",
+   "q": "Hicrətdən sonra Mədinədə müsəlmanların ilk qibləsi hara idi?",
    "options": [
     "Əl-Əqsa məscidi",
     "Kəbə",
@@ -1039,7 +1111,7 @@
   {
    "id": "fiqh_zakat",
    "cat": "fiqh",
-   "q": "Var-dövlətdən hər il verilən fərz sədəqə necə adlanır?",
+   "q": "İslamın beş şərtindən hansı maldan vacib bir pay verməkdir?",
    "options": [
     "Zəkat",
     "Sədəqə",
@@ -1047,7 +1119,7 @@
     "Fidyə"
    ],
    "answer": 0,
-   "info": "Zəkat İslamın beş şərtindən biridir. Adətən o, nisaba çatmış və bir il saxlanılmış yığımın 2,5 faizi qədərdir.",
+   "info": "Nisaba çatan pul yığımının üzərindən bir qəməri il keçdikdə zəkat adətən həmin məbləğin 2,5 faizini təşkil edir.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
@@ -1065,7 +1137,7 @@
     "Fidyə"
    ],
    "answer": 0,
-   "info": "Fitrə özü və ailəsi üçün verilir ki, kasıblar da bayramı qeyd edə bilsinlər. O, bayram namazından əvvəl verilməlidir.",
+   "info": "Fitrə ehtiyacı olanları ərzaqla təmin etməyə kömək edir. İbn Ömərin rəvayətinə görə, Peyğəmbər ﷺ onu camaat bayram namazına çıxmazdan əvvəl verməyi buyurub.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
@@ -1137,7 +1209,7 @@
     "Mina və Ərəfat"
    ],
    "answer": 0,
-   "info": "Səy balaca İsmayıla su axtararaq Səfa və Mərvə təpələri arasında yeddi dəfə qaçan Hacəri xatırladır (2:158).",
+   "info": "Quranda Səfa və Mərvə xatırlanır (2:158). Hədisdə Hacərin İsmayıl üçün su axtararkən bu iki təpə arasında yeddi dəfə gedib-gəldiyi bildirilir (Buxari, 3364).",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
@@ -1148,7 +1220,7 @@
   {
    "id": "fiqh_hajj_month",
    "cat": "fiqh",
-   "q": "Həcc hansı ayda yerinə yetirilir?",
+   "q": "Ərəfatda dayanmaq da daxil olmaqla həccin əsas mərasimləri hansı ayda keçirilir?",
    "options": [
     "Zilhiccə",
     "Ramazan",
@@ -1229,7 +1301,7 @@
     "Təsnim"
    ],
    "answer": 0,
-   "info": "Zəmzəm bulağı Hacər oğlu İsmayıla su axtararkən Allahın mərhəməti ilə yaranıb. O, minillərdir quruyub tükənmir.",
+   "info": "Zəmzəm bulağı Hacər oğlu İsmayıla su axtararkən Allahın mərhəməti ilə yaranıb.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
@@ -1247,11 +1319,13 @@
     "Allahdan bağışlanma diləyirəm"
    ],
    "answer": 0,
-   "info": "Bu sözlərlə biz Allahı tərifləyir və Onu hər cür nöqsandan pak bilirik. Namazdan sonra onu 33 dəfə demək adətdir.",
+   "info": "Bu sözlərlə Allahın hər cür nöqsandan uzaq olduğu bildirilir. Müslimin 597a hədisində namazdan sonra bu zikri 33 dəfə söyləmək qeyd olunur.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Ṣaḥīḥ Muslim 597a · TDV · SÜBHANALLAH · Quran 37:180",
+    "url": "https://sunnah.com/muslim:597a"
    }
   },
   {
@@ -1265,11 +1339,13 @@
     "Allah böyükdür"
    ],
    "answer": 0,
-   "info": "Müsəlmanlar istənilən vəziyyətdə — sevincdə də, çətinlikdə də — bu sözlərlə Allaha şükür edirlər. «Fatihə» bəsmələdən sonra bu sözlərlə başlayır.",
+   "info": "Bu sözlərlə Allaha həmd edilir. «Fatihə» surəsinin 1:2 ayəsi bu sözlərlə başlayır.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 1:2 · TDV · HAMD",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/1"
    }
   },
   {
@@ -1277,7 +1353,7 @@
    "cat": "arabic",
    "q": "«Allahu əkbər» nə deməkdir?",
    "options": [
-    "Allah böyükdür",
+    "Allah hər şeydən böyükdür",
     "Həmd Allaha məxsusdur",
     "Allahdan başqa ilah yoxdur",
     "Allah pakdır"
@@ -1287,7 +1363,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · TEKBİR · Sunan Abī Dāwūd 499",
+    "url": "https://islamansiklopedisi.org.tr/tekbir"
    }
   },
   {
@@ -1306,7 +1384,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 18:23–24"
+    "reference": "Quran 18:23–24, 18:39 · TDV · İNŞALLAH · TDV · MÂŞALLAH",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/18"
    }
   },
   {
@@ -1324,7 +1403,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Ṣaḥīḥ al-Bukhārī 6307 · Quran 71:10",
+    "url": "https://sunnah.com/bukhari:6307"
    }
   },
   {
@@ -1343,7 +1424,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 2:153"
+    "reference": "Quran 2:153 · TDV · SABIR",
+    "url": "https://quranenc.com/ar/browse/russian_rwwad/2"
    }
   },
   {
@@ -1362,7 +1444,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 14:7"
+    "reference": "Quran 14:7, 34:13 · TDV · ŞÜKÜR",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/14"
    }
   },
   {
@@ -1376,12 +1459,13 @@
     "Sədəqə"
    ],
    "answer": 0,
-   "info": "Buxari və Müslimin rəvayət etdiyi məşhur hədis əməllərin niyyətlərə görə olduğunu bildirməklə başlayır. Xoş niyyət adi işi ibadətə çevirir.",
+   "info": "Niyyət insanın qəlbindəki məqsəddir. Əməllər niyyətlərə görə qiymətləndirilir (əl-Buxari 1, Müslim 1907a).",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Əl-Buxari və Müslim (bankda nömrələri yoxdur)"
+    "reference": "Ṣaḥīḥ al-Bukhārī 1 · Ṣaḥīḥ Muslim 1907a",
+    "url": "https://sunnah.com/bukhari:1"
    }
   },
   {
@@ -1399,7 +1483,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · BEREKET · Ṣaḥīḥ al-Bukhārī 2079 · Quran 7:96, 11:73",
+    "url": "https://islamansiklopedisi.org.tr/bereket"
    }
   },
   {
@@ -1417,13 +1503,15 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · İSLÂM · Quranic Arabic Corpus · س ل م · Quran 2:131, 3:19",
+    "url": "https://islamansiklopedisi.org.tr/islam"
    }
   },
   {
    "id": "ayah_ikhlas",
    "cat": "ayah",
-   "q": "«İxlas» surəsinin ayəsini davam etdirin:",
+   "q": "«İxlas» surəsində növbəti ayə hansıdır?",
    "options": [
     "اللَّهُ الصَّمَدُ",
     "الرَّحْمَٰنِ الرَّحِيمِ",
@@ -1436,14 +1524,15 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "«İxlas» surəsi, 1–2-ci ayələr"
+    "reference": "Quran 112:1–2, 35:15",
+    "url": "https://quranenc.com/ar/browse/russian_rwwad/112"
    },
    "arabic": "قُلْ هُوَ اللَّهُ أَحَدٌ"
   },
   {
    "id": "ayah_fatiha_2",
    "cat": "ayah",
-   "q": "«Fatihə» surəsinin ayəsini davam etdirin:",
+   "q": "«Fatihə» surəsində növbəti ayə hansıdır?",
    "options": [
     "الرَّحْمَٰنِ الرَّحِيمِ",
     "اللَّهُ الصَّمَدُ",
@@ -1456,7 +1545,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "«Fatihə» surəsi, 2–3-cü ayələr"
+    "reference": "Quran 1:2–3",
+    "url": "https://quranenc.com/ar/browse/russian_rwwad/1"
    },
    "arabic": "الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ"
   },
@@ -1476,14 +1566,15 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "«Fatihə» surəsi, 5-ci ayə"
+    "reference": "«Fatihə» surəsi, 5-ci ayə · Quran 1:5",
+    "url": "https://quranenc.com/ar/browse/russian_rwwad/1"
    },
    "arabic": "إِيَّاكَ نَعْبُدُ"
   },
   {
    "id": "ayah_asr",
    "cat": "ayah",
-   "q": "«Əsr» surəsinin ayəsini davam etdirin:",
+   "q": "«Əsr» surəsində növbəti ayə hansıdır?",
    "options": [
     "إِنَّ الْإِنسَانَ لَفِي خُسْرٍ",
     "الرَّحْمَٰنِ الرَّحِيمِ",
@@ -1491,19 +1582,20 @@
     "اللَّهُ الصَّمَدُ"
    ],
    "answer": 0,
-   "info": "«Əsr» surəsi, 1–2-ci ayələr. İmam Şafii deyib: insanlar yalnız bu surə üzərində düşünsəydilər, bu onlara kifayət edərdi.",
+   "info": "Zamana anddan sonra insanın zərərdə olduğu bildirilir. Üçüncü ayədə kimlərin istisna olduğu açıqlanır (103:1–3).",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "«Əsr» surəsi, 1–2-ci ayələr"
+    "reference": "Quran 103:1–3",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/103"
    },
    "arabic": "وَالْعَصْرِ"
   },
   {
    "id": "ayah_falaq",
    "cat": "ayah",
-   "q": "«Fələq» surəsinin ayəsini davam etdirin:",
+   "q": "«Fələq» surəsində növbəti ayə hansıdır?",
    "options": [
     "مِن شَرِّ مَا خَلَقَ",
     "مَلِكِ النَّاسِ",
@@ -1516,14 +1608,15 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "«Fələq» surəsi, 1–2-ci ayələr"
+    "reference": "Quran 113:1–2 · Ṣaḥīḥ al-Bukhārī 4976",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/113"
    },
    "arabic": "قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ"
   },
   {
    "id": "ayah_nas",
    "cat": "ayah",
-   "q": "«Nas» surəsinin ayəsini davam etdirin:",
+   "q": "«Nas» surəsində növbəti ayə hansıdır?",
    "options": [
     "مَلِكِ النَّاسِ",
     "مِن شَرِّ مَا خَلَقَ",
@@ -1536,14 +1629,15 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "«Nas» surəsi, 1–2-ci ayələr"
+    "reference": "Quran 114:1–2 · Ṣaḥīḥ al-Bukhārī 5017",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/114"
    },
    "arabic": "قُلْ أَعُوذُ بِرَبِّ النَّاسِ"
   },
   {
    "id": "ayah_kawthar",
    "cat": "ayah",
-   "q": "«Kövsər» surəsinin ayəsini davam etdirin:",
+   "q": "«Kövsər» surəsində növbəti ayə hansıdır?",
    "options": [
     "فَصَلِّ لِرَبِّكَ وَانْحَرْ",
     "إِنَّ الْإِنسَانَ لَفِي خُسْرٍ",
@@ -1556,7 +1650,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "«Kövsər» surəsi, 1–2-ci ayələr"
+    "reference": "Quran 108:1–2",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/108"
    },
    "arabic": "إِنَّا أَعْطَيْنَاكَ الْكَوْثَرَ"
   },
@@ -5764,7 +5859,7 @@
    "id": "l2x_mustard_hidden_locations",
    "cat": "quran",
    "difficulty": 2,
-   "q": "Loğmanın 31:16 nəsihətində gizli xardal dənəsi üçün hansı yerlər sayılır?",
+   "q": "Loğmanın nəsihətində xardal dənəsi ağırlığında bir əməl harada gizli ola bilər (31:16)?",
    "options": [
     "Qayada, göylərdə və ya yerdə",
     "Dənizdə, gəmidə və ya bağda",
@@ -5804,7 +5899,7 @@
    "id": "l2x_words_and_deeds_rise",
    "cat": "quran",
    "difficulty": 2,
-   "q": "35:10-da gözəl sözlə saleh əməl necə əlaqələndirilir?",
+   "q": "«Ruvvad» Tərcümə Mərkəzinin 35:10 ayəsinin tərcüməsində gözəl sözlə saleh əməl necə əlaqələndirilir?",
    "options": [
     "Gözəl söz yüksəlir, saleh əməl onu yüksəldir",
     "Gözəl söz yazılır, əməl isə girov olur",
@@ -5815,7 +5910,7 @@
    "info": "Ayə gözəl sözü saleh əməllə əlaqələndirir və bütün izzətin Allaha məxsus olduğunu bildirir.",
    "contentVersion": 1,
    "source": {
-    "reference": "Quran 35:10",
+    "reference": "Quran 35:10 · Rowwad Translation Center (ru)",
     "url": "https://quranenc.com/en/browse/russian_rwwad/35",
     "translationVersion": 1
    }
@@ -6106,7 +6201,7 @@
    "difficulty": 3,
    "q": "Zülqərneyn sədd üçün pul təklifinə cavab olaraq nə istədi?",
    "options": [
-    "Rəbbinin verdiyini üstün sayıb qüvvə ilə yardım istədi",
+    "Səddin tikintisində onların fiziki köməyini",
     "Təklif edilən pulun ikiqatını",
     "Yaşayış məntəqəsinin hakimiyyətini",
     "Bütün ərzaq ehtiyatını"
@@ -6244,9 +6339,9 @@
    "id": "l3_musa_helper_purpose",
    "cat": "prophets",
    "difficulty": 3,
-   "q": "Musa Harunun köməkçi olmasını nə üçün istədi?",
+   "q": "20:29–32 ayələrinə görə, Musa Harunu özünə köməkçi istəyəndə nə dilədi?",
    "options": [
-    "Onu gücləndirmək və işinə şərik etmək üçün",
+    "Harun vasitəsilə Musanı gücləndirmək və Harunu işinə şərik etmək",
     "Harunu xalqın yanında qoyub Fironun yanına tək getmək",
     "Haruna Kitabı qorumağı və uşaqları öyrətməyi tapşırmaq",
     "Haruna yalnız Fironun suallarına cavab verməyi tapşırmaq"
@@ -6366,7 +6461,7 @@
    "difficulty": 3,
    "q": "Hökmdarın hədiyyə məqsədi və Süleymanın cavabı necə uyğun gəlir?",
    "options": [
-    "Elçilərin cavabını görmək; Allahın verdiyi sərvətdən üstündür",
+    "Elçilərin hansı cavabla qayıdacağını görmək. Allahın verdiyi nemət təklif edilən sərvətdən üstündür",
     "Tikinti haqqını ödəmək; təklif edilən sərvət azdır",
     "Əsirləri azad etmək; Allahın verdiyi üstündür",
     "Məğlubiyyəti qəbul etmək; hədiyyə illik xərac kimi alındı"
@@ -6466,7 +6561,7 @@
    "difficulty": 3,
    "q": "Musanın Mədyəndə xidmət şərtləri necə idi?",
    "options": [
-    "Səkkiz il; on il könüllü; hər iki müddət qınanmadan qəbul",
+    "Səkkiz il, istəsə on ilədək. Hər iki müddət qəbul edilir",
     "On il; səkkiz il ödənişlə; əks halda qınaq",
     "Yeddi il; on il məcburi; daha azı qəbul edilmir",
     "Səkkiz il, nikahdan sonra daha on il; hər ikisi məcburi"
@@ -7544,7 +7639,7 @@
    "id": "l3x_waiting_proposal_contract",
    "cat": "fiqh",
    "difficulty": 3,
-   "q": "Gözləmə müddəti bitənədək elçilik işarəsi ilə nikah necə fərqləndirilir? (2:235)",
+   "q": "Əri vəfat etmiş qadının gözləmə müddətində evlənmək niyyətinə işarə etmək ilə nikah bağlamaq necə fərqlənir? (2:235)",
    "options": [
     "İşarəyə icazə var; nikah müddət bitənədək bağlanmır",
     "İşarə və nikah müddət bitmədən icazəli",
@@ -7786,7 +7881,7 @@
    "difficulty": 3,
    "q": "Vəsiyyətdə günah daşımayan barışdırıcı hansı şərtlərlə təsvir edilir? (2:182)",
    "options": [
-    "Vəsiyyət edənin haqsızlıq və günahından qorxub tərəfləri barışdırır",
+    "Vəsiyyət edənin haqsızlığa yol verməsindən və ya günah etməsindən qorxub tərəfləri barışdırır",
     "Haqsızlıqdan qorxur, amma payları barışdırmadan dəyişir",
     "Öz payını artırmaq üçün barışdırır",
     "Hər pay bərabərsizliyini dəyişməyə əsas sayır"
@@ -8186,7 +8281,7 @@
    "difficulty": 3,
    "q": "12:19-da Yusifi kim tapdı və sonra nə oldu?",
    "options": [
-    "Suçu vedrə endirdi; onu mal kimi gizlətdilər",
+    "Suçu vedrəni endirdi, sonra Yusifi mal kimi gizlətdilər",
     "Çoban səs eşitdi; onu atasına apardılar",
     "Keşikçi quyunu yoxladı; onu padşaha gətirdilər",
     "Tacir köynəyi gördü; onu evə göndərdilər"
@@ -8272,7 +8367,7 @@
     "İnək otarmaq; quşların yediyi çörəyi daşımaq"
    ],
    "answer": 0,
-   "info": "Bir gənc şərab sıxmaqdan, digəri başındakı çörəkdən və quşlardan danışır.",
+   "info": "Bir gənc yuxuda şərab üçün üzüm sıxdığını, digəri isə quşların yediyi çörəyi başında daşıdığını gördü.",
    "contentVersion": 1,
    "source": {
     "reference": "Quran 12:36",
@@ -8306,7 +8401,7 @@
    "difficulty": 3,
    "q": "12:43-də padşahın yuxusuna hansı təsvir uyğundur?",
    "options": [
-    "Yeddi arıq inək yeddi kökü yeyir; yeddi yaşıl və yeddi quru sünbül",
+    "Yeddi arıq inək yeddi kök inəyi yeyir. Yeddi yaşıl və yeddi quru sünbül",
     "Yeddi kök inək yeddi arığı yeyir; yeddi yaşıl və yeddi quru sünbül",
     "Yeddi arıq inək yeddi kökü yeyir; on bir yaşıl sünbül",
     "On iki inək birlikdə otlayır; yeddi quru sünbül"
@@ -8386,7 +8481,7 @@
    "difficulty": 3,
    "q": "Yusif qardaşların malını yüklərinə niyə qaytartdırır (12:62)?",
    "options": [
-    "Evdə tanıyıb bəlkə geri qayıtsınlar deyə",
+    "Evdə öz mallarını tanısınlar və bəlkə geri qayıtsınlar deyə",
     "Keşikçilər tapıb onları saxlasın deyə",
     "Ataları itmiş köynəyi tanısın deyə",
     "Yolda padşaha satsınlar deyə"
@@ -8584,19 +8679,19 @@
    "id": "l3n_fear_comparison",
    "cat": "prophets",
    "difficulty": 3,
-   "q": "6:81-də İbrahim qorxunun hansı iki halını müqayisə edir?",
+   "q": "İbrahim 6:81 ayəsində hansı iki mövqeyi qarşılaşdırır?",
    "options": [
-    "Onun onların şəriklərindən qorxması və onların dəlilsiz şərik qoşmaqdan qorxmaması",
-    "Onun onların şəriklərindən qorxması və onların dəlilsiz şərik qoşmaqdan qorxması",
-    "Onun Allahdan qorxmaması və onların Ondan qorxması",
-    "Onların şəriklərdən qorxması və onun daha çox qorxmaq tələbi"
+    "O, bütlərdən niyə qorxmalı olduğunu soruşur. Onlar isə dəlilsiz Allaha şərik qoşmaqdan qorxmurlar",
+    "O, bütlərdən qorxduğunu deyir. Onlar da Allaha şərik qoşmaqdan qorxurlar",
+    "O, Allahdan qorxmadığını deyir. Onlar isə Allahdan qorxurlar",
+    "Onlar bütlərdən qorxurlar. O isə daha çox qorxmağı tələb edir"
    ],
    "answer": 0,
-   "info": "O, bütlərdən qorxmağı tələb edib dəlilsiz şərik qoşmaqdan qorxmayanlara sual verir.",
+   "info": "6:80 ayəsində İbrahim bütlərdən qorxmadığını deyir. 6:81 ayəsində isə öz xalqının Allaha dəlilsiz şərik qoşmasını sorğulayır.",
    "contentVersion": 1,
    "source": {
-    "reference": "Quran 6:81",
-    "url": "https://quranenc.com/en/browse/russian_rwwad/6",
+    "reference": "Quran 6:80–81",
+    "url": "https://quranenc.com/fr/browse/russian_rwwad/6",
     "translationVersion": 1
    }
   },
@@ -8715,7 +8810,7 @@
    "info": "Ayə sındırılmış bütlər içində ən böyüyünü ayırır ki, insanlar ona yönəlsinlər.",
    "contentVersion": 1,
    "source": {
-    "reference": "Quran 21:58",
+    "reference": "Quran 21:58 · Ibn Kathir (Abridged) · 21:58",
     "url": "https://quranenc.com/en/browse/russian_rwwad/21",
     "translationVersion": 1
    }
@@ -8826,16 +8921,16 @@
    "difficulty": 3,
    "q": "11:44-ə hansı əmrlər və dayanma yeri uyğundur?",
    "options": [
-    "Yer suyu udur, göy dayanır; gəmi Cudidə",
-    "Yer suyu udur, göy dayanır; gəmi Turda",
-    "Göy suyu udur, yer dayanır; gəmi Cudidə",
+    "Yer suyu udur, göydən yağış kəsilir, gəmi Cudidə dayanır",
+    "Yer suyu udur, göydən yağış kəsilir, gəmi Turda dayanır",
+    "Göy suyu udur, yer quruyur, gəmi Cudidə dayanır",
     "Yer su buraxır, göy yağışı artırır; gəmi Ərəfatda"
    ],
    "answer": 0,
    "info": "Ayə yer və göyə əmrləri ayırır, sonra gəminin dayandığı yeri Cudi adlandırır.",
    "contentVersion": 1,
    "source": {
-    "reference": "Quran 11:44",
+    "reference": "Quran 11:44 · Ibn Kathir (Abridged) · 11:44",
     "url": "https://quranenc.com/en/browse/russian_rwwad/11",
     "translationVersion": 1
    }

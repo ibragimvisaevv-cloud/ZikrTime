@@ -38,11 +38,13 @@
     "112"
    ],
    "answer": 0,
-   "info": "Qurʼonda 114 ta sura va 6200 dan ortiq oyat bor. Suralar qachon va qayerda nozil boʻlganiga qarab Makkiy va Madaniy suralarga boʻlinadi.",
+   "info": "Qurʼonda 114 ta sura bor. Birinchi sura «Fotiha», oxirgi sura «Nos».",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Tanzil · Quran Metadata",
+    "url": "https://tanzil.net/docs/Quran_Metadata"
    }
   },
   {
@@ -56,11 +58,13 @@
     "Nos"
    ],
    "answer": 0,
-   "info": "«Fotiha» — «Ochuvchi» degani. U namozning har bir rakatida oʻqiladi, shuning uchun «Ummul-Kitob» — «Kitobning onasi» deb ham ataladi.",
+   "info": "«Fotiha» «Ochuvchi» degani. Suraning yana bir nomi «Ummul-Kitob» («Kitobning onasi»).",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Qurʼon 1:1–7 · Jāmiʿ at-Tirmidhī 3124",
+    "url": "https://sunnah.com/tirmidhi:3124"
    }
   },
   {
@@ -79,13 +83,14 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 2:282"
+    "reference": "Qurʼon 2:255, 2:282, 2:286",
+    "url": "https://quran.com/2/info"
    }
   },
   {
    "id": "quran_shortest",
    "cat": "quran",
-   "q": "Eng qisqa sura qaysi?",
+   "q": "Qurʼonning qaysi surasida soʻzlar soni eng kam?",
    "options": [
     "Kavsar",
     "Fotiha",
@@ -97,7 +102,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Qurʼon 108:1–3 · Ṣaḥīḥ al-Bukhārī 4964",
+    "url": "https://quran.com/108/info"
    }
   },
   {
@@ -116,7 +123,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 2:185"
+    "reference": "Qurʼon 2:185, 97:1 · Ṣaḥīḥ al-Bukhārī 3902",
+    "url": "https://quran.com/97:1/tafsirs/en-tafisr-ibn-kathir"
    }
   },
   {
@@ -135,13 +143,14 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 26:193"
+    "reference": "Qurʼon 2:97, 26:193 · Ibn Kathīr",
+    "url": "https://quran.com/26:193/tafsirs/en-tafisr-ibn-kathir"
    }
   },
   {
    "id": "quran_hira",
    "cat": "quran",
-   "q": "Paygʻambarimiz ﷺga birinchi vahiy qayerda kelgan?",
+   "q": "Qurʼonning ilk oyatlari Paygʻambarimizga ﷺ qayerda nozil boʻlgan?",
    "options": [
     "Hiro gʻorida",
     "Savr gʻorida",
@@ -153,13 +162,15 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Qurʼon 96:1–5 · Ṣaḥīḥ al-Bukhārī 4953",
+    "url": "https://sunnah.com/bukhari:4953"
    }
   },
   {
    "id": "quran_iqra",
    "cat": "quran",
-   "q": "Birinchi vahiy qaysi soʻz bilan boshlanadi?",
+   "q": "Qurʼonning birinchi nozil boʻlgan oyati qaysi soʻz bilan boshlanadi?",
    "options": [
     "«Oʻqing!» (Iqraʼ)",
     "«Ayting!» (Qul)",
@@ -172,7 +183,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 96:1–5"
+    "reference": "Qurʼon 96:1–5 · Ṣaḥīḥ al-Bukhārī 4953",
+    "url": "https://sunnah.com/bukhari:4953"
    }
   },
   {
@@ -191,13 +203,14 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Al-Baqara, 255-oyat"
+    "reference": "Qurʼon 2:255",
+    "url": "https://quranenc.com/ar/browse/russian_rwwad/2"
    }
   },
   {
    "id": "quran_greatest_ayah",
    "cat": "quran",
-   "q": "Paygʻambarimiz ﷺ qaysi oyatni Qurʼondagi eng buyuk oyat deganlar?",
+   "q": "Ubayy ibn Kaʼb Paygʻambarimizning ﷺ savoliga javoban qaysi oyatni Qurʼondagi eng buyuk oyat deb aytgan?",
    "options": [
     "Oyatul-Kursiy",
     "Fotihaning birinchi oyati",
@@ -205,12 +218,13 @@
     "Ixlosning birinchi oyati"
    ],
    "answer": 0,
-   "info": "Bu Imom Muslim rivoyat qilgan Ubay ibn Kaʼb hadisida kelgan. Oyatul-Kursiy farz namozlaridan keyin va uxlashdan oldin oʻqiladi.",
+   "info": "Ubayy ibn Kaʼb Oyatul Kursiyning (2:255) boshini oʻqidi. Paygʻambarimiz ﷺ uning bilimini maqtadilar.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Muslim; Ubayy ibn Kaabdan rivoyat (bankda raqami koʻrsatilmagan)"
+    "reference": "Qurʼon 2:255 · Ṣaḥīḥ Muslim 810",
+    "url": "https://sunnah.com/muslim/6/313"
    }
   },
   {
@@ -228,7 +242,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Qurʼon 9:1 · At-Tawbah",
+    "url": "https://quran.com/9/info"
    }
   },
   {
@@ -242,11 +258,13 @@
     "Maryam"
    ],
    "answer": 0,
-   "info": "«Naml» surasida basmala boshida va 30-oyatda — Sulaymon alayhissalomning Saba malikasiga yozgan maktubida keladi. Shu bois Qurʼonda basmala 114 marta keladi.",
+   "info": "«Tavba»dan boshqa 113 ta sura basmala bilan boshlanadi. «Naml» surasida basmala Sulaymonning maktubida ham keladi (27:30). Jami 114 marta.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Qurʼon 9:1, 27:1, 27:29–30",
+    "url": "https://quran.com/27/30"
    }
   },
   {
@@ -265,7 +283,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Al-Buxoriy (bankda raqami koʻrsatilmagan)"
+    "reference": "Qurʼon 112:1–4 · Ṣaḥīḥ al-Bukhārī 5013",
+    "url": "https://sunnah.com/bukhari:5013"
    }
   },
   {
@@ -283,7 +302,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Qurʼon 19:16, 19:34 · Maryam",
+    "url": "https://quran.com/19/info"
    }
   },
   {
@@ -297,18 +318,19 @@
     "8"
    ],
    "answer": 0,
-   "info": "«Fotiha» yetti oyatdan iborat. Qurʼonda u «takrorlanuvchi yetti oyat» deb atalgan (15:87), chunki har bir rakatda qayta oʻqiladi.",
+   "info": "«Fotiha» yetti oyatdan iborat. Paygʻambarimiz ﷺ bu surani «takrorlanuvchi yetti oyat» deb ataganlar (15:87).",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 15:87"
+    "reference": "Qurʼon 1:1–7, 15:87 · Ṣaḥīḥ al-Bukhārī 4474",
+    "url": "https://sunnah.com/bukhari:4474"
    }
   },
   {
    "id": "prophet_adam",
    "cat": "prophets",
-   "q": "Birinchi inson va birinchi paygʻambar kim?",
+   "q": "Islom ta’limotiga ko‘ra ilk inson kim bo‘lgan?",
    "options": [
     "Odam",
     "Nuh",
@@ -316,11 +338,13 @@
     "Ibrohim"
    ],
    "answer": 0,
-   "info": "Odam alayhissalom — Alloh yaratgan birinchi inson va birinchi paygʻambar. Barcha odamlar u kishi va ayollari Havvodan tarqalgan.",
+   "info": "Ilk inson Odam alayhissalomdir. Keng tarqalgan qarashga ko‘ra, u ilk payg‘ambar ham bo‘lgan.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · ÂDEM · TDV · PEYGAMBER · Quran 3:59, 4:1",
+    "url": "https://islamansiklopedisi.org.tr/adem--peygamber"
    }
   },
   {
@@ -338,7 +362,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 11:37–40, 11:44, 29:14",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/11"
    }
   },
   {
@@ -357,7 +383,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 2:127"
+    "reference": "Quran 2:127",
+    "url": "https://quranenc.com/ar/browse/russian_rwwad/2"
    }
   },
   {
@@ -376,7 +403,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 21:87"
+    "reference": "Quran 37:139–142, 21:87–88 · Jāmiʿ at-Tirmidhī 3505",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/37"
    }
   },
   {
@@ -394,7 +422,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · TEVRAT · Ṣaḥīḥ Muslim 8a · Quran 6:154, 5:44",
+    "url": "https://islamansiklopedisi.org.tr/tevrat"
    }
   },
   {
@@ -412,7 +442,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 4:163, 17:55, 38:20 · Ṣaḥīḥ al-Bukhārī 5048",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/4"
    }
   },
   {
@@ -430,7 +462,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 5:46, 4:158, 4:171",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/5"
    }
   },
   {
@@ -448,7 +482,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 34:12, 27:16–19, 38:35–37",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/34"
    }
   },
   {
@@ -462,11 +498,13 @@
     "Nuh"
    ],
    "answer": 0,
-   "info": "Ayyub alayhissalom sogʻligʻi, mol-mulki va farzandlaridan ayrilgan, ammo shikoyat qilmagan. Alloh unga shifo berib, neʼmatlarini qaytargan — uning sabri moʻminlar uchun namuna.",
+   "info": "Ayyub dardini Rabbiga aytdi. Alloh uning duosini qabul qilib, musibatini aritdi va sabrini maqtadi.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 21:83–84, 38:41–44",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/21"
    }
   },
   {
@@ -484,7 +522,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Ṣaḥīḥ al-Bukhārī 3390 · TDV · YA‘KŪB · Quran 12:6, 12:38",
+    "url": "https://sunnah.com/bukhari:3390"
    }
   },
   {
@@ -503,7 +543,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 12:3"
+    "reference": "Quran 12:10, 12:15, 12:19, 12:3",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/12"
    }
   },
   {
@@ -522,7 +563,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 20:29–36"
+    "reference": "Quran 20:29–32, 20:36, 28:34, 19:53",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/20"
    }
   },
   {
@@ -541,13 +583,14 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 19:7"
+    "reference": "Quran 19:7–8, 3:39",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/19"
    }
   },
   {
    "id": "prophet_count",
    "cat": "prophets",
-   "q": "Qurʼonda nechta paygʻambarning nomi zikr qilingan?",
+   "q": "Qur’onda nomi keltirilgan payg‘ambarlarning an’anaviy ro‘yxatida nechta ism bor?",
    "options": [
     "25",
     "12",
@@ -560,7 +603,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 40:78"
+    "reference": "Islamweb 84425 · Quran 6:83–86, 40:78",
+    "url": "https://www.islamweb.net/amp/en/fatwa/84425/"
    }
   },
   {
@@ -579,7 +623,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 33:40"
+    "reference": "Quran 33:40 · Ṣaḥīḥ al-Bukhārī 3535",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/33"
    }
   },
   {
@@ -593,11 +638,13 @@
     "Quddus"
    ],
    "answer": 0,
-   "info": "Paygʻambarimiz ﷺ Makkada Fil yilida — taxminan milodiy 570 yilda tugʻilganlar. U zot Quraysh qabilasining Hoshim urugʻidan edilar.",
+   "info": "Payg‘ambarimiz ﷺ Fil yilida Makkada tug‘ilganlar. Ular Quraysh qabilasining Banu Hoshim urug‘idan edilar.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · MUHAMMED",
+    "url": "https://islamansiklopedisi.org.tr/muhammed"
    }
   },
   {
@@ -611,17 +658,19 @@
     "Fotima"
    ],
    "answer": 0,
-   "info": "Onalari — Omina binti Vahb. Paygʻambarimiz ﷺ taxminan olti yoshlarida u vafot etgan, otalari Abdulloh esa u zot tugʻilmasdan oldin vafot etgan edi.",
+   "info": "Payg‘ambarimizning ﷺ onalari Omina binti Vahb edi. Onalari vafot etganida Payg‘ambarimiz ﷺ taxminan olti yoshda edilar.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · ÂMİNE",
+    "url": "https://islamansiklopedisi.org.tr/amine"
    }
   },
   {
    "id": "seerah_nurse",
    "cat": "seerah",
-   "q": "Paygʻambarimiz ﷺni emizgan enaga kim edi?",
+   "q": "Payg‘ambarimizning ﷺ Banu Sa’d qabilasidan bo‘lgan emizikli onalari kim edi?",
    "options": [
     "Halima Saʼdiya",
     "Omina",
@@ -633,7 +682,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · HALÎME",
+    "url": "https://islamansiklopedisi.org.tr/halime"
    }
   },
   {
@@ -651,7 +702,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · HATİCE · Ṣaḥīḥ al-Bukhārī 3",
+    "url": "https://islamansiklopedisi.org.tr/hatice"
    }
   },
   {
@@ -669,7 +722,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Ṣaḥīḥ al-Bukhārī 3902 · TDV · MUHAMMED",
+    "url": "https://sunnah.com/bukhari:3902"
    }
   },
   {
@@ -687,7 +742,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Ṣaḥīḥ al-Bukhārī 3902 · TDV · MUHAMMED",
+    "url": "https://sunnah.com/bukhari:3902"
    }
   },
   {
@@ -701,11 +758,13 @@
     "Isro"
    ],
    "answer": 0,
-   "info": "Hijrat milodiy 622 yilda boʻlgan. Oʻsha paytda Yasrib deb atalgan Madinada birinchi musulmon jamiyati shakllangan.",
+   "info": "622-yilda Payg‘ambarimiz ﷺ Makkadan o‘sha paytda Yasrib deb atalgan Madinaga hijrat qildilar.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · HİCRET",
+    "url": "https://islamansiklopedisi.org.tr/hicret"
    }
   },
   {
@@ -723,13 +782,15 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · HİCRET · TDV · TAKVİM",
+    "url": "https://islamansiklopedisi.org.tr/hicret"
    }
   },
   {
    "id": "seerah_companion_hijra",
    "cat": "seerah",
-   "q": "Hijratda Paygʻambarimiz ﷺga kim hamroh boʻlgan?",
+   "q": "Hijrat paytida Savr g‘orida Payg‘ambarimiz ﷺ bilan birga kim yashiringan?",
    "options": [
     "Abu Bakr",
     "Umar",
@@ -737,12 +798,13 @@
     "Usmon"
    ],
    "answer": 0,
-   "info": "Abu Bakr roziyallohu anhu Paygʻambarimiz ﷺ bilan Savr gʻorida uch kun yashiringan. Bu Qurʼonda zikr qilingan (9:40).",
+   "info": "Qur’onning 9:40 oyatida g‘ordagi ikki kishi eslanadi. Buxoriyning 3905-hadisida Payg‘ambarimiz ﷺ va Abu Bakr u yerda uch kecha qolganlari aytiladi.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 9:40"
+    "reference": "Ṣaḥīḥ al-Bukhārī 3905 · Ṣaḥīḥ al-Bukhārī 3653 · Quran 9:40",
+    "url": "https://sunnah.com/bukhari:3905"
    }
   },
   {
@@ -760,7 +822,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · Mİ‘RAC · Ṣaḥīḥ al-Bukhārī 3207 · Quran 17:1",
+    "url": "https://islamansiklopedisi.org.tr/mirac"
    }
   },
   {
@@ -778,7 +842,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · BEDİR GAZVESİ · Ṣaḥīḥ al-Bukhārī 3957 · Ṣaḥīḥ Muslim 1763 · Quran 3:123",
+    "url": "https://islamansiklopedisi.org.tr/bedir-gazvesi"
    }
   },
   {
@@ -792,11 +858,13 @@
     "Salmon Forsiy"
    ],
    "answer": 0,
-   "info": "Bilol Makkada qul boʻlgan va iymoni uchun qiynalgan, toki Abu Bakr uni ozod qilgunga qadar. Paygʻambarimiz ﷺ uni goʻzal va baland ovozi uchun azon aytishga tanlaganlar.",
+   "info": "Bilol ibn Raboh Payg‘ambarimizning ﷺ birinchi muazzinlari edi. Ovozi balandroq bo‘lgani uchun Payg‘ambarimiz ﷺ unga azon aytishni topshirdilar.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · BİLÂL-i HABEŞÎ · Sunan Abī Dāwūd 499",
+    "url": "https://islamansiklopedisi.org.tr/bilal-i-habesi"
    }
   },
   {
@@ -814,13 +882,15 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · HÜCRE-i SAÂDET · Ṣaḥīḥ al-Bukhārī 1392",
+    "url": "https://islamansiklopedisi.org.tr/hucre-i-saadet"
    }
   },
   {
    "id": "seerah_first_caliph",
    "cat": "seerah",
-   "q": "Birinchi roshid xalifa kim?",
+   "q": "Ahli sunna an’anasiga ko‘ra to‘rt roshid xalifaning birinchisi kim?",
    "options": [
     "Abu Bakr",
     "Umar",
@@ -832,7 +902,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · HULEFÂ-yi RÂŞİDÎN",
+    "url": "https://islamansiklopedisi.org.tr/hulefa-yi-rasidin"
    }
   },
   {
@@ -984,7 +1056,7 @@
   {
    "id": "fiqh_adhan",
    "cat": "fiqh",
-   "q": "Namozga chaqiriq nima deb ataladi?",
+   "q": "Namoz vaqti kirganini bildiradigan chaqiriq nima deb ataladi?",
    "options": [
     "Azon",
     "Iqomat",
@@ -1020,7 +1092,7 @@
   {
    "id": "fiqh_first_qibla",
    "cat": "fiqh",
-   "q": "Musulmonlarning birinchi qiblasi qayer boʻlgan?",
+   "q": "Hijratdan keyin Madinadagi musulmonlarning birinchi qiblasi qayer boʻlgan?",
    "options": [
     "Masjidi Aqso",
     "Kaʼba",
@@ -1039,7 +1111,7 @@
   {
    "id": "fiqh_zakat",
    "cat": "fiqh",
-   "q": "Mol-mulkdan har yili beriladigan farz sadaqa nima deb ataladi?",
+   "q": "Islomning besh ruknidan qaysi biri mol-mulkdan majburiy ulush berishni talab qiladi?",
    "options": [
     "Zakot",
     "Sadaqa",
@@ -1047,7 +1119,7 @@
     "Fidya"
    ],
    "answer": 0,
-   "info": "Zakot — Islomning besh ruknidan biri. Odatda u nisobga yetgan va bir yil turgan jamgʻarmaning 2,5 foizini tashkil qiladi.",
+   "info": "Nisobga yetgan pul jamgʻarmasidan bir qamariy yil oʻtgach, odatda, 2,5 foiz zakot beriladi.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
@@ -1065,7 +1137,7 @@
     "Fidya"
    ],
    "answer": 0,
-   "info": "Fitr sadaqasi oʻzi va oilasi uchun beriladi, toki kambagʻallar ham bayramni nishonlay olsinlar. U hayit namozidan oldin berilishi kerak.",
+   "info": "Fitr sadaqasi muhtojlarni oziq-ovqat bilan taʼminlashga yordam beradi. Ibn Umar rivoyatiga koʻra, Paygʻambar ﷺ uni odamlar hayit namoziga chiqishidan oldin berishni buyurganlar.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
@@ -1137,7 +1209,7 @@
     "Mino va Arofat"
    ],
    "answer": 0,
-   "info": "Saʼy kichik Ismoilga suv izlab, Safo va Marva tepaliklari orasida yetti marta yugurgan Hojarni eslatadi (2:158).",
+   "info": "Qurʼonda Safo va Marva zikr qilingan (2:158). Hadisda Hojar Ismoilga suv izlab, bu ikki tepalik orasidagi yoʻlni yetti marta bosib oʻtgani aytiladi (Buxoriy, 3364).",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
@@ -1148,7 +1220,7 @@
   {
    "id": "fiqh_hajj_month",
    "cat": "fiqh",
-   "q": "Haj qaysi oyda ado etiladi?",
+   "q": "Arafotda turish ham kiradigan asosiy haj amallari qaysi oyda bajariladi?",
    "options": [
     "Zulhijja",
     "Ramazon",
@@ -1229,7 +1301,7 @@
     "Tasnim"
    ],
    "answer": 0,
-   "info": "Zamzam bulogʻi Hojar oʻgʻli Ismoilga suv izlaganida Allohning rahmati bilan paydo boʻlgan. U ming yillardan beri qurimaydi.",
+   "info": "Zamzam bulogʻi Hojar oʻgʻli Ismoilga suv izlaganida Allohning rahmati bilan paydo boʻlgan.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
@@ -1247,11 +1319,13 @@
     "Allohdan magʻfirat soʻrayman"
    ],
    "answer": 0,
-   "info": "Bu soʻzlar bilan biz Allohni ulugʻlaymiz va Uni har qanday nuqsondan pok deb bilamiz. Namozdan keyin uni 33 marta aytish odat boʻlgan.",
+   "info": "Bu so‘zlar Alloh har qanday nuqsondan pokligini bildiradi. Muslimning 597a hadisida namozdan keyin bu zikrni 33 marta aytish bayon qilingan.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Ṣaḥīḥ Muslim 597a · TDV · SÜBHANALLAH · Quran 37:180",
+    "url": "https://sunnah.com/muslim:597a"
    }
   },
   {
@@ -1265,11 +1339,13 @@
     "Alloh buyukdir"
    ],
    "answer": 0,
-   "info": "Musulmonlar har qanday holatda — xursandchilikda ham, qiyinchilikda ham bu soʻzlar bilan Allohga shukr qiladilar. «Fotiha» basmaladan keyin shu soʻzlar bilan boshlanadi.",
+   "info": "Bu so‘zlar bilan Allohga hamd aytiladi. «Fotiha» surasining 1:2 oyati shu so‘zlar bilan boshlanadi.",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Quran 1:2 · TDV · HAMD",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/1"
    }
   },
   {
@@ -1277,7 +1353,7 @@
    "cat": "arabic",
    "q": "«Allohu akbar» nimani anglatadi?",
    "options": [
-    "Alloh buyukdir",
+    "Alloh hammadan buyukdir",
     "Hamd Allohgadir",
     "Allohdan oʻzga iloh yoʻq",
     "Alloh pokdir"
@@ -1287,7 +1363,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · TEKBİR · Sunan Abī Dāwūd 499",
+    "url": "https://islamansiklopedisi.org.tr/tekbir"
    }
   },
   {
@@ -1306,7 +1384,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 18:23–24"
+    "reference": "Quran 18:23–24, 18:39 · TDV · İNŞALLAH · TDV · MÂŞALLAH",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/18"
    }
   },
   {
@@ -1324,7 +1403,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Ṣaḥīḥ al-Bukhārī 6307 · Quran 71:10",
+    "url": "https://sunnah.com/bukhari:6307"
    }
   },
   {
@@ -1343,7 +1424,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 2:153"
+    "reference": "Quran 2:153 · TDV · SABIR",
+    "url": "https://quranenc.com/ar/browse/russian_rwwad/2"
    }
   },
   {
@@ -1362,7 +1444,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 14:7"
+    "reference": "Quran 14:7, 34:13 · TDV · ŞÜKÜR",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/14"
    }
   },
   {
@@ -1376,12 +1459,13 @@
     "Sadaqa"
    ],
    "answer": 0,
-   "info": "Buxoriy va Muslim rivoyat qilgan mashhur hadis amallar niyatlarga koʻra ekani bilan boshlanadi. Yaxshi niyat oddiy ishni ham ibodatga aylantiradi.",
+   "info": "Niyat — insonning qalbidagi maqsad. Amallar niyatga qarab baholanadi (Buxoriy 1, Muslim 1907a).",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "Al-Buxoriy va Muslim (bankda raqamlari koʻrsatilmagan)"
+    "reference": "Ṣaḥīḥ al-Bukhārī 1 · Ṣaḥīḥ Muslim 1907a",
+    "url": "https://sunnah.com/bukhari:1"
    }
   },
   {
@@ -1399,7 +1483,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · BEREKET · Ṣaḥīḥ al-Bukhārī 2079 · Quran 7:96, 11:73",
+    "url": "https://islamansiklopedisi.org.tr/bereket"
    }
   },
   {
@@ -1417,13 +1503,15 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "TDV · İSLÂM · Quranic Arabic Corpus · س ل م · Quran 2:131, 3:19",
+    "url": "https://islamansiklopedisi.org.tr/islam"
    }
   },
   {
    "id": "ayah_ikhlas",
    "cat": "ayah",
-   "q": "«Ixlos» surasi oyatini davom ettiring:",
+   "q": "«Ixlos» surasida bundan keyin qaysi oyat keladi?",
    "options": [
     "اللَّهُ الصَّمَدُ",
     "الرَّحْمَٰنِ الرَّحِيمِ",
@@ -1436,14 +1524,15 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "«Ixlos» surasi, 1–2-oyatlar"
+    "reference": "Qurʼon 112:1–2, 35:15",
+    "url": "https://quranenc.com/ar/browse/russian_rwwad/112"
    },
    "arabic": "قُلْ هُوَ اللَّهُ أَحَدٌ"
   },
   {
    "id": "ayah_fatiha_2",
    "cat": "ayah",
-   "q": "«Fotiha» surasi oyatini davom ettiring:",
+   "q": "«Fotiha» surasida bundan keyin qaysi oyat keladi?",
    "options": [
     "الرَّحْمَٰنِ الرَّحِيمِ",
     "اللَّهُ الصَّمَدُ",
@@ -1456,7 +1545,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "«Fotiha» surasi, 2–3-oyatlar"
+    "reference": "Qurʼon 1:2–3",
+    "url": "https://quranenc.com/ar/browse/russian_rwwad/1"
    },
    "arabic": "الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ"
   },
@@ -1476,14 +1566,15 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "«Fotiha» surasi, 5-oyat"
+    "reference": "«Fotiha» surasi, 5-oyat · Qurʼon 1:5",
+    "url": "https://quranenc.com/ar/browse/russian_rwwad/1"
    },
    "arabic": "إِيَّاكَ نَعْبُدُ"
   },
   {
    "id": "ayah_asr",
    "cat": "ayah",
-   "q": "«Asr» surasi oyatini davom ettiring:",
+   "q": "«Asr» surasida bundan keyin qaysi oyat keladi?",
    "options": [
     "إِنَّ الْإِنسَانَ لَفِي خُسْرٍ",
     "الرَّحْمَٰنِ الرَّحِيمِ",
@@ -1491,19 +1582,20 @@
     "اللَّهُ الصَّمَدُ"
    ],
    "answer": 0,
-   "info": "«Asr» surasi, 1–2-oyatlar. Imom Shofeiy aytganlar: agar odamlar faqat shu sura haqida tafakkur qilsalar, ularga kifoya qilardi.",
+   "info": "Vaqtga qasamdan keyin inson ziyonda ekani aytiladi. Uchinchi oyatda kimlar bundan mustasno ekani tushuntiriladi (103:1–3).",
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "«Asr» surasi, 1–2-oyatlar"
+    "reference": "Qurʼon 103:1–3",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/103"
    },
    "arabic": "وَالْعَصْرِ"
   },
   {
    "id": "ayah_falaq",
    "cat": "ayah",
-   "q": "«Falaq» surasi oyatini davom ettiring:",
+   "q": "«Falaq» surasida bundan keyin qaysi oyat keladi?",
    "options": [
     "مِن شَرِّ مَا خَلَقَ",
     "مَلِكِ النَّاسِ",
@@ -1516,14 +1608,15 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "«Falaq» surasi, 1–2-oyatlar"
+    "reference": "Qurʼon 113:1–2 · Ṣaḥīḥ al-Bukhārī 4976",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/113"
    },
    "arabic": "قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ"
   },
   {
    "id": "ayah_nas",
    "cat": "ayah",
-   "q": "«Nos» surasi oyatini davom ettiring:",
+   "q": "«Nos» surasida bundan keyin qaysi oyat keladi?",
    "options": [
     "مَلِكِ النَّاسِ",
     "مِن شَرِّ مَا خَلَقَ",
@@ -1536,14 +1629,15 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "«Nos» surasi, 1–2-oyatlar"
+    "reference": "Qurʼon 114:1–2 · Ṣaḥīḥ al-Bukhārī 5017",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/114"
    },
    "arabic": "قُلْ أَعُوذُ بِرَبِّ النَّاسِ"
   },
   {
    "id": "ayah_kawthar",
    "cat": "ayah",
-   "q": "«Kavsar» surasi oyatini davom ettiring:",
+   "q": "«Kavsar» surasida bundan keyin qaysi oyat keladi?",
    "options": [
     "فَصَلِّ لِرَبِّكَ وَانْحَرْ",
     "إِنَّ الْإِنسَانَ لَفِي خُسْرٍ",
@@ -1556,7 +1650,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "«Kavsar» surasi, 1–2-oyatlar"
+    "reference": "Qurʼon 108:1–2",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/108"
    },
    "arabic": "إِنَّا أَعْطَيْنَاكَ الْكَوْثَرَ"
   },
@@ -5764,7 +5859,7 @@
    "id": "l2x_mustard_hidden_locations",
    "cat": "quran",
    "difficulty": 2,
-   "q": "Luqmonning 31:16 dagi nasihatida yashirin xantal doni uchun qaysi joylar sanalgan?",
+   "q": "Luqmonning nasihatida xantal doni ogʻirligidagi amal qayerda yashiringan boʻlishi mumkin (31:16)?",
    "options": [
     "Qoya ichida, osmonlarda yoki yerda",
     "Dengizda, kemada yoki bog‘da",
@@ -5804,7 +5899,7 @@
    "id": "l2x_words_and_deeds_rise",
    "cat": "quran",
    "difficulty": 2,
-   "q": "35:10 da yaxshi so‘z va solih amal qanday bog‘langan?",
+   "q": "«Ruvvod» tarjima markazining 35:10 oyati tarjimasida yaxshi soʻz va solih amal qanday bogʻlangan?",
    "options": [
     "Yaxshi so‘z ko‘tariladi, solih amal uni yuksaltiradi",
     "Yaxshi so‘z yoziladi, amal esa garov bo‘ladi",
@@ -5815,7 +5910,7 @@
    "info": "Oyat yaxshi so‘zni solih amal bilan bog‘laydi va barcha izzat Allohga tegishli ekanini bildiradi.",
    "contentVersion": 1,
    "source": {
-    "reference": "Quran 35:10",
+    "reference": "Quran 35:10 · Rowwad Translation Center (ru)",
     "url": "https://quranenc.com/en/browse/russian_rwwad/35",
     "translationVersion": 1
    }
@@ -6106,7 +6201,7 @@
    "difficulty": 3,
    "q": "Zulqarnayn to‘siq uchun haq taklif qilinganda nima so‘radi?",
    "options": [
-    "Rabbining ne’matini afzal bilib, kuch bilan yordam so‘radi",
+    "Toʻsiq qurishda unga oʻz kuchlari bilan yordam berishni",
     "Taklif qilingan haqni ikki baravar oshirishni",
     "Qishloq ustidan hokimiyatni berishni",
     "Barcha oziq-ovqat zaxirasini keltirishni"
@@ -6244,9 +6339,9 @@
    "id": "l3_musa_helper_purpose",
    "cat": "prophets",
    "difficulty": 3,
-   "q": "Muso Horunni yordamchi qilishni nima uchun so‘radi?",
+   "q": "20:29–32 oyatlarida Muso Horunni o‘ziga yordamchi qilishni so‘raganda nimani tiladi?",
    "options": [
-    "Uni quvvatlash va ishiga sherik qilish uchun",
+    "Musoni Horun orqali quvvatlash va Horunni uning ishiga sherik qilish",
     "Horunni xalq bilan qoldirib, Fir’avnga yolg‘iz borish",
     "Horunga Kitobni saqlash va bolalarni o‘qitishni topshirish",
     "Horunga faqat Fir’avnning savollariga javob berishni topshirish"
@@ -6366,7 +6461,7 @@
    "difficulty": 3,
    "q": "Malikaning sovg‘adan maqsadi va Sulaymonning javobi qanday mos keladi?",
    "options": [
-    "Elchilar qanday javob bilan qaytishini ko‘rish; Allohning bergani afzal",
+    "Elchilar qanday javob olib kelishini bilish. Alloh bergan ne’mat taklif etilgan boylikdan afzal",
     "Qurilish haqini to‘lash; taklif qilingan boylik kam",
     "Asirlarni ozod qilish; Allohning bergani afzal",
     "Mag‘lubiyatni tan olish; sovg‘a yillik o‘lpon sifatida olindi"
@@ -6466,7 +6561,7 @@
    "difficulty": 3,
    "q": "Musoning Madyandagi xizmat shartlari qanday edi?",
    "options": [
-    "Sakkiz yil; o‘n yil ixtiyoriy; har ikki muddatda e’tiroz yo‘q",
+    "Sakkiz yil, xohlasa o‘n yilgacha. Har ikki muddat ham qabul qilinadi",
     "O‘n yil; sakkiz yil to‘lov bilan; aks holda e’tiroz",
     "Yetti yil; o‘n yil majburiy; qisqasi qabul qilinmaydi",
     "Sakkiz yil, nikohdan so‘ng yana o‘n yil; ikkisi ham shart"
@@ -7544,7 +7639,7 @@
    "id": "l3x_waiting_proposal_contract",
    "cat": "fiqh",
    "difficulty": 3,
-   "q": "Kutish muddati tugashidan oldin sovchilikka ishora va nikoh tuzish qanday farqlanadi? (2:235)",
+   "q": "Eri vafot etgan ayolning idda muddati davomida sovchilikka ishora qilish bilan nikoh tuzish oʻrtasida qanday farq bor? (2:235)",
    "options": [
     "Ishora joiz; nikoh muddat tugaguncha tuzilmaydi",
     "Ishora ham nikoh ham muddat tugashidan oldin joiz",
@@ -8186,7 +8281,7 @@
    "difficulty": 3,
    "q": "12:19 da Yusufni kim topdi va keyin nima bo‘ldi?",
    "options": [
-    "Suvchi chelak tushirdi; uni mol sifatida yashirishdi",
+    "Suvchi chelak tushirdi, keyin Yusufni mol sifatida yashirishdi",
     "Cho‘pon ovoz eshitdi; uni otasiga olib borishdi",
     "Soqchi quduqni ko‘rdi; uni podshohga keltirishdi",
     "Savdogar ko‘ylakni ko‘rdi; uni uyiga jo‘natishdi"
@@ -8272,7 +8367,7 @@
     "Sigir boqish; qushlar cho‘qigan nonni ko‘tarish"
    ],
    "answer": 0,
-   "info": "Bir yigit sharob siqishni, boshqasi boshidagi non va qushlarni aytadi.",
+   "info": "Yigitlardan biri tushida sharob uchun uzum siqayotganini ko‘rdi. Ikkinchisi boshida non olib ketayotganini va qushlar uni cho‘qiyotganini ko‘rdi.",
    "contentVersion": 1,
    "source": {
     "reference": "Quran 12:36",
@@ -8386,7 +8481,7 @@
    "difficulty": 3,
    "q": "Yusuf nega akalarining molini yuklariga qaytarishni buyuradi (12:62)?",
    "options": [
-    "Uyda tanib, balki yana qaytishlari uchun",
+    "Uyda o‘z mollarini tanib, balki qaytib kelishlari uchun",
     "Soqchilar topib, ularni ushlashi uchun",
     "Ota yo‘qolgan ko‘ylakni tanishi uchun",
     "Yo‘lda podshohga sotishlari uchun"
@@ -8584,19 +8679,19 @@
    "id": "l3n_fear_comparison",
    "cat": "prophets",
    "difficulty": 3,
-   "q": "6:81 da Ibrohim qo‘rquvning qaysi ikki holatini solishtiradi?",
+   "q": "Ibrohim 6:81 oyatida qaysi ikki munosabatni taqqoslaydi?",
    "options": [
-    "Uning ularning sheriklaridan qo‘rqishi va ularning dalilsiz shirkdan qo‘rqmasligi",
-    "Uning ularning sheriklaridan qo‘rqishi va ularning dalilsiz shirkdan qo‘rqishi",
-    "Uning Allohdan qo‘rqmasligi va ularning Undan qo‘rqishi",
-    "Ularning sheriklardan qo‘rqishi va uning yanada qo‘rqish talabi"
+    "U nega butlardan qo‘rqishi kerakligini so‘raydi. Ular esa dalilsiz Allohga sherik qo‘shishdan qo‘rqmaydi",
+    "U butlardan qo‘rqishini aytadi. Ular ham Allohga sherik qo‘shishdan qo‘rqadi",
+    "U Allohdan qo‘rqmasligini aytadi, qavmi esa Allohdan qo‘rqadi",
+    "Ular butlardan qo‘rqadi, u esa butlardan yanada ko‘proq qo‘rqishga chaqiradi"
    ],
    "answer": 0,
-   "info": "U butlardan qo‘rqishni talab qilib, dalilsiz shirkdan qo‘rqmaydiganlarga savol beradi.",
+   "info": "Ibrohim 6:80 oyatida butlardan qo‘rqmasligini aytadi. 6:81 oyatida esa qavmi nega dalilsiz Allohga sherik qo‘shishdan qo‘rqmasligini so‘raydi.",
    "contentVersion": 1,
    "source": {
-    "reference": "Quran 6:81",
-    "url": "https://quranenc.com/en/browse/russian_rwwad/6",
+    "reference": "Quran 6:80–81",
+    "url": "https://quranenc.com/fr/browse/russian_rwwad/6",
     "translationVersion": 1
    }
   },
@@ -8715,7 +8810,7 @@
    "info": "Oyat sindirilganlar orasida eng katta butni ajratib, odamlar unga murojaat qilishini aytadi.",
    "contentVersion": 1,
    "source": {
-    "reference": "Quran 21:58",
+    "reference": "Quran 21:58 · Ibn Kathir (Abridged) · 21:58",
     "url": "https://quranenc.com/en/browse/russian_rwwad/21",
     "translationVersion": 1
    }
@@ -8826,16 +8921,16 @@
    "difficulty": 3,
    "q": "11:44 ga qaysi buyruqlar va to‘xtash joyi mos?",
    "options": [
-    "Yer suvni yutadi, osmon to‘xtaydi; kema Judiyda",
-    "Yer suvni yutadi, osmon to‘xtaydi; kema Turda",
-    "Osmon suvni yutadi, yer to‘xtaydi; kema Judiyda",
+    "Yer suvni yutadi, yomg‘ir to‘xtaydi, kema Judiyda to‘xtaydi",
+    "Yer suvni yutadi, yomg‘ir to‘xtaydi, kema Turda to‘xtaydi",
+    "Osmon suvni yutadi, yer quriydi, kema Judiyda to‘xtaydi",
     "Yer suv chiqaradi, osmon yomg‘irni kuchaytiradi; kema Arafotda"
    ],
    "answer": 0,
    "info": "Oyat yer va osmon buyruqlarini ajratib, kemaning to‘xtash joyini Judiy deb ataydi.",
    "contentVersion": 1,
    "source": {
-    "reference": "Quran 11:44",
+    "reference": "Quran 11:44 · Ibn Kathir (Abridged) · 11:44",
     "url": "https://quranenc.com/en/browse/russian_rwwad/11",
     "translationVersion": 1
    }
