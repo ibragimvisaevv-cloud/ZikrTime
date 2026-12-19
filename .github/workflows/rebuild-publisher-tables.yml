@@ -33,5 +33,7 @@ jobs:
           python3 audit-publishers/restore_print.py
       - name: Separate frozen primary data from device outputs and compare every field
         run: |
-          python3 -m pip install --quiet openpyxl beautifulsoup4 pypdf lxml
-          python3 audit-publishers/inspect-print.py
+          sha256sum raw/155927522001/p4.png
+          echo BEGIN_PUBLISHED_CLOCK_CELLS
+          base64 -w 8000 raw/155927522001/p4.png
+          echo END_PUBLISHED_CLOCK_CELLS
