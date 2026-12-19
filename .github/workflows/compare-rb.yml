@@ -1,0 +1,32 @@
+name: Check Bashkortostan municipal calendars
+on:
+  push:
+    branches: [ci/dec-rb]
+    paths: ['tools/rb/check.py','.github/workflows/compare-rb.yml']
+permissions:
+  contents: write
+jobs:
+  calendars:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 tools/rb/check.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rb-raw
+          path: rb-raw/
+      - if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add rb-check
+          git commit -m "Archive verification of public DUM RB prayer calendar rows"
+          gh auth setup-git
+          git push origin HEAD:refs/heads/ci/dec-rb
