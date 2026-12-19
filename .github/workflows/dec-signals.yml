@@ -25,6 +25,7 @@ jobs:
           mkdir -p fixtures
           gh run download 50537186678 -n Android-58-debug -D android-out
           cp "$(find android-out -name '*.apk' -print -quit)" fixtures/current.apk
+          keytool -genkeypair -keystore fixtures/test.jks -storepass android -keypass android -alias test -dname 'CN=Disposable Widget Test' -keyalg RSA -keysize 2048 -validity 2
       - name: Build non-idle UI snapshot fixture
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0' >/dev/null
