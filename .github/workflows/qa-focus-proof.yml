@@ -1,0 +1,51 @@
+name: Collect Android test screenshots and measured process counters
+on:
+  push:
+    branches: [ci/dec-focuslimits]
+    paths: ['.github/workflows/qa-focus-proof.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  proof:
+    name: proof-${{ matrix.label }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - {rid: 50539031706, code: 58, label: 'before-demo', samples: '01-no-usage 02-two-selected 06-demo'}
+          - {rid: 50539523034, code: 58, label: 'after-demo', samples: '05-enabled 06-demo 07-unselected'}
+          - {rid: 50539031706, code: 57, label: 'signed-block', samples: '03-minimum 08-exhausted 11-feedback-1'}
+    steps:
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RID: ${{ matrix.rid }}
+          CODE: ${{ matrix.code }}
+          SAMPLES: ${{ matrix.samples }}
+        run: |
+          set -eu
+          gh run download "$RID" -R "$GITHUB_REPOSITORY" -n "focus-$CODE" -D fixture
+          mkdir result
+          cp fixture/events.json result/
+          for n in $SAMPLES; do
+            test -f "fixture/$n.png" || continue
+            convert "fixture/$n.png" -resize 550x -quality 83 "result/$n.jpg"
+          done
+          if [[ -f fixture/frames.txt ]]; then
+            grep -E "[Tt]otal frames|Janky frames|percentile|deadline missed|missed vsync" fixture/frames.txt | head -40 > result/frames.txt || true
+          fi
+          if [[ -f fixture/memory.txt ]]; then
+            grep -E "^ *TOTAL|^ *Activities:|Native Heap|Java Heap" fixture/memory.txt | head -20 > result/memory.txt || true
+          fi
+          if [[ -f fixture/crashes.txt ]]; then
+            grep -c 'FATAL EXCEPTION' fixture/crashes.txt > result/fatal-count.txt || true
+          fi
+          cd result
+          zip -q -9 ../sample.zip *
+          cd ..
+          sha256sum sample.zip
+          base64 -w 3200 sample.zip | sed -e 's/^/IMAGE_ZIP /'
