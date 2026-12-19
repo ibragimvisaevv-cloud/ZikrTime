@@ -1,0 +1,47 @@
+name: Build network-free Android 58 for full restart verification
+on:
+  push:
+    branches: [ci/dec-access-58]
+    paths: ['.github/workflows/dec-access-reboot-build.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: b717d00a6988b0698c0b86e3581c97e4025f67ea
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Assemble QA package without network permission
+        run: |
+          set -euo pipefail
+          sed -i 's|android:name="android.permission.INTERNET" />|android:name="android.permission.INTERNET" tools:node="remove" />|' app/src/main/AndroidManifest.xml
+          bash gradlew :app:assembleDebug --console=plain
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          "$aapt" dump permissions "$apk" > permissions.txt
+          if grep -F 'android.permission.INTERNET' permissions.txt; then exit 1; fi
+          git rev-parse HEAD
+          cat permissions.txt
+          grep -q 'android.permission.RECEIVE_BOOT_COMPLETED' permissions.txt
+          "$aapt" dump xmltree "$apk" AndroidManifest.xml > manifest.txt
+          if grep -F 'android.permission.INTERNET' manifest.txt; then exit 1; fi
+          grep -e 'BOOT_COMPLETED' -e 'BootReceiver' manifest.txt
+          sha256sum "$apk"
+          git grep -n -i 'adb reboot' -- .github tools || true
+          find app/src/main/java -name '*.kt' | grep -E '(Alarm|Schedul|Receiver|Store|Reading|Reminder|Boot).*\.kt' | sort
+      - uses: actions/upload-artifact@v4
+        with:
+          name: restart-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 1
+          compression-level: 0
+    
