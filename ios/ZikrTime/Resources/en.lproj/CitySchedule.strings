@@ -1,0 +1,14 @@
+"s_city_plan" = "Schedule for %1$@";
+"s_calc_place" = "Calculation · %1$@";
+"s_change" = "Change source";
+"s_advanced" = "Other calculation methods";
+"s_reset" = "Use times without adjustments";
+"s_included" = "Saved with the app · %1$@";
+"s_no_stamp" = "Saved on this device · update date unknown";
+"s_missing" = "No local data for this date. Using the backup calculation.";
+"s_no_change" = "No new data for this day";
+"s_refresh" = "Refresh";
+"s_link" = "Open source";
+"s_adjust" = "Adjust %1$@ by %2$@ min";
+"s_backup" = "These settings affect only the backup calculation. Adjustments apply to both sources.";
+"s_try_again" = "Could not open the link";

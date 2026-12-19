@@ -21,6 +21,13 @@ enum Fmt {
         formatter(uses24h ? "HH:mm" : "h:mm a", zone: PrayerSchedule.zone).string(from: date)
     }
 
+    @MainActor static func prayer(_ date: Date, day: LocalDay) -> String {
+        let local = LocalDay(date, in: PrayerSchedule.zone)
+        let time = clock(date)
+        guard local != day else { return time }
+        return L(local < day ? "regional_previous_day" : "regional_next_day", time)
+    }
+
     /// Только цифры («5:29») — для крупных часов, где AM/PM пишется отдельно.
     @MainActor static func clockDigits(_ date: Date) -> String {
         formatter(uses24h ? "HH:mm" : "h:mm", zone: PrayerSchedule.zone).string(from: date)

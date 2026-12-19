@@ -14,6 +14,7 @@ struct OnboardingView: View {
         case 0: languageStep
         case 1: welcomeStep
         case 2: cityStep
+        case 3: scheduleStep
         default: AppGuideView { store.onboarded = true }
         }
     }
@@ -87,12 +88,22 @@ struct OnboardingView: View {
             CityPicker { city in
                 store.city = city
                 step = 3
+                Task { await OnlineTimes.shared.refresh(force: true) }
+            }
+        }
+    }
+
+    private var scheduleStep: some View {
+        Page {
+            CitySchedulePanel()
+            PrimaryButton(title: L("action_continue")) {
+                step = 4
                 Task {
                     if !QA.active { await PrayerNotifications.requestPermission() }
-                    await OnlineTimes.shared.refresh(force: true)
                     await Lifecycle.reschedule()
                 }
             }
+            TonalButton(title: L("action_back")) { step = 2 }
         }
     }
 }

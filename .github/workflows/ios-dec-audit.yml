@@ -1,5 +1,6 @@
 name: iOS simulator checks
 on:
+  workflow_dispatch:
   push:
     branches: [ci/dec-ios-audit]
 permissions:
@@ -7,7 +8,7 @@ permissions:
 jobs:
   simulator:
     runs-on: macos-26
-    timeout-minutes: 38
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
         with:
@@ -44,6 +45,11 @@ jobs:
           xcodegen generate --spec project.yml
           pod install --deployment
 
+      - name: Compare six Swift times with the Android export
+        id: parity
+        continue-on-error: true
+        run: python3 ios/Tests/compare_calendar.py
+
       - name: Boot available iPhone 17 with iOS 26
         timeout-minutes: 6
         run: |
@@ -54,6 +60,7 @@ jobs:
           xcrun simctl bootstatus "$sim" -b | tee ci-out/boot.log
 
       - name: Build native app and test bundle
+        id: build
         timeout-minutes: 19
         run: |
           set -euo pipefail
@@ -62,7 +69,21 @@ jobs:
             -derivedDataPath ios/build build-for-testing > ci-out/build.log 2>&1 || { grep -m 100 "error:" ci-out/build.log || tail -50 ci-out/build.log; exit 1; }
           lipo ios/build/Build/Products/Debug-iphonesimulator/ZikrTime.app/ZikrTime -verify_arch arm64
 
+      - name: Select cities, switch calendars and relaunch offline
+        id: journey
+        if: steps.build.outcome == 'success'
+        timeout-minutes: 9
+        run: |
+          set -euo pipefail
+          xcodebuild -workspace ios/ZikrTime.xcworkspace -scheme ZikrTime -configuration Debug \
+            -destination "platform=iOS Simulator,id=$SIM_UDID,arch=arm64" -destination-timeout 45 \
+            -derivedDataPath ios/build -parallel-testing-enabled NO -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 310 -maximum-test-execution-time-allowance 310 \
+            -only-testing:ZikrTimeUITests/CalendarJourneyTests \
+            -resultBundlePath ci-out/Calendar.xcresult test-without-building 2>&1 | tee ci-out/Calendar.log
+
       - name: Test Quran reader, prayer focus and tasbih
+        if: "!cancelled() && steps.build.outcome == 'success'"
         timeout-minutes: 10
         run: |
           set -euo pipefail
@@ -74,6 +95,7 @@ jobs:
             -resultBundlePath ci-out/Reader.xcresult test-without-building 2>&1 | tee ci-out/reader-test.log
 
       - name: Verify the widget timetable
+        if: "!cancelled() && steps.build.outcome == 'success'"
         run: |
           set -euo pipefail
           group=$(xcrun simctl get_app_container "$SIM_UDID" com.zikrtime.ios group.com.zikrtime.ios)
@@ -87,10 +109,45 @@ jobs:
           print(f"{len(times)} ordered prayer events for {data['city']}")
           PY
 
+      - name: Open and capture each of the 146 cities
+        id: coverage
+        if: "!cancelled() && steps.journey.outcome == 'success'"
+        timeout-minutes: 49
+        run: |
+          set -euo pipefail
+          xcodebuild -workspace ios/ZikrTime.xcworkspace -scheme ZikrTime -configuration Debug \
+            -destination "platform=iOS Simulator,id=$SIM_UDID,arch=arm64" -destination-timeout 45 \
+            -derivedDataPath ios/build -parallel-testing-enabled NO -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 400 -maximum-test-execution-time-allowance 400 \
+            -only-testing:ZikrTimeUITests/CalendarCoverageTests \
+            -resultBundlePath ci-out/Cities.xcresult test-without-building 2>&1 | tee ci-out/Cities.log
+
+      - name: Check final calendar coverage
+        if: "!cancelled() && steps.build.outcome == 'success'"
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          log=Path("ci-out/Cities.log").read_text() if Path("ci-out/Cities.log").exists() else ""
+          rows=re.findall(r"IOS_CITY_OK\|([^\r\n]+)",log)
+          Path("ci-out/ui-results.psv").write_text("\n".join(rows))
+          ids=[r.split("|")[0] for r in rows]
+          expected={r.split()[0] for r in Path("ios/Tests/android-expected.txt").read_text().splitlines()}
+          print("UI coverage",len(set(ids)),"of",len(expected),"missing",sorted(expected-set(ids)))
+          assert len(ids)==len(expected) and set(ids)==expected
+          PY
+          test "${{ steps.parity.outcome }}" = success
+
       - name: Collect XCTest results
         if: always()
         timeout-minutes: 2
         run: |
+          for result in Calendar Cities; do
+            if test -d "ci-out/$result.xcresult"; then
+              xcrun xcresulttool get test-results summary --path "ci-out/$result.xcresult" --format json > "ci-out/$result-results.json" || true
+              xcrun xcresulttool export attachments --path "ci-out/$result.xcresult" --output-path "ci-out/$result-screenshots" || true
+            fi
+          done
           if test -d ci-out/Reader.xcresult; then
             xcrun xcresulttool get test-results summary --path ci-out/Reader.xcresult --format json > ci-out/summary.json || true
             if test -s ci-out/summary.json; then

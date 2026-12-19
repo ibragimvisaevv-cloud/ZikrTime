@@ -33,6 +33,7 @@ struct HomeView: View {
                 .glass(cornerRadius: 20, shadow: 6)
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("home_city")
 
             NextPrayerHero(prayer: next.prayer, at: next.time, previous: PrayerSchedule.previousStart(before: now), now: now)
 
@@ -44,18 +45,25 @@ struct HomeView: View {
                 ForEach(Prayer.allCases, id: \.self) { p in
                     PrayerRow(
                         prayer: p,
-                        time: times[p].map(Fmt.clock) ?? "—",
+                        time: times[p].map { Fmt.prayer($0, day: today) } ?? "—",
                         isCurrent: p == current,
                         started: (times[p] ?? now) <= now,
                         done: prayed.contains(p),
                         toggle: { store.setPrayed(today, p, !prayed.contains(p)) }
                     )
                 }
-                Text(PrayerSchedule.sourceLabel(for: today))
-                    .font(.caption)
-                    .foregroundStyle(Brand.secondaryText)
-                    .padding(.horizontal, 8)
-                    .padding(.top, 8)
+                NavigationLink(value: Route.prayerSettings) {
+                    HStack {
+                        Text(PrayerSchedule.sourceLabel(for: today)).multilineTextAlignment(.leading)
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                    }
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(Brand.primary)
+                    .padding(8)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("home_source")
             }
 
             HStack(spacing: 12) {
@@ -120,7 +128,7 @@ private struct NextPrayerHero: View {
     let now: Date
 
     var body: some View {
-        let times = PrayerSchedule.times(for: LocalDay(now))
+        let times = PrayerSchedule.times(for: LocalDay(now, in: PrayerSchedule.zone))
         let night = now < (times[.fajr] ?? now) || now >= (times[.isha] ?? .distantFuture)
         ZStack(alignment: .bottomLeading) {
             GeometryReader { frame in
@@ -167,7 +175,7 @@ private struct NextPrayerHero: View {
     }
 
     private var countdown: some View {
-        let left = max(0, Int(at.timeIntervalSince(now) / 60)) + 1
+        let left = max(0, Int((at.timeIntervalSince(now) / 60).rounded(.up)))
         return Text(L("home_in_time", Fmt.duration(minutes: left)))
             .font(.headline)
             .foregroundStyle(Brand.cream)

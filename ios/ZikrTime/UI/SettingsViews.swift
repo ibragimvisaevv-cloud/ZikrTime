@@ -16,7 +16,7 @@ struct MoreView: View {
                     SettingRow(title: L("settings_city"), subtitle: CityCatalog.shared.displayName(store.city, lang: L10n.code), icon: "mappin.and.ellipse")
                 }
                 NavigationLink(value: Route.prayerSettings) {
-                    SettingRow(title: L("settings_prayer_times"), subtitle: L(store.method.nameKey), icon: "clock")
+                    SettingRow(title: L("settings_prayer_times"), subtitle: PrayerSchedule.sourceLabel(for: LocalDay.today(in: PrayerSchedule.zone)), icon: "clock")
                 }
                 NavigationLink(value: Route.alarm) {
                     SettingRow(title: L("alarm_title"),
@@ -151,6 +151,12 @@ final class LocationFinder: NSObject, ObservableObject, CLLocationManagerDelegat
         manager.desiredAccuracy = kCLLocationAccuracyKilometer
     }
 
+    func cancel() {
+        manager.stopUpdatingLocation()
+        onFound = nil
+        status = .idle
+    }
+
     func locate(_ completion: @escaping (City) -> Void) {
         onFound = completion
         status = .locating
@@ -188,6 +194,7 @@ final class LocationFinder: NSObject, ObservableObject, CLLocationManagerDelegat
            let locality = place.locality ?? place.subAdministrativeArea ?? place.administrativeArea {
             name = locality
         }
+        guard status == .locating else { return }
         status = .idle
         onFound?(City(id: nil, name: name, latitude: location.coordinate.latitude, longitude: location.coordinate.longitude))
     }
@@ -227,7 +234,8 @@ struct CityPicker: View {
             HStack {
                 Image(systemName: "magnifyingglass").foregroundStyle(Brand.secondaryText)
                 TextField(L("city_search"), text: $query)
-                    .textInputAutocapitalization(.words)
+                    .accessibilityIdentifier("city_search")
+                    .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
             }
             .padding(14)
@@ -236,7 +244,7 @@ struct CityPicker: View {
 
             ForEach(catalog.groups, id: \.id) { group in
                 let cities = catalog.cities.filter { c in
-                    c.group == group.id && (q.isEmpty || c.names.values.contains { $0.lowercased().contains(q) })
+                    c.group == group.id && (q.isEmpty || c.id == q || c.names.values.contains { $0.lowercased().contains(q) })
                 }
                 if !cities.isEmpty {
                     SectionLabel(text: group.names[lang] ?? group.names["en"] ?? group.id)
@@ -257,6 +265,7 @@ struct CityPicker: View {
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
+                            .accessibilityIdentifier("city_" + entry.id)
                             if entry.id != cities.last?.id {
                                 Divider().padding(.leading, 14)
                             }
@@ -265,21 +274,35 @@ struct CityPicker: View {
                 }
             }
         }
+        .onDisappear { finder.cancel() }
     }
 }
 
 struct CityView: View {
     @EnvironmentObject private var store: Store
     @Environment(\.dismiss) private var dismiss
+    @State private var selected = false
 
     var body: some View {
         Page {
-            CityPicker { city in
-                store.city = city
-                Lifecycle.locationChanged()
-                dismiss()
+            if selected {
+                CitySchedulePanel()
+                Button(L("action_done")) { dismiss() }
+                    .buttonStyle(.borderedProminent)
+                    .frame(maxWidth: .infinity)
+                    .accessibilityIdentifier("city_done")
+                Button(L("action_back")) { selected = false }
+                    .frame(maxWidth: .infinity)
+                    .accessibilityIdentifier("city_reselect")
+            } else {
+                CityPicker { city in
+                    store.city = city
+                    selected = true
+                    Lifecycle.locationChanged()
+                }
             }
         }
+        .id(selected)
         .navigationTitle(L("settings_city"))
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -289,51 +312,11 @@ struct CityView: View {
 
 struct PrayerSettingsView: View {
     @EnvironmentObject private var store: Store
-    @EnvironmentObject private var online: OnlineTimes
     @State private var notificationsAllowed = true
 
     var body: some View {
         Page {
-            Card {
-                ToggleRow(title: L("regional_prefer"), subtitle: L("regional_prefer_hint"), isOn: Binding(
-                    get: { store.preferRegional },
-                    set: { store.preferRegional = $0; Lifecycle.locationChanged() }
-                ))
-            }
-            SectionLabel(text: L("regional_fallback"))
-            Card(padding: 8) {
-                ForEach(CalcMethod.allCases, id: \.self) { m in
-                    Button {
-                        store.method = m
-                        Lifecycle.locationChanged()
-                    } label: {
-                        HStack(alignment: .top, spacing: 14) {
-                            Image(systemName: store.method == m ? "largecircle.fill.circle" : "circle")
-                                .font(.title3)
-                                .foregroundStyle(store.method == m ? Brand.primary : Brand.secondaryText)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(L(m.nameKey)).foregroundStyle(.primary)
-                                Text(m == .moscowCathedral ? L("method_moscow_note") : angles(m)).font(.caption).foregroundStyle(Brand.secondaryText)
-                            }
-                            Spacer()
-                        }
-                        .padding(10)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            Text(L("prayer_method_hint")).font(.caption).foregroundStyle(Brand.secondaryText)
-
-            SectionLabel(text: L("prayer_asr_section"))
-            Card(padding: 8) {
-                ForEach(AsrMadhab.allCases, id: \.self) { m in
-                    RadioLine(title: L(m.nameKey), selected: store.madhab == m) {
-                        store.madhab = m
-                        Lifecycle.locationChanged()
-                    }
-                }
-            }
+            CitySchedulePanel()
 
             SectionLabel(text: L("prayer_source"))
             Card {
@@ -344,13 +327,6 @@ struct PrayerSettingsView: View {
                         Lifecycle.locationChanged()
                     }
                 ))
-                if store.onlineTimes {
-                    Text(sourceStatus).font(.caption).foregroundStyle(Brand.secondaryText).padding(.vertical, 4)
-                    TonalButton(title: L("action_refresh")) {
-                        Task { await online.refresh(force: true) }
-                    }
-                    .padding(.top, 6)
-                }
             }
 
             SectionLabel(text: L("prayer_notifications"))
@@ -400,53 +376,12 @@ struct PrayerSettingsView: View {
                 }
             }
 
-            SectionLabel(text: L("prayer_corrections"))
-            Card {
-                ForEach(Prayer.allCases, id: \.self) { p in
-                    Stepper(value: Binding(
-                        get: { store.adjustment(p) },
-                        set: {
-                            store.setAdjustment(p, $0)
-                            Lifecycle.settingsChanged()
-                        }
-                    ), in: -30...30) {
-                        HStack {
-                            Text(L(p.nameKey))
-                            Spacer()
-                            Text(signed(store.adjustment(p))).font(.headline.monospacedDigit()).foregroundStyle(Brand.primary)
-                        }
-                    }
-                    .padding(.vertical, 4)
-                }
-            }
-            Text(L("prayer_corrections_hint")).font(.caption).foregroundStyle(Brand.secondaryText)
         }
         .navigationTitle(L("settings_prayer_times"))
         .navigationBarTitleDisplayMode(.inline)
         .task { notificationsAllowed = await PrayerNotifications.isAllowed() }
     }
 
-    private var sourceStatus: String {
-        if online.loading { return L("prayer_source_loading") }
-        let today = LocalDay.today(in: PrayerSchedule.zone)
-        if RegionalPrayer.shared.day(today) != nil { return PrayerSchedule.sourceLabel(for: today) }
-        if let at = online.updatedAt, PrayerSchedule.isOnline() {
-            let f = DateFormatter()
-            f.locale = L10n.locale
-            f.dateStyle = .medium
-            f.timeStyle = .short
-            return L("prayer_source_updated", f.string(from: at))
-        }
-        return L("prayer_source_failed")
-    }
-
-    private func angles(_ m: CalcMethod) -> String {
-        let fajr = String(format: "%g", m.fajrAngle)
-        if let minutes = m.ishaMinutes { return L("method_angles_minutes", fajr, minutes) }
-        return L("method_angles", fajr, String(format: "%g", m.ishaAngle ?? 0))
-    }
-
-    private func signed(_ v: Int) -> String { v > 0 ? "+\(v)" : "\(v)" }
 }
 
 func openSettings() {

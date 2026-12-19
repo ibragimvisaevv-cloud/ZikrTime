@@ -52,6 +52,10 @@ enum L10n {
         let missing = "\u{0}"
         let value = bundle.localizedString(forKey: key, value: missing, table: nil)
         if value != missing { return value }
+        if key.hasPrefix("s_") {
+            let city = bundle.localizedString(forKey: key, value: missing, table: "CitySchedule")
+            if city != missing { return city }
+        }
         let shared = bundle.localizedString(forKey: key, value: missing, table: "Android")
         if shared != missing { return shared }
         let english = fallback.localizedString(forKey: key, value: missing, table: nil)

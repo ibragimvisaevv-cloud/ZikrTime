@@ -1,0 +1,14 @@
+"s_city_plan" = "%1$@ cədvəli üzrə";
+"s_calc_place" = "Hesablama · %1$@";
+"s_change" = "Mənbəni dəyiş";
+"s_advanced" = "Digər hesablama üsulları";
+"s_reset" = "Vaxtları düzəlişsiz istifadə et";
+"s_included" = "Tətbiqdəki cədvəl · %1$@";
+"s_no_stamp" = "Telefonda saxlanıb · yenilənmə tarixi məlum deyil";
+"s_missing" = "Bu tarix üçün yerli cədvəl yoxdur. Ehtiyat hesablama istifadə olunur.";
+"s_no_change" = "Bu gün üçün yeni məlumat yoxdur";
+"s_refresh" = "Yenilə";
+"s_link" = "Mənbəni aç";
+"s_adjust" = "%1$@ vaxtına %2$@ dəq";
+"s_backup" = "Üsul və əsr qaydası yalnız ehtiyat hesablamaya aiddir. Düzəlişlər hər iki mənbəyə tətbiq olunur.";
+"s_try_again" = "Keçid açılmadı";

@@ -1,0 +1,14 @@
+"s_city_plan" = "%1$@ takvimine göre";
+"s_calc_place" = "Hesaplama · %1$@";
+"s_change" = "Kaynağı değiştir";
+"s_advanced" = "Diğer hesaplama yöntemleri";
+"s_reset" = "Vakitleri düzeltmesiz kullan";
+"s_included" = "Uygulamadaki takvim · %1$@";
+"s_no_stamp" = "Telefonda kayıtlı · güncelleme tarihi bilinmiyor";
+"s_missing" = "Bu tarih için yerel takvim yok. Yedek hesaplama kullanılıyor.";
+"s_no_change" = "Bu gün için yeni veri yok";
+"s_refresh" = "Yenile";
+"s_link" = "Kaynağı aç";
+"s_adjust" = "%1$@, %2$@ dk değiştir";
+"s_backup" = "Yöntem ve ikindi kuralı yalnız yedek hesaplama içindir. Düzeltmeler iki kaynağa da uygulanır.";
+"s_try_again" = "Bağlantı açılamadı";

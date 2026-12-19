@@ -1,0 +1,14 @@
+"s_city_plan" = "%1$@ jadvali bo‘yicha";
+"s_calc_place" = "Hisoblash · %1$@";
+"s_change" = "Manbani o‘zgartirish";
+"s_advanced" = "Boshqa hisoblash usullari";
+"s_reset" = "Vaqtlarni tuzatishsiz qo‘llash";
+"s_included" = "Ilovadagi jadval · %1$@";
+"s_no_stamp" = "Telefonda saqlangan · yangilanish sanasi noma’lum";
+"s_missing" = "Bu sana uchun mahalliy jadval yo‘q. Zaxira hisob ishlatilmoqda.";
+"s_no_change" = "Bu kun uchun yangi ma’lumot yo‘q";
+"s_refresh" = "Yangilash";
+"s_link" = "Manbani ochish";
+"s_adjust" = "%1$@, %2$@ daq o‘zgartirish";
+"s_backup" = "Usul va asr qoidasi faqat zaxira hisob uchun. Tuzatishlar ikkala manbaga ham tegishli.";
+"s_try_again" = "Havola ochilmadi";

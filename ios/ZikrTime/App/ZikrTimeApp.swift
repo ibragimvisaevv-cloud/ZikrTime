@@ -62,8 +62,9 @@ enum Lifecycle {
 
     /// Город, метод или мазхаб изменились — загружаем новое время из интернета и всё переставляем.
     static func locationChanged() {
-        WidgetPrayerPublisher.refresh()
         Task {
+            await reschedule()
+            guard Store.shared.onlineTimes else { return }
             await OnlineTimes.shared.refresh(force: true)
             await reschedule()
         }
