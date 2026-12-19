@@ -1,0 +1,243 @@
+"""Capture real Android screens for the in-app illustrated guide.
+
+No mock UI is painted. Screens are read-only examples on a disposable debug
+profile. Every hotspot is taken from the accessibility bounds of the visible
+control in the same screenshot. User data, permission grants, payments and
+production writes are never used.
+"""
+import hashlib
+import os
+import traceback
+from pathlib import Path
+
+from PIL import Image
+
+helpers = Path("tools/ci/guide_journeys.py")
+exec(compile(helpers.read_text().split("\ndef fresh_skip_and_upgrade():")[0], str(helpers), "exec"))
+
+ASSETS = OUT / "guide-assets" / "ru"
+MANIFEST = {}
+EVIDENCE = []
+REUSED_CAPTURE_RUN = None
+
+
+def route(screen):
+    start(screen)
+    root = ui()
+    assert any(n.get("package") == PKG for n in root.iter("node")), screen
+    return root
+
+
+def local_setup():
+    OUT.mkdir(exist_ok=True)
+    (OUT / "screens").mkdir(exist_ok=True)
+    ASSETS.mkdir(parents=True, exist_ok=True)
+    shell("wm", "density", "480")
+    shell("wm", "size", "1080x2400")
+    time.sleep(2)
+    shell("settings", "put", "global", "sysui_demo_allowed", "1")
+    shell("am", "broadcast", "-a", "com.android.systemui.demo", "-e", "command", "enter")
+    shell("am", "broadcast", "-a", "com.android.systemui.demo", "-e", "command", "notifications", "-e", "visible", "false")
+    shell("settings", "put", "system", "font_scale", "1.0")
+    shell("am", "force-stop", PKG)
+    shell("cmd", "locale", "set-app-locales", PKG, "--user", "0", "--locales", "ru")
+    locale = shell("cmd", "locale", "get-app-locales", PKG, "--user", "0").strip()
+    assert locale == f"Locales for {PKG} for user 0 are [ru]", locale
+    seed("dark", onboarded=True, dismissed=True)
+
+
+def specimen(topic, step, identifier, attribute="resource-id"):
+    print("reading",topic,step,identifier,flush=True)
+    locate_control(identifier, attribute)
+    # A locator only establishes a usable visible part. A guide screenshot must
+    # show the entire highlighted control, including a large tasbih counter.
+    # Nudge inside its actual scrolling ancestor, then read fresh bounds again.
+    for attempt in range(5):
+        root = ui()
+        node = find_control(root, identifier, attribute)
+        raw, visible = bounds(node), visible_bounds(root, node)
+        if raw == visible:
+            break
+        parents = {child: parent for parent in root.iter() for child in parent}
+        owner = parents.get(node)
+        while owner is not None and owner.get("scrollable") != "true":
+            owner = parents.get(owner)
+        if owner is None or attempt == 4:
+            break
+        left, top, right, bottom = visible_bounds(root, owner)
+        if bottom - top < 150:
+            break
+        hidden_bottom = max(0, raw[3] - visible[3])
+        hidden_top = max(0, visible[1] - raw[1])
+        if not hidden_bottom and not hidden_top:
+            break
+        distance = min(max(72, hidden_bottom + hidden_top + 36), (bottom - top) // 3)
+        middle = (top + bottom) // 2
+        end = middle - distance if hidden_bottom else middle + distance
+        # The inner leading gutter belongs to scrolling, outside the counter's
+        # tap detector. Never drag the counter itself to make a screenshot fit.
+        x = left + min(18, (right-left)//8)
+        shell("input", "swipe", x, middle, x, end, 300)
+        time.sleep(.25)
+    assert raw == visible, (topic, step, identifier, "hotspot clipped", raw, visible)
+    assert visible[2] > visible[0] and visible[3] > visible[1], identifier
+    name = f"guide-source-{topic}-{step}"
+    capture(name, root)
+    png = OUT / "screens" / (name + ".png")
+    with Image.open(png) as image:
+        original = image.size
+        left, top, right, bottom = visible
+        assert 0 <= left < right <= original[0] and 0 <= top < bottom <= original[1]
+        # Preserve the complete screenshot; normalized XML coordinates remain
+        # valid after proportional reduction. 720px keeps zoomed labels legible.
+        width = min(720, original[0])
+        height = round(original[1] * width / original[0])
+        filename = f"{topic}-{step}.webp"
+        target = ASSETS / filename
+        subprocess.run(["cwebp", "-quiet", "-q", "91", "-m", "6", "-resize", str(width), str(height), str(png), "-o", str(target)], check=True)
+        with Image.open(target) as copy:
+            assert copy.size == (width, height) and copy.format=="WEBP"
+    spec = {"image": filename, "width": width, "height": height,
+            "target": [round(left/original[0], 6), round(top/original[1], 6),
+                       round(right/original[0], 6), round(bottom/original[1], 6)]}
+    steps = MANIFEST.setdefault(topic, [None, None, None])
+    assert 1 <= step <= 3 and steps[step-1] is None
+    steps[step-1] = spec
+    EVIDENCE.append({"topic": topic, "step": step, "control": identifier,
+                     "attribute": attribute, "originalSize": original, "bounds": visible,
+                     "pngSha256": hashlib.sha256(png.read_bytes()).hexdigest(),
+                     "webpSha256": hashlib.sha256(target.read_bytes()).hexdigest()})
+    persist()
+    return root
+
+
+def persist():
+    (ASSETS / "manifest.json").write_text(json.dumps(MANIFEST, ensure_ascii=False, indent=2) + "\n")
+    (OUT / "guide-capture-provenance.json").write_text(json.dumps({
+        "sourceSha": os.environ.get("GUIDE_APK_SOURCE_SHA", ""),
+        "sourceRun": os.environ.get("GUIDE_APK_SOURCE_RUN", ""),
+        "debugApkSha256": hashlib.sha256(Path("apk/app-debug.apk").read_bytes()).hexdigest(),
+        "profile": "disposable_debug_emulator", "locale": "ru", "theme": "dark",
+        "imagesAreActualScreenshots": True, "productionWrites": False,
+        "reusedCaptureRun": REUSED_CAPTURE_RUN,
+        "captures": EVIDENCE,
+    }, ensure_ascii=False, indent=2) + "\n")
+
+
+def screenshot(name):
+    target = OUT / "screens" / (name + ".png")
+    with target.open("wb") as fd:
+        subprocess.run(["adb","exec-out","screencap","-p"],stdout=fd,check=True,timeout=45)
+    with Image.open(target) as im:
+        im.load()
+        assert max(hi-lo for lo,hi in im.getextrema()[:3]) > 50
+    print(name,flush=True)
+
+def note_error(name):
+    print("CAPTURE FAILURE", name, traceback.format_exc(), flush=True)
+    (OUT / ("error-"+name+".txt")).write_text(traceback.format_exc())
+    try:
+        root=capture("failure-"+name)
+        print([(n.get("resource-id"), n.get("text","")[:55]) for n in root.iter("node") if n.get("resource-id") or n.get("text")][:75],flush=True)
+    except Exception: traceback.print_exc()
+
+def group(name,fn):
+    try:
+        fn()
+    except Exception:
+        note_error(name)
+
+def home():
+    route("home")
+    for step, label in enumerate(("Намаз", "Лимиты", "Настройки"), 1):
+        specimen("welcome", step, label, "text")
+    specimen("prayer", 1, "home_change_city")
+    specimen("tools", 3, "home_reading_reminders")
+    specimen("prayer", 3, "prayer_notification_settings")
+    specimen("journal", 2, "home_prayer_journal")
+    node = find_control(ui(), "Фаджр: Отметить намаз", "content-desc")
+    if node is None or bounds(node)[1] > 1700:
+        shell("input", "swipe", 420, 1900, 420, 1040, 480)
+        time.sleep(.5)
+    specimen("journal", 1, "Фаджр: Отметить намаз", "content-desc")
+
+def prayer():
+    route("more")
+    specimen("prayer", 2, "Время намаза", "text")
+    route("prayer_journal")
+    tap_control("journal_previous")
+    tap_control("journal_FAJR")
+    specimen("journal", 3, "journal_MADE_UP")
+
+def limits():
+    route("focus")
+    specimen("limits", 1, "focus_choose_apps")
+    specimen("limits", 2, "focus_settings_open")
+    tap_control("focus_settings_open")
+    specimen("limits", 3, "Ограничивать время", "text")
+
+def access():
+    route("focus")
+    tap_control("focus_setup")
+    specimen("permissions", 1, "Доступ к статистике использования", "text")
+    specimen("permissions", 2, "Способ 1. Поверх других приложений", "text")
+    specimen("permissions", 3, "focus_permissions_done")
+
+def level():
+    route("knowledge")
+    specimen("knowledge", 1, "learning_level_1")
+    tap_control("learning_level_1")
+    tap_control("learning_level_confirm")
+    specimen("knowledge", 2, "learning_start")
+    specimen("knowledge", 3, "learning_review_start")
+
+def qibla():
+    route("qibla")
+    specimen("tools", 1, "qibla_compass")
+
+def tasbih():
+    route("tasbih")
+    specimen("tools", 2, "tasbih_counter")
+
+def visual():
+    for screen in ["about", "azkar", "shop","progress","zakat"]:
+        capture("actual-"+screen, route(screen))
+
+def tap_from(root, tag):
+    node=find_control(root,tag)
+    x,y,r,b=visible_bounds(root,node)
+    assert r>x and b>y,(tag,(x,y,r,b))
+    shell("input","tap",(x+r)//2,(y+b)//2)
+    time.sleep(.55)
+
+def examples():
+    # Keep the whole picture and all three selectors on screen at 360x960 dp.
+    shell("wm", "size", "900x2400")
+    shell("wm", "density", "400")
+    time.sleep(1)
+    route("guide")
+    for j,k in enumerate(TOPICS):
+        for i in [1,2,3]:
+            if i>1: tap_from(root,"guide_step_"+str(i))
+            root=observe(f"guide_image_{k}_{i}",4)
+            assert find_control(root,"guide_hotspot") is not None
+            capture(f"example-{k}-{i}",root)
+            if (k,i) in [("prayer",1),("limits",3),("welcome",1)]:
+                tap_from(root,"guide_zoom")
+                z=observe("guide_zoom_dialog")
+                capture(f"zoom-{k}-{i}",z)
+                tap_from(z,"guide_zoom_close")
+                root=observe("guide_step_1")
+        if j<9: tap_from(root,"guide_next")
+
+if __name__=="__main__":
+    local_setup()
+    task=sys.argv[1]
+    if task=="refresh":
+        for fn in (home,prayer,limits,access,level,qibla,tasbih,visual):
+            group(fn.__name__,fn)
+    elif task in ["before","after"]:
+        group("examples",examples)
+    else: raise ValueError(task)
+    print("Count",len(EVIDENCE),"XML files",len(list(OUT.glob("*.xml"))),flush=True)
+    assert not list(OUT.glob("error-*.txt"))

@@ -1,0 +1,57 @@
+name: Offline app image verification
+on:
+  push:
+    branches: ['ci/dec-assets-guide']
+    paths: ['tools/verification/asset*', '.github/workflows/dec-assets.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [before, refresh]
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    env:
+      GUIDE_APK_SOURCE_SHA: 756b2d62430c627a1dc919cf4a6a6f08967fda70
+      GUIDE_APK_SOURCE_RUN: '50547121141'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Android-58-debug
+          path: unpacked
+          run-id: 50547121141
+          github-token: ${{ github.token }}
+      - name: Prepare offline image inspection
+        run: |
+          mkdir -p apk
+          cp "$(find unpacked -type f -name '*.apk' | head -1)" apk/app-debug.apk
+          sha256sum apk/app-debug.apk
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo apt-get -qq update
+          sudo apt-get -qq install webp
+          python3 -m pip install -q Pillow
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          ram-size: 3072M
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash tools/verification/asset-check.sh ${{ matrix.mode }}
+      - name: Export lossless captures and measured controls
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: asset-${{ matrix.mode }}
+          path: ci-out/
+          retention-days: 7
