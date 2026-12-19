@@ -1,0 +1,100 @@
+name: Scene composition and accessibility checks
+on:
+  push:
+    branches: [ci/dec-scenes]
+    paths:
+      - .github/workflows/dec-scenes.yml
+      - tools/ci/dec_scenes.py
+permissions:
+  actions: read
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: tablet, api: 34, size: 1600x2560, density: 260, scale: "1.1" }
+          - { name: tall, api: 35, size: 1440x3120, density: 560, scale: "1.0" }
+          - { name: large-type, api: 35, size: 720x1280, density: 320, scale: "1.4" }
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: isolated-debug
+          run-id: 50533722652
+          github-token: ${{ github.token }}
+          path: before
+      - name: Confirm exact build before comparing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          for n in {1..25}; do
+            info=$(gh api repos/${{ github.repository }}/actions/runs/50542845717 --jq '[.head_sha, .status, (.conclusion // "-")] | join(" ")')
+            echo "$info"
+            read -r sha status outcome <<<"$info"
+            test "$sha" = b6824d6bb2e767c76a63cb99cabfd8960b8796b0
+            if [ "$status" = completed ]; then test "$outcome" = success; exit 0; fi
+            sleep 15
+          done
+          exit 1
+      - uses: actions/download-artifact@v4
+        with:
+          name: Android-58-debug
+          run-id: 50542845717
+          github-token: ${{ github.token }}
+          path: after
+      - name: KVM and input verification
+        run: |
+          set -eux
+          (cd before && sha256sum -c debug.sha256)
+          sha256sum after/*.apk
+          if ! command -v convert >/dev/null; then
+            sudo apt-get -qq update
+            sudo apt-get -qq install imagemagick >/dev/null
+          fi
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Offline scene transitions and paired screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          ram-size: 3072M
+          cores: 2
+          emulator-options: -skin ${{ matrix.size }} -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
+          disable-animations: true
+          script: python3 tools/ci/dec_scenes.py ${{ matrix.size }} ${{ matrix.density }} ${{ matrix.scale }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scenes-${{ matrix.name }}
+          path: scene-results
+          retention-days: 14
+      - name: Return only isolated UI results to local reviewer
+        if: always()
+        run: |
+          set -eu
+          test -d scene-results || exit 0
+          mkdir -p review
+          cp scene-results/events.json review/
+          for d in before after; do
+            mkdir -p review/"$d"
+            for f in scene-results/"$d"/*.png; do
+              [ -f "$f" ] || continue
+              n="$(basename "$f" .png)"
+              convert "$f" -strip -resize '620x1400>' -quality 86 "review/$d/$n.jpg"
+              cp "scene-results/$d/$n.xml" "scene-results/$d/$n.mem" "review/$d/"
+            done
+          done
+          (cd review && zip -q -r ../review.zip .)
+          sha256sum review.zip
+          base64 -w 2000 review.zip | sed -e 's/^/SCENE_ZIP /'
