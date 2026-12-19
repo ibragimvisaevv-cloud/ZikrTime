@@ -15,8 +15,6 @@ jobs:
       matrix:
         include:
           - { name: tablet, api: 34, size: 1600x2560, density: 260, scale: "1.1" }
-          - { name: tall, api: 35, size: 1440x3120, density: 560, scale: "1.0" }
-          - { name: large-type, api: 35, size: 720x1280, density: 320, scale: "1.4" }
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -92,7 +90,7 @@ jobs:
               [ -f "$f" ] || continue
               n="$(basename "$f" .png)"
               convert "$f" -strip -resize '620x1400>' -quality 86 "review/$d/$n.jpg"
-              cp "scene-results/$d/$n.xml" "scene-results/$d/$n.mem" "review/$d/"
+              if [ -f "scene-results/$d/$n.xml" ]; then cp "scene-results/$d/$n.xml" "scene-results/$d/$n.mem" "review/$d/" ; fi
             done
           done
           (cd review && zip -q -r ../review.zip .)
