@@ -14,6 +14,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ci/dec-printed-calendar
+          path: print
+          sparse-checkout: samples/page
+          persist-credentials: false
       - name: Fetch previously archived raw publisher snapshots, only within this repository
         env:
           GH_TOKEN: ${{ github.token }}
@@ -24,10 +30,8 @@ jobs:
           gh run download 50535694495 -n ru-local-archive -D raw/50535694495
           gh run download 50535551830 -n ru-local-archive -D raw/50535551830
           gh run download 50549184511 -n calendar-58 -D cal
+          python3 audit-publishers/restore_print.py
       - name: Read schemas and metadata
         run: |
           python3 -m pip install --quiet openpyxl beautifulsoup4
-          python3 audit-publishers/months.py
-          command -v tesseract || true
-          command -v pdftotext || true
-          command -v identify || true
+          python3 audit-publishers/check.py
