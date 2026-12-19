@@ -17,7 +17,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p review
-          cp -a --parents audit-dec/results/assetreview evidence/{pairs,after/native.csv,context/usage.txt} review/
+          cp -a --parents audit-dec/results/assetreview evidence/{pairs,zoomtest,after/native.csv,context/usage.txt} review/
           python3 - <<'PY'
           import csv, hashlib, shutil
           from pathlib import Path
@@ -52,7 +52,7 @@ jobs:
           find app audit-dec evidence -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: asset-review-75
+          name: asset-review-75-final
           path: review/
           retention-days: 30
           compression-level: 1

@@ -112,6 +112,10 @@
 
 Действие | До | После
 ---|---|---
-welcome-1 | <a href="../../../evidence/before/zoom-welcome-1.webp"><img width="250" src="../../../evidence/before/zoom-welcome-1.webp"></a> | <a href="../../../evidence/after/zoom-welcome-1.webp"><img width="250" src="../../../evidence/after/zoom-welcome-1.webp"></a>
-prayer-1 | <a href="../../../evidence/before/zoom-prayer-1.webp"><img width="250" src="../../../evidence/before/zoom-prayer-1.webp"></a> | <a href="../../../evidence/after/zoom-prayer-1.webp"><img width="250" src="../../../evidence/after/zoom-prayer-1.webp"></a>
-limits-3 | <a href="../../../evidence/before/zoom-limits-3.webp"><img width="250" src="../../../evidence/before/zoom-limits-3.webp"></a> | <a href="../../../evidence/after/zoom-limits-3.webp"><img width="250" src="../../../evidence/after/zoom-limits-3.webp"></a>
+welcome-1 | <a href="../../../evidence/before/zoom-welcome-1.webp"><img width="250" src="../../../evidence/before/zoom-welcome-1.webp"></a> | <a href="../../../evidence/zoomtest/zoom-welcome-1.webp"><img width="250" src="../../../evidence/zoomtest/zoom-welcome-1.webp"></a>
+prayer-1 | <a href="../../../evidence/before/zoom-prayer-1.webp"><img width="250" src="../../../evidence/before/zoom-prayer-1.webp"></a> | <a href="../../../evidence/zoomtest/zoom-prayer-1.webp"><img width="250" src="../../../evidence/zoomtest/zoom-prayer-1.webp"></a>
+limits-3 | <a href="../../../evidence/before/zoom-limits-3.webp"><img width="250" src="../../../evidence/before/zoom-limits-3.webp"></a> | <a href="../../../evidence/zoomtest/zoom-limits-3.webp"><img width="250" src="../../../evidence/zoomtest/zoom-limits-3.webp"></a>
+
+## После дополнительного нажатия «Увеличить»
+
+[welcome-1](../../../evidence/zoomtest/actual-zoomed-welcome-1.webp) · [prayer-1](../../../evidence/zoomtest/actual-zoomed-prayer-1.webp) · [limits-3](../../../evidence/zoomtest/actual-zoomed-limits-3.webp)
