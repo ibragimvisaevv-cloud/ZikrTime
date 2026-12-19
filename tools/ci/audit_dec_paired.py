@@ -93,7 +93,8 @@ def sample(code):
     edge=target(shot,'horizon_panel')[1]
     collapse=edge-263
     metric('open',edge=edge,button=[x1,top,x2,bottom],collapse=collapse)
-    for n,rate in enumerate([.79,.898,.97]):
+    covered=0
+    for n,rate in enumerate([.81,.898,.97]):
         if n>0:
             open_home();time.sleep(1)
         dist=int(collapse*rate)+24
@@ -118,6 +119,18 @@ def sample(code):
                 time.sleep(1.5)
         else: raise AssertionError("The content did not appear")
         metric('transition',n=n,opened_reader=find_control(clicked,'quran_index_list')is not None,still_home=find_control(clicked,'horizon_scroll')is not None)
+        assert find_control(clicked, 'horizon_scroll') is not None
+        assert find_control(clicked, 'quran_index_list') is None
+        covered+=1
+    assert covered>=2,covered
+    metric('post-collapse-covered',n=covered)
+    shell('input','swipe',400,332,400,1680,680)
+    time.sleep(1.0)
+    again=capture('reveal-again')
+    x1,top,x2,bottom=target(again,'home_quran_open')
+    shell('input','tap',(x1+x2)//2,(top+bottom)//2)
+    observe('quran_index_list')
+    metric('visible-button',opened=True)
     open_home()
     swipe_test('scroll')
     metric('end',done=True)
