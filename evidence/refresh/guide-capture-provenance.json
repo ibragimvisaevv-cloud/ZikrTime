@@ -1,0 +1,247 @@
+{
+  "sourceSha": "756b2d62430c627a1dc919cf4a6a6f08967fda70",
+  "sourceRun": "50547121141",
+  "debugApkSha256": "0c80efb61158f5f452a80e8ec11bdb84eae9250076d8577a40d7c7067524e36e",
+  "profile": "disposable_debug_emulator",
+  "locale": "ru",
+  "theme": "dark",
+  "imagesAreActualScreenshots": true,
+  "productionWrites": false,
+  "reusedCaptureRun": null,
+  "captures": [
+    {
+      "topic": "welcome",
+      "step": 1,
+      "control": "Намаз",
+      "attribute": "text",
+      "originalSize": [
+        1080,
+        2400
+      ],
+      "bounds": [
+        154,
+        2211,
+        262,
+        2259
+      ],
+      "pngSha256": "e8cae7a30316fe3011db7b928317cdf6841feb19cd187ead77dcd172970acc9b",
+      "webpSha256": "1d1e885d217fd93d4a5ddd2fe598da8dc81da38c44db2a4c0726f6c902836ad9"
+    },
+    {
+      "topic": "prayer",
+      "step": 2,
+      "control": "Время намаза",
+      "attribute": "text",
+      "originalSize": [
+        1080,
+        2400
+      ],
+      "bounds": [
+        288,
+        1629,
+        591,
+        1689
+      ],
+      "pngSha256": "f8728634c489934c4ed2706311c529ff16d02a962f4b904abc09274b88b8ecd8",
+      "webpSha256": "cbb2e969c28b8485ff83d1e311de97aaa4648168349f2019f633733844303f92"
+    },
+    {
+      "topic": "journal",
+      "step": 3,
+      "control": "journal_MADE_UP",
+      "attribute": "resource-id",
+      "originalSize": [
+        1080,
+        2400
+      ],
+      "bounds": [
+        132,
+        1192,
+        948,
+        1330
+      ],
+      "pngSha256": "473750307bdb4b1cfea7f63ad8351782a1f9af44395fa20527ca3a36960e2be2",
+      "webpSha256": "3e4e5a238bff992cf3697b857ff5cb30af34b9de9f231da7f4a80a810ec50e8a"
+    },
+    {
+      "topic": "limits",
+      "step": 1,
+      "control": "focus_choose_apps",
+      "attribute": "resource-id",
+      "originalSize": [
+        1080,
+        2400
+      ],
+      "bounds": [
+        126,
+        1302,
+        954,
+        1464
+      ],
+      "pngSha256": "db56b084717efa2c676028328e69f5a9056a089c6983e90d52b0051e921f9469",
+      "webpSha256": "8ec467fb0826dcde34028e9514b763ad7a1221ab05ba29bab79f7d43661e4b84"
+    },
+    {
+      "topic": "limits",
+      "step": 2,
+      "control": "focus_settings_open",
+      "attribute": "resource-id",
+      "originalSize": [
+        1080,
+        2400
+      ],
+      "bounds": [
+        126,
+        1488,
+        954,
+        1644
+      ],
+      "pngSha256": "db56b084717efa2c676028328e69f5a9056a089c6983e90d52b0051e921f9469",
+      "webpSha256": "8ec467fb0826dcde34028e9514b763ad7a1221ab05ba29bab79f7d43661e4b84"
+    },
+    {
+      "topic": "limits",
+      "step": 3,
+      "control": "Ограничивать время",
+      "attribute": "text",
+      "originalSize": [
+        1080,
+        2400
+      ],
+      "bounds": [
+        156,
+        1426,
+        599,
+        1486
+      ],
+      "pngSha256": "ecdef31f9b5e69f3a62ef6a7608145a09c3182857aa18f4a0cc64e76f498b44e",
+      "webpSha256": "1665d03b1a346b9f1d8b391e6d8c947e3d906604b8574874d056bd2f0363b354"
+    },
+    {
+      "topic": "permissions",
+      "step": 1,
+      "control": "Доступ к статистике использования",
+      "attribute": "text",
+      "originalSize": [
+        1080,
+        2400
+      ],
+      "bounds": [
+        132,
+        873,
+        948,
+        1017
+      ],
+      "pngSha256": "a598241b0b2ff64587e661ad9aa437d07098ca6faa51eb264ed04687b312a0a1",
+      "webpSha256": "3ce9e5aa04f25cb0cdc8dcfaa40c8bd826edf94172f205b0a926f3856c9f1fd9"
+    },
+    {
+      "topic": "permissions",
+      "step": 2,
+      "control": "Способ 1. Поверх других приложений",
+      "attribute": "text",
+      "originalSize": [
+        1080,
+        2400
+      ],
+      "bounds": [
+        132,
+        1584,
+        948,
+        1728
+      ],
+      "pngSha256": "a598241b0b2ff64587e661ad9aa437d07098ca6faa51eb264ed04687b312a0a1",
+      "webpSha256": "3ce9e5aa04f25cb0cdc8dcfaa40c8bd826edf94172f205b0a926f3856c9f1fd9"
+    },
+    {
+      "topic": "permissions",
+      "step": 3,
+      "control": "focus_permissions_done",
+      "attribute": "resource-id",
+      "originalSize": [
+        1080,
+        2400
+      ],
+      "bounds": [
+        72,
+        2094,
+        1008,
+        2256
+      ],
+      "pngSha256": "2e8e44be19cc70bb3b0d8258ddaf07d63c3bbd748c17cdc4bdb0107f5ed6db54",
+      "webpSha256": "94d70825016f1e8f1ba59ba9ad55c079686f9c07d940d3062f1e2dea3edc5057"
+    },
+    {
+      "topic": "knowledge",
+      "step": 1,
+      "control": "learning_level_1",
+      "attribute": "resource-id",
+      "originalSize": [
+        1080,
+        2400
+      ],
+      "bounds": [
+        66,
+        1106,
+        1014,
+        1472
+      ],
+      "pngSha256": "e986d713fe753d99780b470458fc21fd9b2aa5d7c4c69bb850cf299b0d371a4a",
+      "webpSha256": "df246151d7761be71ed5d921f8d3d863c2b065ebf4a8e75fbdd175b9c5e66bc5"
+    },
+    {
+      "topic": "knowledge",
+      "step": 2,
+      "control": "learning_start",
+      "attribute": "resource-id",
+      "originalSize": [
+        1080,
+        2400
+      ],
+      "bounds": [
+        126,
+        1208,
+        954,
+        1370
+      ],
+      "pngSha256": "58422cf0285c5c471e8fb5002260346c094aff244b15ccfc291906bc08bc8251",
+      "webpSha256": "202ca6a2528425aac3fe4ceb4a94fbe1260ea442c26fb627866daa02c10e0c32"
+    },
+    {
+      "topic": "knowledge",
+      "step": 3,
+      "control": "learning_review_start",
+      "attribute": "resource-id",
+      "originalSize": [
+        1080,
+        2400
+      ],
+      "bounds": [
+        126,
+        1524,
+        954,
+        1680
+      ],
+      "pngSha256": "8a65cb0e93583b7e8e416a1d94e3643d66794f7195c1bb903ebec1e9eb502eb1",
+      "webpSha256": "d886ee3744ba901e0da7fb697e35333b1e32737110406e96cda669dd3cb42c03"
+    },
+    {
+      "topic": "tools",
+      "step": 1,
+      "control": "qibla_compass",
+      "attribute": "resource-id",
+      "originalSize": [
+        1080,
+        2400
+      ],
+      "bounds": [
+        60,
+        543,
+        1020,
+        1503
+      ],
+      "pngSha256": "d4d6ef356231907f4bc5617c41140e939f0f71528760fc3edd4d3553f4e8d1da",
+      "webpSha256": "3b8ecee29ffd9e5f143159c8123625a7f0491f404a06e487da922791a852a170"
+    }
+  ]
+}
