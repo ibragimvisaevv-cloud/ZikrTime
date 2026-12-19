@@ -27,4 +27,7 @@ jobs:
       - name: Read schemas and metadata
         run: |
           python3 -m pip install --quiet openpyxl beautifulsoup4
-          python3 audit-publishers/classify.py
+          python3 audit-publishers/months.py
+          command -v tesseract || true
+          command -v pdftotext || true
+          command -v identify || true
