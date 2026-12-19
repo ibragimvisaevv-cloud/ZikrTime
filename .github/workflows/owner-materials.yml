@@ -31,7 +31,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python3 -m pip install -q openpyxl xlsxwriter playwright
+          python3 -m pip install -q openpyxl xlsxwriter playwright markdown
           python3 -u owner/collect.py
           gh run list -L 750 --created '>=2026-12-19T20:01:34Z' --json name,headBranch,headSha,createdAt,updatedAt,startedAt,conclusion,databaseId,status,url > deliver/runs-current.json
           cp -r apple/ios/Tests/Evidence deliver/iOS
@@ -40,6 +40,7 @@ jobs:
           python3 -u owner/report.py
           python3 -u owner/validate.py
       - uses: actions/upload-artifact@v4
+        id: archive
         with:
           name: ZikrTime-58-Audit
           path: deliver
@@ -56,5 +57,17 @@ jobs:
             deliver/records
             deliver/Audio
             deliver/iOS
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: Assemble and verify the owner package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUDIT_ID: ${{ steps.archive.outputs.artifact-id }}
+        run: python3 -u owner/quick.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZikrTime-58-Start
+          path: quick
           retention-days: 90
           if-no-files-found: error
