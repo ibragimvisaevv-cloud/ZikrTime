@@ -41,6 +41,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,6 +77,17 @@ object AppsCache {
 }
 
 @Composable
+private fun ReloadLaunchableApps() {
+    val context = LocalContext.current
+    LaunchedEffect(AppEvents.resumeCount, context) {
+        // App labels and installed launchers may change while this app was backgrounded.
+        val loaded = withContext(Dispatchers.IO) { ScreenTime.launchableApps(context) }
+        ScreenTime.ensureDefaultSelection(loaded)
+        AppsCache.apps = loaded
+    }
+}
+
+@Composable
 fun FocusScreen() {
     val nav = LocalNav.current
     val context = LocalContext.current
@@ -88,25 +103,32 @@ fun FocusScreen() {
     val pausePhrase = remember(pauseRevision) { FocusPause.phrase(context) }
     val running = BlockerService.running || GuardService.running
     val protectionUnavailable = (Store.blockingEnabled || pauseEnabled) && (!running || (pauseEnabled && FocusPause.deliveryFailed))
-    var showDisclosure by remember { mutableStateOf(false) }
-    var showSettings by remember { mutableStateOf(false) }
-    var showPermissions by remember { mutableStateOf(false) }
+    var showDisclosure by rememberSaveable { mutableStateOf(false) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showPermissions by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(resume, pauseEnabled) { GuardService.sync(context) }
-    LaunchedEffect(Unit) {
-        if (AppsCache.apps == null) {
-            val loaded = withContext(Dispatchers.IO) { ScreenTime.launchableApps(context) }
-            ScreenTime.ensureDefaultSelection(loaded)
-            AppsCache.apps = loaded
+    ReloadLaunchableApps()
+    var usedMillis by remember { mutableStateOf<Long?>(null) }
+    var day by remember { mutableStateOf(LocalDate.now()) }
+    LaunchedEffect(resume, Store.blockedPackages) {
+        while (true) {
+            val zone = ZoneId.systemDefault()
+            day = LocalDate.now(zone)
+            usedMillis = withContext(Dispatchers.IO) { ScreenTime.usedTodayMillis(context) }
+            val midnight = day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+            delay((midnight - System.currentTimeMillis()).coerceIn(1_000L, 60_000L))
         }
     }
-    var usedMillis by remember { mutableStateOf<Long?>(null) }
-    LaunchedEffect(resume, Store.blockedPackages) {
-        usedMillis = withContext(Dispatchers.IO) { ScreenTime.usedTodayMillis(context) }
+    fun setLimits(enabled: Boolean) {
+        Store.blockingEnabled = enabled
+        if (!enabled) Store.testLockUntil = 0L
+        GuardService.sync(context)
+        BlockerService.recheck()
     }
 
     val used = (usedMillis ?: 0L) / 60_000
-    val allowed = Store.allowedMinutes()
+    val allowed = Store.allowedMinutes(day)
     val remaining = (allowed - used).coerceAtLeast(0)
     HorizonSection(title = clarityCopy(UiClarity0825.Limits), subtitle = sectionCopy(SectionClarity.LimitsIntro),
         image = R.drawable.focus_courtyard, heroHeight = 270.dp,
@@ -167,23 +189,21 @@ fun FocusScreen() {
                     Text(if (usedMillis == null) "—" else durationText(used), style = MaterialTheme.typography.headlineSmall)
                 }
             }
-            if (Store.bonusMinutes() > 0) Text(
-                stringResource(R.string.focus_limit_bonus, durationText(Store.dailyLimitMinutes.toLong()), Store.bonusMinutes()),
+            if (Store.bonusMinutes(day) > 0) Text(
+                stringResource(R.string.focus_limit_bonus, durationText(Store.dailyLimitMinutes.toLong()), Store.bonusMinutes(day)),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
             SwitchRow(title = sectionCopy(SectionClarity.PauseSwitch),
                 subtitle = stringResource(if (pauseStrict) R.string.pause_strict else R.string.pause_soft),
                 checked = pauseEnabled, onChange = { FocusPause.setEnabled(context, it) })
             SwitchRow(title = sectionCopy(SectionClarity.LimitSwitch), subtitle = stringResource(R.string.focus_enable_hint),
-                checked = Store.blockingEnabled, onChange = {
-                    Store.blockingEnabled = it; GuardService.sync(context); BlockerService.recheck()
-                })
+                checked = Store.blockingEnabled, onChange = ::setLimits)
             if ((Store.blockingEnabled || pauseEnabled) && (!hasUsage || !canBlock)) {
                 Text(stringResource(R.string.focus_need_permissions), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error)
             }
         }
-        if (Store.bonusMinutes() < Store.MAX_BONUS_MINUTES_PER_DAY) {
+        if (Store.bonusMinutes(day) < Store.MAX_BONUS_MINUTES_PER_DAY) {
             TonalButton(stringResource(R.string.focus_earn_button, Store.BONUS_MINUTES_PER_ROUND), onClick = { nav.startQuiz(null) })
         }
     }
@@ -230,11 +250,7 @@ fun FocusScreen() {
                 title = sectionCopy(SectionClarity.LimitSwitch),
                 subtitle = stringResource(R.string.focus_enable_hint),
                 checked = Store.blockingEnabled,
-                onChange = {
-                    Store.blockingEnabled = it
-                    GuardService.sync(context)
-                    BlockerService.recheck()
-                },
+                onChange = ::setLimits,
             )
             if (Store.blockingEnabled && !(hasUsage && canBlock)) {
                 Text(
@@ -298,14 +314,23 @@ fun FocusScreen() {
                 Text(stringResource(R.string.pause_foreground),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                 if (!hasPauseNotifications) {
                     Text(stringResource(R.string.perm_notifications_off),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.error)
-                    TextButton(onClick={context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,context.packageName))}) { Text(stringResource(R.string.pause_settings)) }
+                    TextButton(onClick={ScreenTime.openSettings(context, Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,context.packageName))}) { Text(stringResource(R.string.pause_settings)) }
                 }
             }
         }
 
         // Проверка: на минуту соцсети закрываются, как во время намаза.
         if (Store.blockingEnabled) {
-            var testStarted by remember { mutableStateOf(false) }
+            val testEnd = Store.testLockUntil
+            var testStarted by remember(testEnd, resume) {
+                mutableStateOf(testEnd - System.currentTimeMillis() in 1L..60_000L)
+            }
+            LaunchedEffect(testEnd, resume) {
+                if (testStarted) {
+                    delay((testEnd - System.currentTimeMillis()).coerceIn(0L, 60_000L))
+                    testStarted = false
+                }
+            }
             ZCard {
                 Text(stringResource(R.string.focus_test_title), style = MaterialTheme.typography.titleSmall)
                 Spacer(Modifier.height(4.dp))
@@ -315,11 +340,24 @@ fun FocusScreen() {
                     color = if (testStarted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(12.dp))
-                TonalButton(stringResource(R.string.focus_test_button), onClick = {
-                    Store.testLockUntil = System.currentTimeMillis() + 60_000
-                    testStarted = true
-                    GuardService.sync(context, checkNow = true)
-                })
+                TonalButton(stringResource(if (testStarted) R.string.action_done else R.string.focus_test_button), onClick = {
+                    when {
+                        testStarted -> Store.testLockUntil = 0L
+                        Store.blockedPackages.isEmpty() -> {
+                            showSettings = false
+                            nav.open(Screen.APPS)
+                        }
+                        !hasUsage || !canBlock -> {
+                            showSettings = false
+                            showPermissions = true
+                        }
+                        else -> {
+                            Store.testLockUntil = System.currentTimeMillis() + 60_000
+                            GuardService.sync(context, checkNow = true)
+                            BlockerService.recheck()
+                        }
+                    }
+                }, modifier = Modifier.testTag("focus_test_toggle"))
             }
         }
     }
@@ -344,7 +382,7 @@ fun FocusScreen() {
                 text = stringResource(R.string.perm_overlay_text),
                 granted = hasOverlay,
                 onGrant = {
-                    context.startActivity(
+                    ScreenTime.openSettings(context,
                         Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     )
@@ -367,12 +405,8 @@ fun FocusScreen() {
                 text = stringResource(R.string.perm_battery_text),
                 granted = hasBattery,
                 onGrant = {
-                    runCatching {
-                        context.startActivity(
-                            Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}"))
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                        )
-                    }
+                    ScreenTime.openSettings(context,
+                        Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}")))
                 },
             )
             // Xiaomi / Redmi / POCO: отдельное разрешение «Всплывающие окна в фоне» и автозапуск.
@@ -417,7 +451,7 @@ fun FocusScreen() {
             dismissButton = {
                 TextButton(onClick = {
                     showDisclosure = false
-                    context.startActivity(
+                    ScreenTime.openSettings(context,
                         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     )
@@ -445,13 +479,7 @@ fun AppsScreen() {
     val nav = LocalNav.current
     val context = LocalContext.current
     var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
-    LaunchedEffect(Unit) {
-        if (AppsCache.apps == null) {
-            val loaded = withContext(Dispatchers.IO) { ScreenTime.launchableApps(context) }
-            ScreenTime.ensureDefaultSelection(loaded)
-            AppsCache.apps = loaded
-        }
-    }
+    ReloadLaunchableApps()
     ScreenScaffold(title = uiCopy(UiCopy0823.ChooseApps), onBack = { nav.back() },
         actions = {
             TextButton(onClick = { nav.back() }, modifier = Modifier.testTag("focus_apps_done")) {

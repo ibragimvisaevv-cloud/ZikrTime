@@ -38,6 +38,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -51,6 +58,7 @@ import com.zikrtime.app.R
 import com.zikrtime.app.data.Store
 import com.zikrtime.app.i18n.Lang
 import com.zikrtime.app.prayer.Prayer
+import com.zikrtime.app.prayer.PrayerSchedule
 import com.zikrtime.app.quiz.QuestionBank
 import com.zikrtime.app.quiz.LearningStore
 import com.zikrtime.app.ui.GhostButton
@@ -70,12 +78,51 @@ import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
+import java.time.ZonedDateTime
 
 /** Экран поверх соцсети: лимит исчерпан или наступило время намаза. */
 class BlockActivity : ComponentActivity() {
 
     private var reason by mutableStateOf<BlockReason>(BlockReason.None)
+    private var target by mutableStateOf<String?>(null)
+    private var generation by mutableStateOf(0)
+    private var showingReceipt = false
+
+    private fun receive(incoming: Intent) {
+        showingReceipt = false
+        setIntent(incoming)
+        target = incoming.getStringExtra(TARGET)
+        reason = parse(incoming)
+        generation++
+    }
+
+    private fun canGuard(pkg: String): Boolean =
+        Store.blockingEnabled && pkg in Store.blockedPackages &&
+            ScreenTime.hasUsageAccess(this) && ScreenTime.isSafeTarget(this, pkg) && !ScreenTime.hasActiveCall(this)
+
+    /** Never reopen a selected app on the strength of the reason captured at launch. */
+    private fun recheck(expected: BlockReason? = null) {
+        val pkg = target
+        if (pkg == null) { finish(); return } // A preview has no target or persistent effect.
+        if (!canGuard(pkg)) { finish(); return }
+        val fresh = ScreenTime.evaluate(this)
+        if (expected != null && fresh == expected) {
+            when (expected) {
+                is BlockReason.PrayerTime -> {
+                    Store.setPrayed(expected.date, expected.prayer, true)
+                    Store.dismissLock(expected.date, expected.prayer)
+                }
+                is BlockReason.TestPause -> Store.testLockUntil = 0L
+                else -> Unit
+            }
+        }
+        showingReceipt = false
+        generation++ // Discard any concurrent read from before the click.
+        val current = if (expected != null && fresh == expected) ScreenTime.evaluate(this) else fresh
+        if (current is BlockReason.None) {
+            if (expected == null) finish() else closeToHome()
+        } else reason = current
+    }
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(Lang.wrap(newBase))
@@ -89,14 +136,44 @@ class BlockActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
-        reason = parse(intent)
+        receive(intent)
         // «Назад» тоже уводит на рабочий стол, а не обратно в соцсеть.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = closeToHome()
         })
         setContent {
             ZikrTheme {
-                BlockScreen(reason = reason, onClose = { closeToHome() }, onBackToApp = { finish() })
+                // The selected app no longer has focus. Recheck while this screen is visible,
+                // including a prayer starting during a quiz and the device crossing midnight.
+                val pkg = target
+                val ticket = generation
+                LaunchedEffect(ticket) {
+                    if (pkg == null) return@LaunchedEffect
+                    lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                        while (ticket == generation && !isFinishing) {
+                            if (!canGuard(pkg)) { finish(); break }
+                            val now = ZonedDateTime.now()
+                            val packages = Store.blockedPackages
+                            val ms = now.toInstant().toEpochMilli()
+                            val usage = withContext(Dispatchers.IO) {
+                                ScreenTime.usageWindow(this@BlockActivity, UsageMath.dayStart(ms, now.zone), ms, packages)
+                            }
+                            if (generation != ticket) break
+                            if (packages != Store.blockedPackages) continue
+                            if (usage == null) { finish(); break }
+                            val check = ScreenTime.evaluate(this@BlockActivity, usedMillis = usage.usedMillis)
+                            // Leave the receipt visible after a successful award.
+                            if (check is BlockReason.PrayerTime || check is BlockReason.TestPause) showingReceipt = false
+                            if (!showingReceipt) reason = check
+                            delay(if (check is BlockReason.LimitReached) 3000 else 1000)
+                        }
+                    }
+                }
+                androidx.compose.runtime.key(ticket) {
+                    BlockScreen(reason = reason, onClose = { closeToHome() },
+                        onBackToApp = { recheck() }, onAcknowledge = { recheck(it) },
+                        onReceipt = { showingReceipt = true })
+                }
             }
         }
     }
@@ -119,7 +196,7 @@ class BlockActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        reason = parse(intent)
+        receive(intent)
     }
 
     companion object {
@@ -127,6 +204,7 @@ class BlockActivity : ComponentActivity() {
         @Volatile
         var visible = false
 
+        private const val TARGET = "package"
         private const val TYPE = "type"
         private const val USED = "used"
         private const val ALLOWED = "allowed"
@@ -134,10 +212,15 @@ class BlockActivity : ComponentActivity() {
         private const val DATE = "date"
         private const val ENDS = "ends"
 
-        fun intent(context: Context, reason: BlockReason): Intent =
+        fun intent(context: Context, reason: BlockReason, target: String? = null): Intent =
             Intent(context, BlockActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                putExtra(TARGET, target)
                 when (reason) {
+                    is BlockReason.TestPause -> {
+                        putExtra(TYPE, "test")
+                        putExtra(ENDS, reason.endsAt.toEpochMilli())
+                    }
                     is BlockReason.LimitReached -> {
                         putExtra(TYPE, "limit")
                         putExtra(USED, reason.usedMinutes)
@@ -156,6 +239,7 @@ class BlockActivity : ComponentActivity() {
         private fun parse(intent: Intent?): BlockReason {
             intent ?: return BlockReason.None
             return when (intent.getStringExtra(TYPE)) {
+                "test" -> BlockReason.TestPause(Instant.ofEpochMilli(intent.getLongExtra(ENDS, 0L)))
                 "limit" -> BlockReason.LimitReached(intent.getIntExtra(USED, 0), intent.getIntExtra(ALLOWED, 0))
                 "prayer" -> {
                     val prayer = runCatching { Prayer.valueOf(intent.getStringExtra(PRAYER) ?: "") }.getOrNull()
@@ -176,15 +260,19 @@ private sealed class BlockMode {
 }
 
 @Composable
-private fun BlockScreen(reason: BlockReason, onClose: () -> Unit, onBackToApp: () -> Unit) {
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+private fun BlockScreen(reason: BlockReason, onClose: () -> Unit, onBackToApp: () -> Unit,
+                        onAcknowledge: (BlockReason) -> Unit, onReceipt: () -> Unit) {
     val context = LocalContext.current
-    var mode by remember(reason) { mutableStateOf<BlockMode>(BlockMode.Info) }
+    // Measured usage can tick into the next minute. Do not lose a quiz over this update.
+    var mode by remember(reason::class) { mutableStateOf<BlockMode>(BlockMode.Info) }
     val scroll = rememberScrollState()
     val session = LearningStore.session("blocking")
     val sessionKey = "${LearningStore.selectedLevel?.id}-${session?.id}-${session?.index}"
-    LaunchedEffect(mode, sessionKey) { scroll.scrollTo(0) }
+    LaunchedEffect(mode, sessionKey, reason::class) { scroll.scrollTo(0) }
 
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Emerald, EmeraldDeep)))) {
+    Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }
+        .background(Brush.verticalGradient(listOf(Emerald, EmeraldDeep)))) {
         com.zikrtime.app.ui.SceneBackdrop(Modifier.fillMaxSize(), night = true)
         Column(
             Modifier
@@ -202,7 +290,8 @@ private fun BlockScreen(reason: BlockReason, onClose: () -> Unit, onBackToApp: (
                             bank = remember { QuestionBank.load(context) },
                             category = null,
                             onFinished = {
-                                val added = LearningStore.completeCurrent("blocking")
+                                val added = LearningStore.completeCurrent("blocking", expectedSessionId = session?.id)
+                                onReceipt()
                                 mode = BlockMode.Earned(added)
                             },
                             modifier = Modifier.padding(20.dp),
@@ -215,11 +304,11 @@ private fun BlockScreen(reason: BlockReason, onClose: () -> Unit, onBackToApp: (
                     Spacer(Modifier.height(48.dp))
                     Title(stringResource(R.string.learning_complete))
                     Body(
-                        if (m.minutes > 0) stringResource(R.string.block_earned, m.minutes)
+                        if (m.minutes > 0) stringResource(R.string.quiz_result_added, m.minutes)
                         else stringResource(R.string.quiz_result_no_bonus),
                     )
                     Spacer(Modifier.height(24.dp))
-                    // Время добавлено — можно сразу вернуться туда, где пользователь был.
+                    // The click re-evaluates both restrictions even after a successful quiz.
                     GoldButton(stringResource(R.string.action_done), if (m.minutes > 0) onBackToApp else onClose)
                 }
 
@@ -228,10 +317,11 @@ private fun BlockScreen(reason: BlockReason, onClose: () -> Unit, onBackToApp: (
                         if (LearningStore.session("blocking")?.stage == "RESULT") LearningStore.clearSession("blocking")
                         mode = BlockMode.Quiz
                     }, onClose = onClose)
-                    is BlockReason.PrayerTime -> PrayerInfo(reason, onClose = onClose)
+                    is BlockReason.PrayerTime -> PrayerInfo(reason, onClose, onAcknowledge)
+                    is BlockReason.TestPause -> PrayerInfo(reason, onClose, onAcknowledge)
                     BlockReason.None -> {
                         Spacer(Modifier.height(48.dp))
-                        Title(stringResource(R.string.app_name))
+                        Title(stringResource(R.string.block_prayer_open))
                         GoldButton(stringResource(R.string.action_close), onClose)
                     }
                 }
@@ -257,40 +347,36 @@ private fun LimitInfo(reason: BlockReason.LimitReached, onQuiz: () -> Unit, onCl
 }
 
 @Composable
-private fun PrayerInfo(reason: BlockReason.PrayerTime, onClose: () -> Unit) {
-    var now by remember { mutableStateOf(Instant.now()) }
+private fun PrayerInfo(reason: BlockReason, onClose: () -> Unit, onAcknowledge: (BlockReason) -> Unit) {
+    val prayer = reason as? BlockReason.PrayerTime
+    val until = prayer?.endsAt ?: (reason as BlockReason.TestPause).endsAt
+    var now by remember(reason) { mutableStateOf(Instant.now()) }
     LaunchedEffect(reason) {
-        while (now.isBefore(reason.endsAt)) {
-            delay(1_000)
+        while (now < until) {
+            delay(1000)
             now = Instant.now()
         }
     }
-    val left = Duration.between(now, reason.endsAt)
-
-    Spacer(Modifier.height(48.dp))
-    Icon(painterResource(prayerIconRes(reason.prayer)), contentDescription = null, tint = Gold, modifier = Modifier.size(48.dp))
-    Text(stringResource(R.string.block_prayer_label), style = MaterialTheme.typography.titleMedium, color = Gold)
-    Text(prayerName(reason.prayer), fontSize = 48.sp, color = Cream, style = MaterialTheme.typography.displaySmall)
-    if (left.isNegative || left.isZero) {
-        Body(stringResource(R.string.block_prayer_open))
-        Spacer(Modifier.height(24.dp))
-        GoldButton(stringResource(R.string.action_close), onClose)
-        return
+    val left = Duration.between(now, until)
+    Spacer(Modifier.height(32.dp))
+    if (prayer == null) {
+        Title(stringResource(R.string.focus_test_title))
+    } else {
+        Icon(painterResource(prayerIconRes(prayer.prayer)), contentDescription = null, tint = Gold, modifier = Modifier.size(48.dp))
+        Text(stringResource(R.string.block_prayer_label), style = MaterialTheme.typography.titleMedium, color = Gold)
+        Text(prayerName(prayer.prayer), color = Cream, style = MaterialTheme.typography.displaySmall)
+        Body(stringResource(R.string.focus_prayer_lock_duration) + " · " + durationText(Store.prayerLockMinutes.toLong()))
+        Body(stringResource(R.string.focus_prayer_lock) + " · " + clock(until.atZone(PrayerSchedule.zone())))
     }
-    Body(stringResource(R.string.block_prayer_text, clock(reason.endsAt.atZone(ZoneId.systemDefault()))))
-    Text(
-        String.format(Lang.locale(LocalContext.current), "%d:%02d", left.toMinutes(), left.seconds % 60),
-        fontSize = 44.sp,
-        color = Cream.copy(alpha = 0.85f),
-        textAlign = TextAlign.Center,
-        style = Tabular,
-        modifier = Modifier.fillMaxWidth(),
-    )
-    Spacer(Modifier.height(24.dp))
-    GoldButton(stringResource(R.string.block_prayed)) {
-        Store.setPrayed(reason.date, reason.prayer, true)
-        Store.dismissLock(reason.date, reason.prayer)
-        onClose()
+    if (!left.isNegative && !left.isZero) {
+        Text(
+            String.format(Lang.locale(LocalContext.current), "%d:%02d", left.toMinutes(), left.seconds % 60),
+            fontSize = 44.sp, color = Cream.copy(alpha = 0.9f), textAlign = TextAlign.Center,
+            style = Tabular, modifier = Modifier.fillMaxWidth().testTag("block_countdown"),
+        )
+        GoldButton(stringResource(if (prayer != null) R.string.block_prayed else R.string.action_done)) {
+            onAcknowledge(reason)
+        }
     }
     GhostButton(stringResource(R.string.action_close), onClick = onClose, color = Cream)
 }

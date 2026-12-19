@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: [57, 58]
+        version: [58]
     runs-on: ubuntu-latest
     timeout-minutes: 32
     steps:
@@ -22,18 +22,22 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Fetch an unchanged APK and create three empty test activities
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Compile isolated Android candidate and check policy transitions
         run: |
           set -eu
-          if [[ ${{ matrix.version }} == 57 ]]; then
-            gh run download 44958811949 -n ZikrTime-signed-apk-57 -D fetched
-          else
-            gh run download 50537186678 -n Android-58-debug -D fetched
-          fi
-          cp "$(find fetched -name '*.apk' -print -quit)" target.apk
+          bash gradlew :app:assembleDebug :app:testDebugUnitTest --console=plain
+          cp app/build/outputs/apk/debug/*.apk target.apk
           sha256sum target.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: focus-candidate
+          path: |
+            target.apk
+            app/build/test-results/testDebugUnitTest/*.xml
+          compression-level: 0
+      - name: Make local test fixtures
+        run: |
           bash tools/focus/activities.sh
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules

@@ -3,6 +3,7 @@ package com.zikrtime.app.screentime
 import com.zikrtime.app.prayer.Prayer
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 
 /** Событие системы о том, что окно приложения стало активным (resumed) или ушло в фон (paused). */
 data class UsageEventLite(
@@ -18,10 +19,18 @@ data class UsageEventLite(
 /** Чистая логика без Android — её легко проверять тестами. */
 object UsageMath {
 
-    private data class Result(val used: Long,val open: Map<String,Long>)
+    internal data class Result(val used: Long, val open: Map<String, Long>)
+
+    /** Daily budgets follow the device day, unlike prayer dates which belong to the chosen city. */
+    fun dayStart(now: Long, zone: ZoneId): Long =
+        Instant.ofEpochMilli(now).atZone(zone).toLocalDate().atStartOfDay(zone).toInstant().toEpochMilli()
+
+    // A three-hour limit plus the full hour of bonus may span local midnight.
+    fun queryStart(from: Long) = (from - 6 * 60 * 60 * 1000L).coerceAtLeast(0)
+
 
     /** Union of resumed windows, gated by both interactive screen and unlocked keyguard. */
-    private fun measure(events: List<UsageEventLite>, from: Long, now: Long, count: Boolean): Result {
+    internal fun measure(events: List<UsageEventLite>, from: Long, now: Long): Result {
         val open=LinkedHashMap<String,UsageEventLite>()
         var interactive=true
         var unlocked=true
@@ -39,19 +48,19 @@ object UsageMath {
             val active=open.isNotEmpty() && interactive && unlocked
             if(active && activeSince==null) activeSince=e.timestamp
             if(!active && activeSince!=null) {
-                if(count) total+=(minOf(e.timestamp,now)-maxOf(activeSince,from)).coerceAtLeast(0)
+                total+=(minOf(e.timestamp,now)-maxOf(activeSince,from)).coerceAtLeast(0)
                 activeSince=null
             }
         }
-        if(count) activeSince?.let { total+=(now-maxOf(it,from)).coerceAtLeast(0) }
+        activeSince?.let { total+=(now-maxOf(it,from)).coerceAtLeast(0) }
         val packages=if(interactive && unlocked) open.values.groupBy { it.packageName }
             .mapValues { (_,windows)->windows.maxOf { it.timestamp } } else emptyMap()
         return Result(total,packages)
     }
     fun foregroundMillis(events: List<UsageEventLite>,from: Long,now: Long): Long =
-        if(now<=from) 0 else measure(events,from,now,true).used
+        if(now<=from) 0 else measure(events,from,now).used
     fun openPackages(events: List<UsageEventLite>): Map<String,Long> =
-        measure(events,0,Long.MAX_VALUE,false).open
+        measure(events,Long.MAX_VALUE,Long.MAX_VALUE).open
 
 }
 
@@ -61,6 +70,8 @@ data class PrayerStart(val date: LocalDate, val prayer: Prayer, val time: Instan
 sealed class BlockReason {
     data object None : BlockReason()
     data class LimitReached(val usedMinutes: Int, val allowedMinutes: Int) : BlockReason()
+    /** A local diagnostic. It must not name, complete or dismiss a real prayer. */
+    data class TestPause(val endsAt: Instant) : BlockReason()
     data class PrayerTime(val prayer: Prayer, val date: LocalDate, val endsAt: Instant) : BlockReason()
 }
 
@@ -78,13 +89,20 @@ object BlockPolicy {
         prayerLockMinutes: Int,
         usedMillis: Long?,
         allowedMinutes: Int,
+        testUntilMillis: Long = 0L,
     ): BlockReason {
         if (prayerLockEnabled && prayerLockMinutes > 0) {
             for (start in prayerStarts) {
+                if (!start.prayer.isPrayer) continue
                 val end = start.time.plusSeconds(prayerLockMinutes * 60L)
                 val active = !now.isBefore(start.time) && now.isBefore(end)
                 if (active) return BlockReason.PrayerTime(start.prayer, start.date, end)
             }
+        }
+        // A stale timer or a backwards system-clock adjustment cannot prolong a one-minute test.
+        if (testUntilMillis > 0) {
+            val end = Instant.ofEpochMilli(testUntilMillis)
+            if (now < end && now >= end.minusSeconds(60)) return BlockReason.TestPause(end)
         }
         if (usedMillis != null && usedMillis >= allowedMinutes * 60_000L) {
             return BlockReason.LimitReached((usedMillis / 60_000L).toInt(), allowedMinutes)

@@ -57,7 +57,7 @@ class PauseActivity : ComponentActivity() {
                         if (!lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) { delay(1_000); continue }
                         val reason=ScreenTime.evaluate(this@PauseActivity)
                         if (reason !is BlockReason.None) {
-                            startActivity(BlockActivity.intent(this@PauseActivity,reason)); finish(); break
+                            startActivity(BlockActivity.intent(this@PauseActivity, reason, target)); finish(); break
                         }
                         delay(1_000)
                     }
@@ -86,7 +86,7 @@ class PauseActivity : ComponentActivity() {
         if (launch==null) { Toast.makeText(this,R.string.pause_app_missing,Toast.LENGTH_LONG).show(); return }
         if (!FocusPause.grant(this,target,minutes,intention)) {
             val reason=ScreenTime.evaluate(this)
-            if (reason !is BlockReason.None) { startActivity(BlockActivity.intent(this,reason)); finish() }
+            if (reason !is BlockReason.None) { startActivity(BlockActivity.intent(this, reason, target)); finish() }
             else Toast.makeText(this,R.string.pause_unavailable,Toast.LENGTH_LONG).show()
             return
         }

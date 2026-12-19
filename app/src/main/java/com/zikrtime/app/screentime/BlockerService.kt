@@ -30,7 +30,7 @@ class BlockerService : AccessibilityService() {
                     if(pkg!=null) {
                         if(pkg !in Store.blockedPackages || !ScreenTime.isSafeTarget(this@BlockerService,pkg)) return
                         val reason=ScreenTime.evaluate(this@BlockerService,usedMillis=snapshot.usedMillis)
-                        if(reason !is BlockReason.None) { block(reason); return }
+                        if(reason !is BlockReason.None) { block(pkg, reason); return }
                         if(FocusPause.needsPause(this@BlockerService,pkg,snapshot.openPackages[pkg] ?: openedAt,reason)) PauseGate.show(this@BlockerService,pkg)
                         else PauseOverlay.hide(this@BlockerService)
                     }
@@ -68,10 +68,10 @@ class BlockerService : AccessibilityService() {
         handler.removeCallbacks(check)
         if((Store.blockingEnabled || FocusPause.enabled(this)) && pkg in Store.blockedPackages) handler.post(check)
     }
-    private fun block(reason: BlockReason) {
+    private fun block(pkg: String, reason: BlockReason) {
         foregroundPackage=null; handler.removeCallbacks(check); PauseOverlay.hide(this)
         performGlobalAction(GLOBAL_ACTION_HOME)
-        runCatching { startActivity(BlockActivity.intent(this,reason)) }
+        runCatching { startActivity(BlockActivity.intent(this, reason, pkg)) }
     }
     override fun onInterrupt() {
         foregroundPackage=null
