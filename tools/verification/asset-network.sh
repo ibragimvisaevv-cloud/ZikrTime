@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
-adb root
+for tries in 1 2 3; do
+  if adb root; then break; fi
+  sleep 3
+  adb wait-for-device
+done
 adb wait-for-device
+test "$(adb shell id -u | tr -d '\r')" = 0
 mkdir -p ci-out checks
 adb shell iptables -P OUTPUT DROP
 adb shell iptables -A OUTPUT -o lo -j ACCEPT

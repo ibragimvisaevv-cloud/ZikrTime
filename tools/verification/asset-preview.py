@@ -210,6 +210,21 @@ def tap_from(root, tag):
     shell("input","tap",(x+r)//2,(y+b)//2)
     time.sleep(.55)
 
+def settings_sample():
+    shell("wm", "density", "420")
+    time.sleep(.8)
+    route("more")
+    specimen("prayer",2,"Время намаза","text")
+    shell("wm", "density", "480")
+    capture("actual-settings",route("more"))
+    shell("input","swipe",530,1910,530,605,500)
+    time.sleep(.6)
+    capture("actual-settings-lower")
+    shell("input","swipe",530,1860,530,640,500)
+    time.sleep(.6)
+    capture("actual-settings-tools")
+    capture("actual-journal",route("prayer_journal"))
+
 def examples():
     # Keep the whole picture and all three selectors on screen at 360x960 dp.
     shell("wm", "size", "900x2400")
@@ -367,6 +382,7 @@ if __name__=="__main__":
             group(fn.__name__,fn)
     elif task in ["before","after"]:
         group("examples",examples)
+        group("settings",settings_sample)
     else: raise ValueError(task)
     print("Count",len(EVIDENCE),"XML files",len(list(OUT.glob("*.xml"))),flush=True)
     assert not list(OUT.glob("error-*.txt"))
