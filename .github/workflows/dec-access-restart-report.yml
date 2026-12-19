@@ -20,10 +20,20 @@ jobs:
           run-id: 50552332783
           github-token: ${{ github.token }}
           path: reports/api35
+      - uses: actions/download-artifact@v4
+        with:
+          name: ZikrTime-58-cold-boot-API31
+          run-id: 50554889480
+          github-token: ${{ github.token }}
+          path: reports/api31
       - name: Compare original RTC_WAKEUP times and independent broadcast operations
         run: |
           set -euo pipefail
+          python3 tools/restart-report/inspect.py
+          mv reports/api31 extra-android12
           python3 tools/restart-report/review.py
+          mv extra-android12 reports/api31
+          (cd reports && find api31 -type f -print0 | sort -z | xargs -0 sha256sum >> SHA256SUMS)
           cd reports
           sha256sum --check --quiet SHA256SUMS
       - uses: actions/upload-artifact@v4
