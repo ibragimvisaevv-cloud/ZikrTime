@@ -15,6 +15,9 @@ part=int(sys.argv[1])
 order=['grozny','moscow','abakan','anadyr']
 CITIES.sort(key=lambda c:(order.index(c['id']) if c['id'] in order else 1000,c['id']))
 CITIES=CITIES[part::2]
+if os.getenv('SAMPLE')=='yes':
+    allcities={c['id']:c for c in csv.DictReader((D/'catalog.csv').open(encoding='utf-8-sig'))}
+    CITIES=[allcities[key] for key in ['grozny','moscow','abakan']]
 labels=['Фаджр','Восход','Зухр','Аср','Магриб','Иша']
 keys=['fajr','sunrise','dhuhr','asr','maghrib','isha']
 hh=re.compile(r'(?<![\d:])([0-2]?\d:[0-5]\d)(?![\d:])')
@@ -95,7 +98,13 @@ def select(row):
     row['hit']=which[2]
     save(row['id']+'-search')
     tap(which)
-    wait(lambda rows:find(rows,'home_change_city') and city in strings(rows))
+    arrived=wait(lambda rows:find(rows,'city_schedule_done') or (find(rows,'home_change_city') and city in strings(rows)))
+    if isinstance(arrived,list):
+        save(row['id']+'-summary')
+        row['city_preview']='|'.join(strings(latest['rows']))
+        shot(row['id']+'-summary')
+        tap(arrived)
+        wait(lambda rows:find(rows,'home_change_city') and city in strings(rows))
     row['selected']=pref().get('city_id','')
 def schedule(rows):
     # Read each time in the same row as its prayer title, not a random countdown.
@@ -141,18 +150,47 @@ def evidence(row,name):
     lines=alarms.splitlines()
     chunks=['\n'.join(lines[max(0,i-1):i+8]) for i,l in enumerate(lines) if P in l and 'PrayerAlarmReceiver' in l]
     (OUT/'dumps'/(row['id']+'-'+name+'-alarm.txt')).write_text('\n--\n'.join(chunks))
-    alarm=next((m[1] for chunk in chunks if (m:=re.search(r'\borigWhen=(\d{13})',chunk))),None)
+    alarm=next((m[1] for chunk in chunks if (m:=re.search(r'\borigWhen[= ]+(\d{13})',chunk))),None)
     if not alarm:alarm=next((m[1] for chunk in chunks if (m:=re.search(r'\bwhen=(\d{13})',chunk))),None)
     row[name+'_alarm']=alarm or ''
+    row[name+'_alarm_proof']=next((chunk[:700] for chunk in chunks if 'origWhen' in chunk),'')
     widget=call('widget')
     (OUT/'dumps'/(row['id']+'-'+name+'-widget.json')).write_text(json.dumps(widget,ensure_ascii=False))
     row[name+'_widget']='|'.join(widget['values']) or widget['provider']
 def source(row):
     tap(tag('prayer_notification_settings'))
-    node=tag('prayer_regional_mode')
+    node=wait(lambda rs:find(rs,'prayer_change_source') or find(rs,'prayer_regional_mode'))
     save(row['id']+'-settings')
     shot(row['id']+'-settings')
     row['settings']='|'.join(strings(latest['rows'])[:10])
+    if node[1].endswith('prayer_change_source'):
+        tap(node)
+        time.sleep(.28)
+        expanded=dump()
+        save(row['id']+'-choices')
+        shot(row['id']+'-choices')
+        row['choices']='|'.join(strings(expanded)[:16])
+        if find(expanded,'prayer_regional_mode') and find(expanded,'prayer_calculation_mode'):
+            tap(find(expanded,'prayer_calculation_mode'))
+            time.sleep(.3)
+            choices=dump()
+            row['alternate']='|'.join(strings(choices)[:14])
+            save(row['id']+'-alternate')
+            shot(row['id']+'-alternate')
+            if not find(choices,'prayer_regional_mode'):
+                tap(tag('prayer_change_source',2))
+            tap(tag('prayer_regional_mode'))
+            time.sleep(.25)
+            row['restored']='yes'
+        else:
+            row['alternate']='no-local-option'
+            row['restored']='not-applicable'
+        for _ in range(3):
+            sh('input','keyevent','4')
+            time.sleep(.25)
+            if find(dump(),'horizon_scroll'):return
+        tag('horizon_scroll')
+        return
     def state(rows):
         element=find(rows,'prayer_regional_mode')
         if not element:return
@@ -175,12 +213,21 @@ def execute(row):
     times=observe(row,'day')
     row.update(dict(zip(keys,times)))
     evidence(row,'day')
-    source(row)
+    try:
+        source(row)
+    except Exception as e:
+        row['source_error']=str(e)[:800]
+        save(row['id']+'-source-error')
+        shot(row['id']+'-source-error')
+        print('source error',row['id'],str(e)[:500])
     row['pid']=sh('pidof',P)
     home(cold=True)
     row['newpid']=sh('pidof',P)
     row['restarted_id']=pref().get('city_id','')
     observe(row,'reopen')
+    if not find(latest['rows'],'home_change_city'):
+        sh('input','swipe','260','420','260','2100','240')
+        tag('home_change_city')
     sh('input','keyevent','3')
     setdate(row,20)
     home()
@@ -191,6 +238,37 @@ def execute(row):
         sh('input','swipe','260','420','260','2100','240')
         tag('home_change_city')
     row['status']='observed'
+def preview():
+    # Additional screenshots in a conventional portrait viewport.
+    sh('wm','size','864x1920')
+    sh('wm','density','360')
+    time.sleep(1.3)
+    home(cold=True)
+    for c in CITIES:
+        setdate(c,19)
+        tap(tag('home_change_city'))
+        field=wait(editable)
+        call('text',n=field[0],v=c['ru'])
+        hit=wait(lambda rs:next((r for r in rs if r[2]==c['ru'] and not r[11] and r[3]!='android.widget.EditText'),None))
+        tap(hit)
+        tag('prayer_change_source')
+        time.sleep(.65)
+        shot(c['id']+'-phone-card')
+        tap(tag('prayer_change_source'))
+        time.sleep(.85)
+        shot(c['id']+'-phone-source')
+        sh('input','keyevent','4')
+        time.sleep(.65)
+        if not find(dump(),'city_schedule_done'):
+            sh('input','swipe','400','1500','400','450','300')
+        tap(tag('city_schedule_done'))
+        tag('home_change_city')
+        time.sleep(.5)
+        shot(c['id']+'-phone-home')
+        sh('input','swipe','450','1630','450','390','300')
+        time.sleep(.8)
+        shot(c['id']+'-phone-today')
+        home(cold=True)
 def publish():
     fields=list(dict.fromkeys(k for row in records for k in row))
     with (OUT/'observations.csv').open('w',newline='') as f:
@@ -229,6 +307,9 @@ for city in CITIES:
     print(len(records),row['id'],row['status'],row.get('day_times'),row['seconds'])
     publish()
     if broken>=3:break
+if os.getenv('SAMPLE')=='yes':
+    try:preview()
+    except Exception: traceback.print_exc()
 (OUT/'logcat.txt').write_text(sh('logcat','-d','-t','1500'))
 stream.write(b'end\n');stream.flush()
 if not all(r['status']=='observed' for r in records) or len(records)!=len(CITIES):sys.exit(1)

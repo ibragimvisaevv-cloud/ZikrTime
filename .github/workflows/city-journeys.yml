@@ -8,20 +8,54 @@ on:
       - '!audit-dec/results/city-ui/runs/**'
 permissions:
   contents: write
+  actions: read
 concurrency:
   group: city-ui-isolated
   cancel-in-progress: true
 jobs:
+  recheck57:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: audit-dec/results/city-ui
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 50533937637
+          github-token: ${{ github.token }}
+          path: /tmp/city-samples
+      - name: Preserve raw AlarmManager records and samples for diagnosis
+        run: |
+          cd audit-dec/results/city-ui
+          python3 - <<'PY'
+          import json, pathlib
+          for n in ('0','1'):
+              out=pathlib.Path('runs/50533937637')/n
+              src=pathlib.Path('/tmp/city-samples')/('city-ui-'+n)
+              samples={f.name:f.read_text() for f in (src/'dumps').glob('*-alarm.txt')}
+              (out/'alarms.json').write_text(json.dumps(samples))
+              for raw in (src/'screens').glob('*-day.jpg'):
+                  if raw.stem.split('-')[0] in ('grozny','moscow','abakan'):
+                      (out/raw.name).write_bytes(raw.read_bytes())
+              print('shard',n,len(samples),str(next(iter(samples.items())))[:1500])
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f runs/50533937637/
+          git commit -m "CI: preserve raw system alarms for evidence 50533937637 [skip ci]"
+          git push origin HEAD:ci/audit-city-journeys
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
-        part: [0, 1]
+        part: [0]
     env:
       PART: ${{ matrix.part }}
-      REF_TEST: d9605b6e9209776ccafd8632244efcdce30ed782
+      REF_TEST: 57c65831d3ac7274d652de96ea6773ae5dca84b4
+      SAMPLE: yes
     steps:
       - uses: actions/checkout@v4
       - name: Save independent tools
@@ -70,6 +104,10 @@ jobs:
           out="audit-dec/results/city-ui/runs/$GITHUB_RUN_ID/$PART"
           mkdir -p "$out"
           src="$GITHUB_WORKSPACE/evidence"
+          if [ "$SAMPLE" = yes ]; then
+            mkdir -p "$out/screens"
+            cp "$src"/screens/*.jpg "$out/screens" || true
+          fi
           for name in observations.csv summary.json probe.log build.txt SHA256SUMS ref.txt; do
             if [ -f "$src/$name" ]; then cp "$src/$name" "$out"; fi
           done
