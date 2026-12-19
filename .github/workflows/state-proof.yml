@@ -1,0 +1,32 @@
+name: Reproduce oversized saved state on Android 15
+on:
+  push:
+    branches: [ci/dec-mixed-58]
+    paths: ['.github/workflows/state-proof.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trace synthetic profile Bundle statistics
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh run download 50534300660 --repo "$GITHUB_REPOSITORY" -n audit-mixed -D mix
+          cd mix
+          cat *error.txt | head -60
+          python3 - <<'PY'
+          import pathlib,gzip,re
+          text=gzip.open('logcat.txt.gz','rt',errors='replace').read()
+          rows=text.splitlines()
+          hits=[i for i,l in enumerate(rows) if 'TransactionTooLargeException' in l]
+          print("Failures",len(hits))
+          if hits:
+              i=hits[0]
+              print('\n'.join(l[:380] for l in rows[i-3:i+32]))
+              print('Stack', [l[:330] for l in rows[i:i+2000] if 'at android.' in l][:14])
+          print('Records', [l[:315] for l in rows if re.search(r'(saved state|icicle|Bundle size|SavedState|[Tt]oo large)',l)][-14:])
+          PY
