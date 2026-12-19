@@ -1,0 +1,24 @@
+name: ZikrTime • qibla bearings and public places references
+on:
+  push:
+    branches: [ci/dec-qiblamap]
+    paths: ['.github/workflows/qibla-reference.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install geographiclib==2.1
+      - run: python3 tools/ci/qibla_compare.py
+      - name: Compare one public catalogue snapshot against explicitly sourced village points
+        run: python3 tools/ci/qibla_public.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bearings-and-village-sample
+          path: ci-out/
