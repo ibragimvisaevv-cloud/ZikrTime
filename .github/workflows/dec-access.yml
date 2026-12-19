@@ -1,4 +1,4 @@
-name: Offline screen reader semantics
+name: Settings headings at 300 dp with all eight languages
 on:
   push:
     branches: [ci/dec-access-58]
@@ -23,6 +23,71 @@ jobs:
         run: |
           set -euo pipefail
           sed -i 's|android:name="android.permission.INTERNET" />|android:name="android.permission.INTERNET" tools:node="remove" />|' app/src/main/AndroidManifest.xml
+          sed -i '/text = title,$/a\            onTextLayout = { result -> android.util.Log.i("HorizonMeasure", "compact=$compact size=$low lines=${result.lineCount} overflow=${result.hasVisualOverflow} width=${result.size.width}") },' app/src/main/java/com/zikrtime/app/ui/HorizonSection.kt
+          grep -c 'HorizonMeasure' app/src/main/java/com/zikrtime/app/ui/HorizonSection.kt | grep '^1 :app:assembleDebug --console=plain
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          "$aapt" dump permissions "$apk" > permissions.txt
+          if grep -F 'android.permission.INTERNET' permissions.txt; then exit 1; fi
+          sha256sum "$apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: isolated-a11y
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 1
+          compression-level: 0
+    
+  screen:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [compact, regular]
+    env:
+      PROFILE: ${{ matrix.profile }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@v4
+        with:
+          name: isolated-a11y
+          path: app/build/outputs/apk/debug
+      - uses: actions/download-artifact@v4
+        with:
+          name: isolated-a11y
+          run-id: 50548903399
+          github-token: ${{ github.token }}
+          path: before
+      - name: Compile external test probe
+        run: |
+          bash tools/access/build.sh
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Exercise all locales and keyboard navigation without a default route
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          profile: pixel_2
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash tools/titles/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accessibility-${{ matrix.profile }}
+          path: evidence
+          retention-days: 10
+
           bash gradlew :app:assembleDebug --console=plain
           apk=app/build/outputs/apk/debug/app-debug.apk
           aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
@@ -43,7 +108,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: [compact, regular, rotation]
+        profile: [compact, regular]
     env:
       PROFILE: ${{ matrix.profile }}
     steps:

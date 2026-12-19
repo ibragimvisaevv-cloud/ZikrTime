@@ -26,7 +26,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.*
 import com.zikrtime.app.ui.theme.LocalDarkTheme
 
@@ -73,8 +74,7 @@ fun HorizonSection(title: String, subtitle: String? = null, image: Int, heroHeig
                     .padding(horizontal = 24.dp).padding(top = status + 8.dp, bottom = 30.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(title, style = MaterialTheme.typography.headlineLarge, fontSize = 40.sp,
-                            modifier = Modifier.weight(1f), color = Porcelain)
+                        SectionHeading(title, compact = false, modifier = Modifier.weight(1f))
                         ThemeQuickButton(compact = true, onLandscape = true)
                     }
                     if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Porcelain)
@@ -94,11 +94,36 @@ fun HorizonSection(title: String, subtitle: String? = null, image: Int, heroHeig
             .graphicsLayer { alpha = headerProgress }) {
             Row(Modifier.padding(top = status).heightIn(min = 60.dp).padding(horizontal = 24.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f),
-                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                SectionHeading(title, compact = true, modifier = Modifier.weight(1f))
                 ThemeQuickButton(compact = true)
             }
         }
+    }
+}
+
+/** Measure the translated title in the width remaining beside the theme button. */
+@Composable
+private fun SectionHeading(title: String, compact: Boolean, modifier: Modifier) {
+    val base = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineLarge
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier) {
+        val width = constraints.maxWidth
+        // Respect font scaling. If even the lower bound is too wide, let the text wrap.
+        val range = if (compact) 18..22 else 24..40
+        var low = range.first
+        var high = range.last
+        while (low < high) {
+            val mid = (low + high + 1) / 2
+            val measured = measurer.measure(title, style = base.copy(fontSize = mid.sp), softWrap = false)
+            if (measured.size.width <= width) low = mid else high = mid - 1
+        }
+        Text(
+            text = title,
+            modifier = Modifier.testTag(if (compact) "section_compact_title" else "section_title")
+                .semantics { heading() },
+            style = base.copy(fontSize = low.sp, lineHeight = (low * 1.18f).sp, lineBreak = LineBreak.Heading),
+            color = if (compact) LocalContentColor.current else Porcelain,
+        )
     }
 }
 
