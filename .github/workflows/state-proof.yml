@@ -22,11 +22,11 @@ jobs:
           import pathlib,gzip,re
           text=gzip.open('logcat.txt.gz','rt',errors='replace').read()
           rows=text.splitlines()
-          hits=[i for i,l in enumerate(rows) if 'TransactionTooLargeException' in l]
+          hits=[i for i,l in enumerate(rows) if 'TransactionTooLargeException' in l and 'AndroidRuntime' in l]
           print("Failures",len(hits))
           if hits:
               i=hits[0]
-              print('\n'.join(l[:380] for l in rows[i-3:i+32]))
+              print('\n'.join(l[:380] for l in rows[i-3:i+65]))
               print('Stack', [l[:330] for l in rows[i:i+2000] if 'at android.' in l][:14])
           print('Records', [l[:315] for l in rows if re.search(r'(saved state|icicle|Bundle size|SavedState|[Tt]oo large)',l)][-14:])
           PY
