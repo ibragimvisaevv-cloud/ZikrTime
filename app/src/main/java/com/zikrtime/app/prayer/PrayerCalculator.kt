@@ -102,9 +102,13 @@ object PrayerCalculator {
         // на втором шаге положение солнца берётся уже на найденное время.
         fun positions(atLatitude: Double, day: Double = jDate): DoubleArray {
             var t = doubleArrayOf(5.0, 6.0, 12.0, 13.0, 18.0, 18.0, 18.0)
-            repeat(2) {
+            val iterations = if (abs(latitude) >= 60.0) 5 else 2
+            repeat(iterations) { i ->
                 val dayPortion = t.map { if (it.isNaN()) 0.0 else it / 24.0 }.toDoubleArray()
-                t = compute(dayPortion, day, atLatitude, method, madhab)
+                // Converge on local noon or the correct side of midnight near a polar
+                // tangent. A missing sunset must not be re-evaluated at dawn.
+                val project = iterations > 2 && i < iterations - 1
+                t = compute(dayPortion, day, atLatitude, method, madhab, project)
             }
             val utc = t.map { it - longitude / 15.0 }.toDoubleArray()
             adjustHighLatitudes(utc, method)
@@ -181,14 +185,15 @@ object PrayerCalculator {
         lat: Double,
         method: CalcMethod,
         madhab: AsrMadhab,
+        project: Boolean,
     ): DoubleArray {
-        val fajr = sunAngleTime(method.fajrAngle, dayPortion[FAJR], jDate, lat, ccw = true)
-        val sunrise = sunAngleTime(RISE_SET_ANGLE, dayPortion[SUNRISE], jDate, lat, ccw = true)
+        val fajr = sunAngleTime(method.fajrAngle, dayPortion[FAJR], jDate, lat, ccw = true, project = project)
+        val sunrise = sunAngleTime(RISE_SET_ANGLE, dayPortion[SUNRISE], jDate, lat, ccw = true, project = project)
         val dhuhr = midDay(dayPortion[DHUHR], jDate)
-        val asr = asrTime(madhab.shadowFactor, dayPortion[ASR], jDate, lat)
-        val sunset = sunAngleTime(RISE_SET_ANGLE, dayPortion[SUNSET], jDate, lat, ccw = false)
+        val asr = asrTime(madhab.shadowFactor, dayPortion[ASR], jDate, lat, project)
+        val sunset = sunAngleTime(RISE_SET_ANGLE, dayPortion[SUNSET], jDate, lat, ccw = false, project = project)
         val maghrib = sunset
-        val isha = method.ishaAngle?.let { sunAngleTime(it, dayPortion[ISHA], jDate, lat, ccw = false) }
+        val isha = method.ishaAngle?.let { sunAngleTime(it, dayPortion[ISHA], jDate, lat, ccw = false, project = project) }
             ?: Double.NaN
         return doubleArrayOf(fajr, sunrise, dhuhr, asr, sunset, maghrib, isha)
     }
@@ -225,24 +230,42 @@ object PrayerCalculator {
         return SunPosition(decl, eqt)
     }
 
+    /** Near a polar tangent, even a small error in the apparent declination
+     * can move the selected reference latitude by one full step. Use the
+     * apparent longitude and corrected obliquity (Meeus, Astronomical Algorithms,
+     * ch. 25) there. Keep the existing ordinary-latitude method unchanged. */
+    private fun declination(jd: Double, latitude: Double): Double {
+        if (abs(latitude) < 60.0) return sunPosition(jd).declination
+        val t = (jd - 2451545.0) / 36525.0
+        val anomaly = fixAngle(357.52911 + t * (35999.05029 - 0.0001537 * t))
+        val mean = fixAngle(280.46646 + t * (36000.76983 + 0.0003032 * t))
+        val center = (1.914602 - t * (0.004817 + t * 0.000014)) * dsin(anomaly) +
+            (0.019993 - t * 0.000101) * dsin(2 * anomaly) + 0.000289 * dsin(3 * anomaly)
+        val node = 125.04 - 1934.136 * t
+        val apparent = mean + center - 0.00569 - 0.00478 * dsin(node)
+        val seconds = 21.448 - t * (46.815 + t * (0.00059 - t * 0.001813))
+        val tilt = 23.0 + (26 + seconds / 60) / 60 + 0.00256 * dcos(node)
+        return darcsin(dsin(tilt) * dsin(apparent))
+    }
+
     private fun midDay(time: Double, jDate: Double): Double {
         val eqt = sunPosition(jDate + time).equation
         return fixHour(12.0 - eqt)
     }
 
-    private fun sunAngleTime(angle: Double, time: Double, jDate: Double, lat: Double, ccw: Boolean): Double {
-        val decl = sunPosition(jDate + time).declination
+    private fun sunAngleTime(angle: Double, time: Double, jDate: Double, lat: Double, ccw: Boolean, project: Boolean): Double {
+        val decl = declination(jDate + time, lat)
         val noon = midDay(time, jDate)
         val cosArg = (-dsin(angle) - dsin(decl) * dsin(lat)) / (dcos(decl) * dcos(lat))
-        if (cosArg < -1.0 || cosArg > 1.0) return Double.NaN // солнце не достигает этого угла
-        val t = darccos(cosArg) / 15.0
+        if (!project && (cosArg < -1.0 || cosArg > 1.0)) return Double.NaN // солнце не достигает этого угла
+        val t = darccos(cosArg.coerceIn(-1.0, 1.0)) / 15.0
         return noon + if (ccw) -t else t
     }
 
-    private fun asrTime(factor: Double, time: Double, jDate: Double, lat: Double): Double {
-        val decl = sunPosition(jDate + time).declination
+    private fun asrTime(factor: Double, time: Double, jDate: Double, lat: Double, project: Boolean): Double {
+        val decl = declination(jDate + time, lat)
         val angle = -darccot(factor + dtan(abs(lat - decl)))
-        return sunAngleTime(angle, time, jDate, lat, ccw = false)
+        return sunAngleTime(angle, time, jDate, lat, ccw = false, project = project)
     }
 
     private fun julian(yearIn: Int, monthIn: Int, day: Int): Double {
