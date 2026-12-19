@@ -136,7 +136,7 @@ def run():
  see('15-reader','quran_tools')
  tap('quran_fullscreen')
  top=ui()
- if node(top,'Got it') is not None and any(n.get('resource-id','').endswith('immersive_cling_icon') for n in top.iter('node')):
+ if node(top,'Got it') is not None and any('immersive_cling' in n.get('resource-id','') for n in top.iter('node')):
   click(node(top,'Got it'),'system immersive hint')
  see('16-full','quran_exit_fullscreen')
  tap('quran_exit_fullscreen')
@@ -160,11 +160,30 @@ def run():
    snap(str(num)+'-section',s)
    if node(s,'settings_guide') is not None:raise AssertionError(title)
    if title=='Закят':
-    tap('$field',5)
-    sh('input','text','1000000.50')
-    time.sleep(.6)
+    def put(tag,value):
+     root,link=find('zakat_'+tag,13,1)
+     if rect(link)[1]>H*.82:
+      swipe()
+      root,link=find('zakat_'+tag,-3,1)
+     click(link,tag)
+     time.sleep(.7)
+     sh('input','text',value)
+     time.sleep(.5)
+     sh('input','keyevent',4)
+     time.sleep(.5)
+    put('cash','8500.85')
     snap('21-input',ui())
-    sh('input','keyevent',4)
+    put('gold_price','100.01')
+    snap('21-gold',ui())
+    for i in range(10):
+     t=ui()
+     if node(t,'~212[,.]52') is not None:break
+     swipe(False)
+    snap('21-total',t)
+    if node(t,'~212[,.]52') is None:raise AssertionError(('threshold total', [n.get('text') for n in t.iter('node') if n.get('text')][:25]))
+    back()
+    tap('Закят',6)
+    see('21-persisted','~212[,.]52')
    if title=='Рамадан':
     swipe();snap('20-iftar',ui())
    if title=='О приложении':

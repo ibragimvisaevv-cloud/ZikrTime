@@ -12,8 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { code: 58, api: 26, size: 720x1280, dpi: 360, scale: "1.0", dark: "no" }
-          - { code: 58, api: 36, size: 720x1480, dpi: 320, scale: "1.40", dark: "yes" }
+          - { code: 58, api: 35, size: 1440x3120, dpi: 560, scale: "1.0", dark: "no" }
           - { code: 58, api: 34, size: 1600x2560, dpi: 260, scale: "1.10", dark: "no" }
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -29,7 +28,7 @@ jobs:
           if [[ "${{ matrix.code }}" == 57 ]]; then
             gh run download 44958811949 -n ZikrTime-signed-apk-57 -D fetched
           else
-            gh run download 50538708420 -n Android-58-debug -D fetched
+            gh run download 50540128163 -n Android-58-debug -D fetched
           fi
           cp "$(find fetched -name '*.apk' -print -quit)" target.apk
           sha256sum target.apk
