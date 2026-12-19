@@ -48,3 +48,13 @@ for api in (33,34,35):
             events=list(csv.DictReader(f))
         print("TAIL",api,events[-6:])
         (out/"sampled-input.json").write_text(json.dumps(events[-10:],indent=2))
+
+    with gzip.open(root/'logcat.txt.gz','rt',encoding='utf-8',errors='replace') as f:
+        interactions=[(i,x.strip()) for i,x in enumerate(f,1) if 'input_interaction: Interaction with:' in x]
+    (out/"all-interactions.log").write_text("\n".join(f"{i}\t{l}" for i,l in interactions)+"\n")
+    from collections import Counter
+    windows=Counter()
+    for i,l in interactions:
+        m=re.search(r"Interaction with: [0-9a-f]+ ([a-z0-9_\.]+)/", l)
+        windows[m[1] if m else "other"]+=1
+    print("INTERACTIONS",api,dict(windows))
