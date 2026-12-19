@@ -1,0 +1,70 @@
+name: Android isolated audit - mixed hour and persistence
+on:
+  push:
+    branches: [ci/dec-mixed-58]
+    paths:
+      - '.github/workflows/audit-dec-duration.yml'
+      - 'tools/ci/audit_dec_duration.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  real-actions:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        kind: [mixed, cycles]
+    runs-on: ubuntu-latest
+    timeout-minutes: 104
+    env:
+      RUN_TYPE: ${{ matrix.kind }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@v4
+        with:
+          name: Android-58-debug
+          run-id: 50540974833
+          github-token: ${{ github.token }}
+      - name: Build temporary launcher inspection fixture
+        run: |
+          mkdir -p fixtures
+          keytool -genkeypair -keystore fixtures/test.jks -storepass android -keypass android -alias test -dname 'CN=Disposable Widget Test' -keyalg RSA -keysize 2048 -validity 2
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0' >/dev/null
+          bash tools/ci/build_widget_ui.sh
+      - name: Prepare disposable device
+        run: |
+          mkdir -p ci-out
+          cp "$(find . -name 'app-debug.apk' -print -quit)" debug.apk
+          sha256sum debug.apk | tee debug.sha256
+          cp debug.sha256 ci-out/
+          python3 -c "from PIL import Image" || python3 -m pip install Pillow
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Measured UI journeys on an isolated emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          ram-size: 2048M
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash tools/ci/audit_dec_env.sh duration
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit-${{ matrix.kind }}
+          retention-days: 14
+          path: |
+            ci-out/**
+            !ci-out/synthetic-prefs.xml
+            !ci-out/pref-read-*.xml
