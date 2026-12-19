@@ -2,11 +2,7 @@ from pathlib import Path
 import base64,zlib,gzip,re,json,os,zipfile,hashlib,io,subprocess
 from collections import defaultdict
 def jobdata(job):
-    import tempfile
-    with tempfile.TemporaryDirectory() as td:
-        target=Path(td)/'closed-job.log'
-        subprocess.run(['gh','api','repos/'+os.environ['GITHUB_REPOSITORY']+'/actions/jobs/'+str(job)+'/logs','--output',str(target)],check=True)
-        payload=target.read_bytes()
+    payload=subprocess.check_output(['gh','api','repos/'+os.environ['GITHUB_REPOSITORY']+'/actions/jobs/'+str(job)+'/logs','--allow-escape-sequences'])
     d=defaultdict(list)
     for line in payload.decode('utf-8-sig','replace').splitlines():
         m=re.search(r'Z PUBLIC_CALENDAR_DATA ([\w\.\-]+) ([A-Za-z0-9+/=]+)\s*$',line)
