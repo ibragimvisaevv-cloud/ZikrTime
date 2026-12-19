@@ -38,11 +38,11 @@
     let res, body;
     try {
       res = await fetch(API, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain" },
-      body: JSON.stringify(Object.assign({ action, initData: tg ? tg.initData : "" }, data || {})),
-      signal: controller.signal,
-    });
+        method: "POST",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify(Object.assign({ action, initData: tg ? tg.initData : "" }, data || {})),
+        signal: controller.signal,
+      });
       body = await res.json();
     } catch (error) {
       if (error instanceof SyntaxError) throw new Error("Сервер прислал неполный ответ. Проверьте форму и повторите попытку.");

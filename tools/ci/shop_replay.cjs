@@ -14,7 +14,7 @@ readline.createInterface({input:child.stdout}).on("line",line=>answers.shift()(J
 const call=payload=>new Promise(resolve=>{answers.push(resolve);child.stdin.write(JSON.stringify(payload)+"\n")});
 const result=async action=>(await call({uid:1,action}))[1];
 const errors=[],requests=[],photos={};
-let outage=false,resend=false;
+let outage=false,resend=false,photoRetry=false;
 async function session(browser,uid,width) {
  const page=await browser.newPage({viewport:{width,height:780},reducedMotion:"reduce"});
  page.setDefaultTimeout(7500);
@@ -37,6 +37,12 @@ async function session(browser,uid,width) {
   if(data.action==="photo"){
    assert.equal(await page.locator("#save").isDisabled(),true);
    assert.equal(await page.locator("#save").getAttribute("aria-busy"),"true");
+   if(!photoRetry) {
+    photoRetry=true;
+    return route.fulfill({status:503,json:{error:"Не удалось загрузить фото"}});
+   }
+   await new Promise(resolve=>setTimeout(resolve,750));
+   assert.equal(await page.locator("#save").isDisabled(),true);
   }
   if(!outage&&data.action==="product_save"){data.simulate_failure=true;outage=true}
   const [status,json]=await call({...data,uid});
@@ -75,6 +81,12 @@ const shot=async(p,id)=>{
   };
   await page.getByRole("button",{name:"Загрузить обложку"}).waitFor();
   await choose("#cover");
+  await page.locator("#toast").filter({hasText:"Не удалось загрузить фото"}).waitFor();
+  assert.equal(await page.locator("#whatsapp").isChecked(),true);
+  assert.equal(await page.locator("#save").isEnabled(),true);
+  assert.equal(await page.locator("#name").inputValue(),"Тестовая компания");
+  await shot(page,"00-photo-retry");
+  await choose("#cover");
   await page.waitForSelector("#cover[style*='background-image']");
   await choose("#logo");
   await page.waitForSelector("#logo[style*='background-image']");
@@ -86,6 +98,7 @@ const shot=async(p,id)=>{
   await page.locator("#save").click();
   await page.locator("#edit").getByText("На проверке").waitFor();
   assert.equal((await result("fixture_result")).sellers.length,0);
+  await page.waitForSelector("#toast.show",{state:"detached"});
   await shot(page,"02-pending");
   const owner=await session(browser,1,360);
   await owner.locator('[data-tab="manage"]').click();
@@ -95,6 +108,7 @@ const shot=async(p,id)=>{
   await owner.getByText("Новых компаний нет").waitFor();
   await owner.locator('[data-mod="partner"]').click();
   await owner.waitForSelector('[data-mod="partner"][aria-pressed="true"]');
+  await owner.waitForSelector("#toast.show",{state:"detached"});
   await shot(owner,"03-approved");
   assert.equal((await result("fixture_result")).sellers.length,1);
   await page.locator("#addProduct").click();
@@ -117,6 +131,7 @@ const shot=async(p,id)=>{
   await page.locator("#offerUntil").fill("2099-12-30");
   await page.locator("#saveOffer").click();
   await page.getByText("Особое предложение",{exact:true}).waitFor();
+  await page.waitForSelector("#toast.show",{state:"detached"});
   await shot(page,"05-offers");
   const cat=await result("fixture_result");
   assert.equal(cat.sellers.length,1);assert.equal(cat.sellers[0].offers.length,1);
@@ -146,7 +161,7 @@ const shot=async(p,id)=>{
    fs.writeFileSync(path.join(out,file),Buffer.from(body,"base64"));
   }
   fs.writeFileSync(path.join(out,"calls.json"),JSON.stringify(requests));
-  console.log("PASS seller_retry product_retry photo checkbox free_approval offer review_moderation one_published_catalog");
+  console.log("PASS photo_503_retry delayed_750ms seller_retry product_retry photo checkbox free_approval offer review_moderation one_published_catalog");
  } catch(e) {
   for (const [i,c] of browser.contexts().entries()) for(const p of c.pages()){
    console.log("page",i,(await p.locator("body").innerText()).slice(0,800));
