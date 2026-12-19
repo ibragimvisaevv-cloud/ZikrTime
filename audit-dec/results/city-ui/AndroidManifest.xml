@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.zikrtime.cityprobe" android:versionCode="1" android:versionName="1">
+ <uses-sdk android:minSdkVersion="35" android:targetSdkVersion="35"/>
+ <queries><package android:name="com.zikrtime.app"/></queries>
+ <application android:label="City UI probe" android:debuggable="true" android:allowBackup="false"/>
+ <instrumentation android:name=".CityProbe" android:targetPackage="com.zikrtime.cityprobe"/>
+</manifest>

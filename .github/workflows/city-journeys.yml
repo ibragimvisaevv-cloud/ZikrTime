@@ -1,0 +1,108 @@
+name: Device clock - three initial cities with visible confirmation and no instrumentation in the app
+on:
+  push:
+    branches: [ci/dec-city-public-ui]
+    paths:
+      - '.github/workflows/city-journeys.yml'
+      - 'audit-dec/results/city-ui/**'
+      - '!audit-dec/results/city-ui/runs/**'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: city-ui-58-sample
+  cancel-in-progress: true
+env:
+  REF_TEST: 7a81a4159b13f2fe09ebfdcb7d1255170a5f0f7a
+  SHARDS: "4"
+  SAMPLE: "yes"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Record input revision
+        run: |
+          mkdir -p evidence
+          echo "$REF_TEST" > evidence/ref.txt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Fetch and verify exact Android debug APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p app/build/outputs/apk/debug
+          for t in $(seq 1 36); do
+            state=$(gh run view 50549425940 --json status,conclusion --jq '[.status,.conclusion] | join("/")')
+            if [[ "$state" == completed/success ]]; then break; fi
+            if [[ "$state" == completed/* ]]; then echo "$state"; exit 1; fi
+            sleep 7
+          done
+          gh run download 50549425940 -n Android-58-debug -D signed
+          cp signed/app-debug.apk app/build/outputs/apk/debug/app-debug.apk
+          sha256sum app/build/outputs/apk/debug/app-debug.apk
+      - name: Compile a separate inspection app
+        run: |
+          set -o pipefail
+          bash audit-dec/results/city-ui/build.sh 2>&1 | tee evidence/build-log.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-device-inputs
+          compression-level: 0
+          retention-days: 1
+          path: |
+            tmp/city.apk
+            evidence/SHA256SUMS
+            evidence/ref.txt
+            evidence/build-log.txt
+  verify:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0]
+    env:
+      PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: test-device-inputs
+      - name: Retrieve same debug APK and verify fingerprint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p app/build/outputs/apk/debug
+          gh run download 50549425940 -n Android-58-debug -D signed
+          cp signed/app-debug.apk app/build/outputs/apk/debug/app-debug.apk
+      - name: Confirm identical input APKs on all shards
+        run: |
+          sha256sum --check evidence/SHA256SUMS
+          test "$(cat evidence/ref.txt)" = "$REF_TEST"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Exercise catalog in userdebug emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash audit-dec/results/city-ui/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: city-ui-${{ matrix.part }}
+          path: evidence
+          retention-days: 30
