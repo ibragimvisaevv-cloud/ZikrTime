@@ -38,6 +38,18 @@ jobs:
           run-id: 50555533153
           github-token: ${{ github.token }}
           path: review/reboots
+      - uses: actions/download-artifact@v4
+        with:
+          name: ZikrTime-58-alarm-API31-deny
+          run-id: 50556192662
+          github-token: ${{ github.token }}
+          path: review/deny-long
+      - uses: actions/download-artifact@v4
+        with:
+          name: ZikrTime-58-alarm-API31-reopen
+          run-id: 50556192662
+          github-token: ${{ github.token }}
+          path: review/reopen-long
       - name: Validate Fajr settings, adjusted time and actual delivery receipts
         run: |
           set -euo pipefail
