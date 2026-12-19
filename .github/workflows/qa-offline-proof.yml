@@ -16,8 +16,8 @@ jobs:
       max-parallel: 2
       matrix:
         include:
-          - {rid: 50545161639, target: 'permission', label: 'permission-50545161639', samples: '08-overlay-revoked 09-overlay-back 10-settings 11-accessibility 11b-accessibility-again failure-permission_paths'}
-          - {rid: 50545161639, target: 'overlap', label: 'overlap-50545161639', samples: '02-daily-limit 03-prayer-started 04-still-exhausted 05-restored 06-awarded 07-restored-balance failure'}
+          - {rid: 50545161639, target: 'edge', label: 'edge-50545161639', samples: '02-prayer 03-timeout-limit 06-city-done 07-city-released failure'}
+          - {rid: 50545598835, target: 'roll', label: 'roll-50545598835', samples: '02-restored 03-previous-date 04-awarded 06-cap-balance 07-at-cap failure'}
     steps:
       - shell: bash
         env:
@@ -54,3 +54,18 @@ jobs:
           cd ..
           sha256sum sample.zip
           base64 -w 3200 sample.zip | sed -e 's/^/IMAGE_ZIP /'
+  offline-movie:
+    name: Silent offline rollover evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh run download 50545598835 -R "$GITHUB_REPOSITORY" -n "offline-roll" -D probe
+          cd probe
+          test "$(stat -c '%s' limits.mp4)" = 3117569
+          sha256sum limits.mp4
+          base64 -w 3200 limits.mp4 | sed -e 's/^/LIMITS_MP4 /'
