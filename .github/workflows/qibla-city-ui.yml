@@ -1,0 +1,93 @@
+name: ZikrTime • City source by synthetic GPS without network 58
+on:
+  push:
+    branches: [ci/dec-gps-choice]
+    paths: ['.github/workflows/qibla-city-ui.yml', 'tools/ci/qibla_city_ui.py', 'tools/ci/qibla_setup.sh']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Exclude Internet permission from the APK and test policy
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          file=Path('app/src/main/AndroidManifest.xml')
+          s=file.read_text()
+          p='<uses-permission android:name="android.permission.INTERNET" />'
+          assert s.count(p)==1
+          file.write_text(s.replace(p,p.replace('/>', 'tools:node="remove" />')))
+          PY
+          bash gradlew :app:testDebugUnitTest --tests 'com.zikrtime.app.ui.CityLocationPolicyTest' --tests 'com.zikrtime.app.ui.MapLocationResultTest' --tests 'com.zikrtime.app.ui.CoordinateZoneChoiceTest' :app:assembleDebug --console=plain
+          sha256sum app/build/outputs/apk/debug/app-debug.apk
+          grep -h -m1 '<testsuite ' app/build/test-results/testDebugUnitTest/*.xml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qibla-city-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+  screen:
+    needs: verify
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        sensor: [village, coarse, grozny, gudermes, manualzone]
+    timeout-minutes: 30
+    env:
+      SENSOR_PROFILE: ${{ matrix.sensor }}
+      VERSION_CODE: 58
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@v4
+        with:
+          name: qibla-city-debug
+      - name: Confirm build and prepare disposable environment
+        run: |
+          mkdir -p ci-out/screens
+          cp "$(find . -name app-debug.apk -print -quit)" debug.apk
+          sha256sum debug.apk | tee ci-out/debug.sha256
+          test -f "$ANDROID_HOME/platforms/android-35/android.jar" || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" >/dev/null
+          python3 -m pip install Pillow
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Emulator only, radios and camera disabled
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: default
+          arch: x86_64
+          profile: pixel_2
+          ram-size: 2048M
+          disable-animations: true
+          avd-name: qa_qibla
+          pre-emulator-launch-script: bash tools/ci/qibla_setup.sh
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: |
+            bash tools/ci/coordinate-network.sh
+            python3 tools/ci/qibla_city_ui.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: observed-${{ matrix.sensor }}
+          path: |
+            ci-out/**
+            !ci-out/synthetic-prefs.xml
