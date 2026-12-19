@@ -1,0 +1,75 @@
+name: App 58 foreground-gated random gestures
+on:
+  push:
+    branches: [ci/audit-dec-baseline]
+    paths: ['.github/workflows/audit-dec-stress.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stress:
+    strategy:
+      max-parallel: 3
+      fail-fast: false
+      matrix:
+        include:
+          - {api: 33, seed: 230332000, font: '1.0'}
+          - {api: 34, seed: 230342000, font: '1.15'}
+          - {api: 35, seed: 230352000, font: '1.30'}
+    runs-on: ubuntu-latest
+    timeout-minutes: 62
+    env:
+      PROFILE_API: ${{ matrix.api }}
+      PROFILE_SEED: ${{ matrix.seed }}
+      FONT_SCALE: ${{ matrix.font }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Verify the exact Android 58 build and prepare the isolated UI runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p fixtures ci-out
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17328663708/zip" > build58.zip
+          echo '661bbd7e119b6cc37158a19c0756f794d62cf98dd41652713200211b68c2ba1e  build58.zip' | sha256sum -c -
+          unzip -p build58.zip '*.apk' > debug.apk
+          sha256sum debug.apk | tee ci-out/debug.sha256
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0' >/dev/null
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging debug.apk > ci-out/package.txt
+          grep -F "package: name='com.zikrtime.app' versionCode='58'" ci-out/package.txt
+          sandbox=$(mktemp -d)
+          mkdir -p "$sandbox/tools/ci/widget-ui" "$sandbox/fixtures"
+          cp tools/ci/audit_dec_random/DumpInstrumentation.java tools/ci/widget-ui/AndroidManifest.xml "$sandbox/tools/ci/widget-ui/"
+          keytool -genkeypair -keystore "$sandbox/fixtures/test.jks" -storepass android -keypass android -alias test -dname 'CN=Temporary input fixture' -keyalg RSA -keysize 2048 -validity 2
+          (cd "$sandbox"; bash "$GITHUB_WORKSPACE/tools/ci/build_widget_ui.sh")
+          cp "$sandbox/fixtures/widget-ui.apk" fixtures/
+          python3 -c "from PIL import Image" || python3 -m pip install Pillow
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Check window before every gesture and sample UI state every twenty
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          ram-size: 3072M
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader -feature -Vulkan -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash tools/ci/audit_dec_stress.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gestures-58-${{ matrix.api }}
+          retention-days: 14
+          path: |
+            ci-out/**
+            !ci-out/synthetic-prefs.xml
+            !ci-out/pref-read-*.xml
