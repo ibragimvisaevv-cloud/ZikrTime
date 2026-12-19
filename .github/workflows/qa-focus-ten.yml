@@ -1,0 +1,57 @@
+name: Ten-minute end to end on shared debug APK
+on:
+  push:
+    branches: [ci/dec-focuslimits]
+    paths: ['tools/focus-ten/**', '.github/workflows/qa-focus-ten.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [58]
+    runs-on: ubuntu-latest
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Fetch an unchanged APK and create three empty test activities
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh run download 50540531703 -n Android-58-debug -D fetched
+          cp "$(find fetched -name '*.apk' -print -quit)" target.apk
+          sha256sum target.apk
+          bash tools/focus/activities.sh
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          ram-size: 2450M
+          cores: 2
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
+          disable-animations: true
+          script: |
+            adb install -r target.apk
+            adb install -r blue.apk
+            adb install -r green.apk
+            adb install -r control.apk
+            python3 -u tools/focus-ten/run.py ${{ matrix.version }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: focus-${{ matrix.version }}
+          path: evidence/
+          if-no-files-found: warn

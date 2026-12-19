@@ -19,6 +19,8 @@ jobs:
           - {rid: 50539031706, code: 58, label: 'before-demo', samples: '01-no-usage 02-two-selected 06-demo'}
           - {rid: 50539523034, code: 58, label: 'after-demo', samples: '05-enabled 06-demo 07-unselected'}
           - {rid: 50539031706, code: 57, label: 'signed-block', samples: '03-minimum 08-exhausted 11-feedback-1'}
+          - {rid: 50540475832, code: 58, label: 'combined', samples: '09-real 10-overlap 12-credit 18-expiry'}
+          - {rid: 50539623682, code: 57, label: 'signed-credit', samples: '02-two-selected 12-credit 14-balance'}
     steps:
       - shell: bash
         env:
@@ -29,6 +31,10 @@ jobs:
         run: |
           set -eu
           gh run download "$RID" -R "$GITHUB_REPOSITORY" -n "focus-$CODE" -D fixture
+          if ! command -v convert >/dev/null; then
+            sudo apt-get -qq update
+            sudo apt-get -qq install --no-install-recommends imagemagick
+          fi
           mkdir result
           cp fixture/events.json result/
           for n in $SAMPLES; do
