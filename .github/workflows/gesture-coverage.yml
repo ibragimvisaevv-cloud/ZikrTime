@@ -38,11 +38,13 @@ jobs:
       - name: Cross-check event and command sequence, lifetime, logcat and isolation
         run: |
           set -euo pipefail
-          python3 tools/ci/gesture-proof/check.py
+          python3 tools/ci/gesture-proof/permissions.py
+          check_result=0
+          python3 tools/ci/gesture-proof/check.py || check_result=$?
           java tools/ci/gesture-proof/CheckChoices.java
           mkdir supplement/test-source
           cp tools/ci/{stress_isolate.sh,stress_network_verify.sh,audit_dec_stress.sh,audit_dec_stress.py,audit_dec_random/DumpInstrumentation.java} supplement/test-source
-          cp tools/ci/gesture-proof/{check.py,CheckChoices.java} supplement/test-source
+          cp tools/ci/gesture-proof/{check.py,permissions.py,CheckChoices.java} supplement/test-source
           cp .github/workflows/{audit-dec-stress-final.yml,gesture-coverage.yml} supplement/test-source
           cp tools/ci/gesture-proof/README.md supplement
           for api in 33 34 35; do
@@ -51,7 +53,11 @@ jobs:
           browser=$(command -v google-chrome || command -v chromium)
           "$browser" --headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage --dump-dom "file://$PWD/supplement/index.html" > rendered.html 2>chrome.log
           grep -q 'Проверка случайными жестами' rendered.html
-          grep -q 'Сверка трасс пройдена' rendered.html
+          if [[ "$check_result" == 0 ]]; then
+            grep -q 'Сверка трасс пройдена' rendered.html
+          else
+            grep -q 'Нужен разбор' rendered.html
+          fi
           python3 - <<'PY'
           import hashlib,pathlib
           out=pathlib.Path("supplement")
@@ -60,6 +66,7 @@ jobs:
           (out/"SHA256SUMS.txt").write_text(manifest)
           PY
           (cd supplement && sha256sum --check SHA256SUMS.txt --quiet)
+          exit "$check_result"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
