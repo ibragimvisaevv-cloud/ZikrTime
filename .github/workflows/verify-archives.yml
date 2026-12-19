@@ -1,4 +1,4 @@
-name: Verify the two compressed audit downloads
+name: Validate original recordings and annotations
 on:
   push:
     branches: [ci/dec-verify-archives]
@@ -6,19 +6,23 @@ permissions:
   actions: read
   contents: read
 jobs:
-  verify:
+  media:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: owner
           persist-credentials: false
-      - name: Download the published test artifacts and verify every file
-        env:
+      - env:
           GH_TOKEN: ${{ github.token }}
-          AUDIT_ID: '17337032110'
-          START_ID: '17337038217'
         run: |
-          python3 -m pip install -q openpyxl
-          python3 -u owner/verify-archives.py
+          set -euo pipefail
+          python3 -m pip install -q imageio-ffmpeg
+          gh run download 50556331054 -n ZikrTime-58-Audit -D deliver
+          python3 -u owner/verify-videos.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Media-58-verification
+          path: media.csv
+          if-no-files-found: error
