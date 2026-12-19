@@ -922,7 +922,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Сахих аль-Бухари 8",
+    "url": "https://sunnah.com/bukhari:8"
    }
   },
   {
@@ -940,7 +942,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Сахих Муслим 8a",
+    "url": "https://sunnah.com/muslim:8a"
    }
   },
   {
@@ -958,7 +962,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Сахих аль-Бухари 46, 349",
+    "url": "https://sunnah.com/bukhari:46"
    }
   },
   {
@@ -976,7 +982,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Ибн Хузайма 305, Ибн Хиббан 2738 · IslamQA 210538",
+    "url": "https://islamqa.info/en/answers/210538"
    }
   },
   {
@@ -994,7 +1002,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Муснад Ахмада 26338 · IslamQA 210538",
+    "url": "https://islamqa.info/en/answers/210538"
    }
   },
   {
@@ -1012,7 +1022,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Муснад Ахмада 26338 · IslamQA 210538",
+    "url": "https://islamqa.info/en/answers/210538"
    }
   },
   {
@@ -1031,7 +1043,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 5:6"
+    "reference": "Коран 5:6",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/5"
    }
   },
   {
@@ -1050,7 +1063,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 4:43, 5:6"
+    "reference": "Коран 4:43, 5:6",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/4"
    }
   },
   {
@@ -1068,7 +1082,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Сахих аль-Бухари 631, 624 · Сунан Абу Дауд 500",
+    "url": "https://sunnah.com/bukhari:631"
    }
   },
   {
@@ -1086,7 +1102,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Коран 2:144 · Сахих аль-Бухари 40",
+    "url": "https://sunnah.com/bukhari:40"
    }
   },
   {
@@ -1105,7 +1123,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 2:144"
+    "reference": "Коран 2:144 · Сахих аль-Бухари 40",
+    "url": "https://sunnah.com/bukhari:40"
    }
   },
   {
@@ -1123,7 +1142,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Сахих аль-Бухари 8 · Сунан Абу Дауд 1573",
+    "url": "https://sunnah.com/abudawud:1573"
    }
   },
   {
@@ -1141,7 +1162,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Сахих аль-Бухари 1503 · Сунан Абу Дауд 1609",
+    "url": "https://sunnah.com/bukhari:1503"
    }
   },
   {
@@ -1159,7 +1182,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Сахих аль-Бухари 1923, 1954",
+    "url": "https://sunnah.com/bukhari:1923"
    }
   },
   {
@@ -1177,7 +1202,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Коран 62:9 · Сахих Муслим 854a",
+    "url": "https://sunnah.com/muslim:854a"
    }
   },
   {
@@ -1195,7 +1222,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Сахих аль-Бухари 1644",
+    "url": "https://sunnah.com/bukhari:1644"
    }
   },
   {
@@ -1214,7 +1243,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 2:158"
+    "reference": "Коран 2:158",
+    "url": "https://quranenc.com/ar/browse/russian_rwwad/2"
    }
   },
   {
@@ -1232,7 +1262,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Коран 2:197 · Сахих Муслим 1218a",
+    "url": "https://sunnah.com/muslim:1218a"
    }
   },
   {
@@ -1250,7 +1282,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Islamic Relief · Рамадан",
+    "url": "https://www.islamic-relief.org.uk/giving/islamic-giving/ramadan/what-is-ramadan/"
    }
   },
   {
@@ -1269,7 +1303,8 @@
    "difficulty": 1,
    "source": {
     "translationVersion": 1,
-    "reference": "القرآن 97:3"
+    "reference": "Коран 97:3",
+    "url": "https://quranenc.com/en/browse/russian_rwwad/97"
    }
   },
   {
@@ -1287,7 +1322,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Islamic Relief · Шавваль",
+    "url": "https://www.islamic-relief.org.uk/resources/islamic-calendar/shawwal/"
    }
   },
   {
@@ -1305,7 +1342,9 @@
    "contentVersion": 1,
    "difficulty": 1,
    "source": {
-    "translationVersion": 1
+    "translationVersion": 1,
+    "reference": "Сахих аль-Бухари 3364",
+    "url": "https://sunnah.com/bukhari:3364"
    }
   },
   {
