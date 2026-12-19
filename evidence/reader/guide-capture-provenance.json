@@ -1,0 +1,121 @@
+{
+  "sourceSha": "756b2d62430c627a1dc919cf4a6a6f08967fda70",
+  "sourceRun": "50547121141",
+  "debugApkSha256": "0c80efb61158f5f452a80e8ec11bdb84eae9250076d8577a40d7c7067524e36e",
+  "profile": "disposable_debug_emulator",
+  "locale": "ru",
+  "theme": "dark",
+  "imagesAreActualScreenshots": true,
+  "productionWrites": false,
+  "reusedCaptureRun": null,
+  "captures": [
+    {
+      "topic": "quran",
+      "step": 1,
+      "control": "quran_read_entry",
+      "attribute": "resource-id",
+      "originalSize": [
+        1080,
+        2400
+      ],
+      "bounds": [
+        60,
+        663,
+        1020,
+        909
+      ],
+      "pngSha256": "a060a5082ec8b917046e51e3cd26540badf471ae48d662ecf50a9e11f576e9d5",
+      "webpSha256": "2fbd2fca934df56d1aab8c842162e0ec1547111a0c25e9defb8e6259f35fc169"
+    },
+    {
+      "topic": "quran",
+      "step": 3,
+      "control": "quran_action_bookmark",
+      "attribute": "resource-id",
+      "originalSize": [
+        1080,
+        2400
+      ],
+      "bounds": [
+        72,
+        1824,
+        1008,
+        1968
+      ],
+      "pngSha256": "22efb2d8d2bd02f6ff985928f5334c0f6c5d1136a2115bf064d3e4620ec0615f",
+      "webpSha256": "96780634f84783bd69ebfd89c1757af195f5cc0105e5a2c3e35c8fab8a435d2a"
+    },
+    {
+      "topic": "quran",
+      "step": 2,
+      "control": "ayah_repeat_3",
+      "attribute": "resource-id",
+      "originalSize": [
+        1080,
+        2400
+      ],
+      "bounds": [
+        232,
+        1248,
+        380,
+        1392
+      ],
+      "pngSha256": "39a314da11fade9237f23a9ddcd45288367556b969770b536a35ae6c77f3979a",
+      "webpSha256": "a14ad7377a316cb9ef7ce0012e967dcbf6479fce96063dcf31055126e8eae842"
+    },
+    {
+      "topic": "places",
+      "step": 1,
+      "control": "places_search",
+      "attribute": "resource-id",
+      "originalSize": [
+        1080,
+        2400
+      ],
+      "bounds": [
+        60,
+        588,
+        1020,
+        783
+      ],
+      "pngSha256": "6a4f340da855aee582fcfaa66506f654053564742f4d7b00b7ad90e68193c0bc",
+      "webpSha256": "50bff1da3d5193b15482a17037f7dcefe56c7597ba9f87d93337841e1bb69d41"
+    },
+    {
+      "topic": "places",
+      "step": 2,
+      "control": "place_details_expand",
+      "attribute": "resource-id",
+      "originalSize": [
+        1080,
+        2400
+      ],
+      "bounds": [
+        555,
+        2118,
+        1020,
+        2280
+      ],
+      "pngSha256": "61aa607ee6a995b45f7401e47ced5722fedcdfd7ca42d08b79a71d8fab6293b7",
+      "webpSha256": "5be2db8fda21b288f1b4361d819c16f5b63332b29c4187c0e94ff78cbfae5198"
+    },
+    {
+      "topic": "places",
+      "step": 3,
+      "control": "place_details_route",
+      "attribute": "resource-id",
+      "originalSize": [
+        1080,
+        2400
+      ],
+      "bounds": [
+        60,
+        2118,
+        525,
+        2280
+      ],
+      "pngSha256": "61aa607ee6a995b45f7401e47ced5722fedcdfd7ca42d08b79a71d8fab6293b7",
+      "webpSha256": "5be2db8fda21b288f1b4361d819c16f5b63332b29c4187c0e94ff78cbfae5198"
+    }
+  ]
+}

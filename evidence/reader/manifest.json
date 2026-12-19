@@ -1,0 +1,72 @@
+{
+  "quran": [
+    {
+      "image": "quran-1.webp",
+      "width": 720,
+      "height": 1600,
+      "target": [
+        0.055556,
+        0.27625,
+        0.944444,
+        0.37875
+      ]
+    },
+    {
+      "image": "quran-2.webp",
+      "width": 720,
+      "height": 1600,
+      "target": [
+        0.214815,
+        0.52,
+        0.351852,
+        0.58
+      ]
+    },
+    {
+      "image": "quran-3.webp",
+      "width": 720,
+      "height": 1600,
+      "target": [
+        0.066667,
+        0.76,
+        0.933333,
+        0.82
+      ]
+    }
+  ],
+  "places": [
+    {
+      "image": "places-1.webp",
+      "width": 720,
+      "height": 1600,
+      "target": [
+        0.055556,
+        0.245,
+        0.944444,
+        0.32625
+      ]
+    },
+    {
+      "image": "places-2.webp",
+      "width": 720,
+      "height": 1600,
+      "target": [
+        0.513889,
+        0.8825,
+        0.944444,
+        0.95
+      ]
+    },
+    {
+      "image": "places-3.webp",
+      "width": 720,
+      "height": 1600,
+      "target": [
+        0.055556,
+        0.8825,
+        0.486111,
+        0.95
+      ]
+    }
+  ]
+}

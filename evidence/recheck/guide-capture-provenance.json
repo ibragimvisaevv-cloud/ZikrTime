@@ -1,0 +1,103 @@
+{
+  "sourceSha": "756b2d62430c627a1dc919cf4a6a6f08967fda70",
+  "sourceRun": "50547121141",
+  "debugApkSha256": "0c80efb61158f5f452a80e8ec11bdb84eae9250076d8577a40d7c7067524e36e",
+  "profile": "disposable_debug_emulator",
+  "locale": "ru",
+  "theme": "dark",
+  "imagesAreActualScreenshots": true,
+  "productionWrites": false,
+  "reusedCaptureRun": null,
+  "captures": [
+    {
+      "topic": "prayer",
+      "step": 1,
+      "control": "home_change_city",
+      "attribute": "resource-id",
+      "originalSize": [
+        1080,
+        2400
+      ],
+      "bounds": [
+        63,
+        227,
+        379,
+        353
+      ],
+      "pngSha256": "a05d824ed076dbd08ca90e1792997a48bac946306ee0c8c36aa4d262f40f0e8d",
+      "webpSha256": "658761472f23c0a4cc633ac4ee017d7e517bb179b4c88490d7e3d3ffa5f9213b"
+    },
+    {
+      "topic": "tools",
+      "step": 3,
+      "control": "home_reading_reminders",
+      "attribute": "resource-id",
+      "originalSize": [
+        1080,
+        2400
+      ],
+      "bounds": [
+        766,
+        85,
+        892,
+        211
+      ],
+      "pngSha256": "2d3f0991449e03b79ef52145198c45fb52057d6e17c3cf920502aa7f6612fae8",
+      "webpSha256": "d1841be4fd41951ea74dd4461d423106bf2283e069aa3f6597c8907ff8a61124"
+    },
+    {
+      "topic": "prayer",
+      "step": 3,
+      "control": "prayer_notification_settings",
+      "attribute": "resource-id",
+      "originalSize": [
+        1080,
+        2400
+      ],
+      "bounds": [
+        464,
+        1268,
+        911,
+        1394
+      ],
+      "pngSha256": "5da3a1b1ba97ad776de52aefde8e97aa8ea778ac90a7b355caccfe3f5b1b295f",
+      "webpSha256": "8b9aab34a8b3c5f4a8653d3ae7e441f5a8763aa6322be2f69be556aa795f4433"
+    },
+    {
+      "topic": "journal",
+      "step": 2,
+      "control": "home_prayer_journal",
+      "attribute": "resource-id",
+      "originalSize": [
+        1080,
+        2400
+      ],
+      "bounds": [
+        53,
+        1268,
+        443,
+        1393
+      ],
+      "pngSha256": "5da3a1b1ba97ad776de52aefde8e97aa8ea778ac90a7b355caccfe3f5b1b295f",
+      "webpSha256": "8b9aab34a8b3c5f4a8653d3ae7e441f5a8763aa6322be2f69be556aa795f4433"
+    },
+    {
+      "topic": "journal",
+      "step": 1,
+      "control": "Фаджр: Отметить намаз",
+      "attribute": "content-desc",
+      "originalSize": [
+        1080,
+        2400
+      ],
+      "bounds": [
+        875,
+        1491,
+        1001,
+        1617
+      ],
+      "pngSha256": "5da3a1b1ba97ad776de52aefde8e97aa8ea778ac90a7b355caccfe3f5b1b295f",
+      "webpSha256": "8b9aab34a8b3c5f4a8653d3ae7e441f5a8763aa6322be2f69be556aa795f4433"
+    }
+  ]
+}
