@@ -1,0 +1,82 @@
+name: Signed release 58 Android permissions and state
+on:
+  push:
+    branches: [ci/dec-focus-signed]
+    paths: ['tools/focus-ui/**','.github/workflows/verify-focus-settings.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [a11y, overlay]
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/focus-ui
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Fetch and verify the actual signed candidate, build blank offline fixtures
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          for attempt in $(seq 1 36); do
+            state=$(gh run view 50551478825 --json status,conclusion --jq '[.status,.conclusion] | join("/")')
+            if [[ "$state" == completed/success ]]; then break; fi
+            if [[ "$state" == completed/* ]]; then echo "$state"; exit 1; fi
+            sleep 7
+          done
+          gh run download 50551478825 -n ZikrTime-signed-apk-58 -D signed
+          (cd signed && sha256sum -c SHA256SUMS.txt)
+          cp signed/ZikrTime-0.8.28-58.apk target.apk
+          cp signed/SHA256SUMS.txt evidence/
+          sha256sum target.apk
+          bt="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | grep -E '/[0-9]+\.[0-9]+\.[0-9]+$' | tail -1)"
+          "$bt/apksigner" verify --verbose --print-certs target.apk > evidence/signature.txt
+          grep -F 'certificate SHA-256 digest: 7ae126783c9417f9feeb15e05498eec466f97705f8b1831b4393754108502ccf' evidence/signature.txt
+          "$bt/aapt" dump badging target.apk > evidence/package.txt
+          grep -F "package: name='com.zikrtime.app' versionCode='58' versionName='0.8.28'" evidence/package.txt
+          if grep -Fq 'application-debuggable' evidence/package.txt; then exit 1; fi
+          python3 -m py_compile tools/focus-ui/*.py
+          bash tools/focus-ui/activities.sh
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Verify isolation before installing any application
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          ram-size: 2450M
+          cores: 2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
+          script: python3 -u tools/focus-ui/isolate.py ${{ matrix.mode }}
+      - name: Show diagnostic screen captures
+        if: always()
+        run: |
+          set -e
+          if command -v convert >/dev/null; then
+            for n in probe-0-before probe-0-during probe-0-after failure; do
+              if [ -f "evidence/$n.png" ]; then
+                echo "SCREEN $n $(convert evidence/$n.png -resize 550x -quality 83 jpg:- | base64 -w0)"
+              fi
+            done
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: signed-settings-${{ matrix.mode }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 90
