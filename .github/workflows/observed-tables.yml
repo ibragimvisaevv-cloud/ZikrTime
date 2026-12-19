@@ -1,0 +1,29 @@
+name: Inventory public comparison tables with dates
+on:
+  push:
+    branches: [ci/dec-evidence-index]
+    paths: ['.github/workflows/observed-tables.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Review artifacts for independent calendars
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for b in ci/dec-ca ci/dec-eastru ci/dec-grozny ci/dec-localru ci/dec-northru ci/dec-printed-calendar ci/dec-rb ci/dec-service-compare ci/dec-world; do
+            echo "BRANCH $b"
+            ids=$(gh run list -R "$GITHUB_REPOSITORY" -b "$b" --limit 8 --status success --json databaseId --jq '.[].databaseId')
+            for n in $ids; do
+              echo "RUN $n"
+              gh api "/repos/$GITHUB_REPOSITORY/actions/runs/$n/artifacts" --jq '.artifacts[]|[.id, .name, .size_in_bytes]|@tsv'
+            done
+          done
+          for r in 50537031691 50535819297 50537000456 50536469565; do
+            gh run download -R "$GITHUB_REPOSITORY" "$r" -D "src/$r"
+            find "src/$r" -type f | head -40 || true
+          done
