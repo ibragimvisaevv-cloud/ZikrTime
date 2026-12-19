@@ -1,4 +1,4 @@
-name: Offline new-day rollover, daily bonus cap and restart after ADB reconnection
+name: Observe 00:00 UTC passing naturally inside a locked, isolated Android 35 guest
 on:
   push:
     branches: [ci/dec-focus-offline]
@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        case: [roll]
+        case: [midnight]
     runs-on: ubuntu-latest
     timeout-minutes: 32
     steps:

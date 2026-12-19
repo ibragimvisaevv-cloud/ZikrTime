@@ -4,7 +4,7 @@ import subprocess as sp, json, re, sys, time, hashlib
 out=Path('evidence')
 out.mkdir(exist_ok=True)
 case=sys.argv[1]
-assert case in ('ten','permission','roll','overlap','edge')
+assert case in ('ten','permission','roll','overlap','edge','midnight')
 serial=sp.check_output(['adb','get-serialno'],text=True).strip()
 assert serial.startswith('emulator-'),serial
 def adb(*args,required=True):
@@ -61,16 +61,16 @@ for tool in ('iptables','ip6tables'):
  sh(tool,'-w','-C','OUTPUT','!','-o','lo','-j','DROP')
  log('egress-deny',tool=tool,verified=True)
 block()
-if case in ('edge','overlap'):
+if case in ('edge','overlap','midnight'):
  # Hold no app data over this clock change. Establish a reproducible week/day
  # near a known offline prayer before installing even the empty activities.
  sh('settings','put','global','auto_time','0')
  sh('settings','put','global','auto_time_zone','0')
  sh('cmd','alarm','set-timezone','Etc/UTC')
  import datetime as dt
- stamp=int(dt.datetime(2026,12,19,21,16,tzinfo=dt.timezone.utc).timestamp())
+ stamp=int(dt.datetime(2026,12,19,23,57,20,tzinfo=dt.timezone.utc).timestamp()) if case=='midnight' else int(dt.datetime(2026,12,19,21,16,tzinfo=dt.timezone.utc).timestamp())
  sh('cmd','alarm','set-time',stamp*1000,required=False)
- if abs(int(sh('date','+%s'))-stamp)>15:sh('date','121921162026.00')
+ if abs(int(sh('date','+%s'))-stamp)>15:sh('date','121923572026.20' if case=='midnight' else '121921162026.00')
  assert abs(int(sh('date','+%s'))-stamp)<15
  log('fixture-clock',target=stamp,actual=sh('date'))
 for i in range(5):
