@@ -5,6 +5,10 @@ url='https://storage.yandexcloud.net/zikrtime-shop/places.json'
 with urllib.request.urlopen(url,timeout=22) as r:
  raw=r.read(15_000_001)
  assert len(raw)<=15_000_000
+ if raw.startswith(b'\x1f\x8b'):
+  import gzip,io
+  raw=gzip.GzipFile(fileobj=io.BytesIO(raw)).read(15_000_001)
+  assert len(raw)<=15_000_000
  places=json.loads(raw)['places']
  stamp=r.headers.get('Last-Modified')
 ids=collections.Counter(o['id'] for o in places)
