@@ -44,6 +44,16 @@ public class TapRunner extends Instrumentation {
         MotionEvent e=MotionEvent.obtain(start,SystemClock.uptimeMillis(),action,points,a,b,0,0,1.0f,1.0f,0,0,InputDevice.SOURCE_TOUCHSCREEN,0);
         try { if(!ua.injectInputEvent(e,false)) throw new IllegalStateException("dispatch failure"); } finally { e.recycle(); }
     }
+    private boolean activate(AccessibilityNodeInfo root, String text){
+        if(root == null || !"com.zikrtime.app".equals(String.valueOf(root.getPackageName())))return false;
+        if(root.isClickable() && String.valueOf(root.getText()).startsWith(text)){
+            return root.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+        }
+        for(int i=0;i<root.getChildCount();i++){
+            if(activate(root.getChild(i), text))return true;
+        }
+        return false;
+    }
     public void onStart(){
         Bundle out=new Bundle();
         try {
@@ -54,6 +64,19 @@ public class TapRunner extends Instrumentation {
             if(count<1||count>100)throw new IllegalArgumentException();
             int gap=Integer.parseInt(args.getString("gap","20"));
             long t0=SystemClock.uptimeMillis();
+            if(mode.startsWith("access")){
+                String title = mode.equals("accessCount") ? "Коснитесь бусин" :
+                   mode.equals("accessDial") ? "Открыть настройки, 1 / 33" : "Открыть настройки, Субханаллах";
+                for (int k=0;k<32;k++){
+                    if(activate(ua.getRootInActiveWindow(), title)){
+                        out.putString("result","sent=1 duration="+(SystemClock.uptimeMillis()-t0));
+                        finish(-1,out);
+                        return;
+                    }
+                    SystemClock.sleep(130);
+                }
+                throw new IllegalStateException("No enabled accessibility action for "+title);
+            }
             for(int i=0;i<count;i++){
                 if(i%20==0) focus();
                 int x=200+(i%6)*47,y=714+(i%3)*15;
