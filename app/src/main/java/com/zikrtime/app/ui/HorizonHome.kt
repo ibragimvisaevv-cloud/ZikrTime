@@ -84,6 +84,7 @@ fun HorizonHome(now: ZonedDateTime, prayer: Prayer, at: ZonedDateTime, times: Pr
         val sideScrim = remember { Brush.horizontalGradient(listOf(Color(0xCD071D24), Color(0x89072126), Color.Transparent)) }
         val artHeight = maxOf(revealHeight, with(density) { measuredHero.toDp() }) + 24.dp
         // Crop around the mosque in the part of the window above the sheet, not behind it.
+        val stackShortcuts = large || maxWidth < 345.dp
         val wideArt = maxWidth > artHeight * 1.16f
         val imageId = when {
             wideArt && period == NaturalPeriod.NIGHT -> R.drawable.horizon_night
@@ -159,7 +160,7 @@ fun HorizonHome(now: ZonedDateTime, prayer: Prayer, at: ZonedDateTime, times: Pr
                         .padding(horizontal = 12.dp, vertical = 7.dp))
                 Spacer(Modifier.weight(1f))
                 // One direct path to each mode. Spoken labels remain complete in large-text layouts.
-                QuranShortcuts(large || maxWidth < 345.dp, nav)
+                QuranShortcuts(stackShortcuts, nav)
                 Spacer(Modifier.height(10.dp))
             }
             Column(Modifier.fillMaxWidth().testTag("horizon_panel").semantics { testTagsAsResourceId = true }
