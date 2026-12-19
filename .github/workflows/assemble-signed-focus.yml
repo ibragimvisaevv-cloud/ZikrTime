@@ -1,0 +1,41 @@
+name: Signed Android 58 evidence and audit trail
+on:
+  push:
+    branches: [ci/dec-focus-signed]
+    paths: ['focus-report/**','.github/workflows/assemble-signed-focus.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: focus-report
+          persist-credentials: false
+      - name: Assemble existing Android artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir results
+          cp focus-report/runs.csv focus-report/README.md results/
+          while IFS=, read -r tag task ref; do
+            if [[ "$tag" == tag ]]; then continue; fi
+            gh run download "$task" -n "$tag" -D "results/$tag"
+          done < focus-report/runs.csv
+          javac focus-report/Thumb.java
+          python3 focus-report/provenance.py results
+          cd results
+          find . -type f ! -name CONTENTS.sha256 -print0 | sort -z | xargs -0 sha256sum > CONTENTS.sha256
+          sha256sum -c CONTENTS.sha256 --quiet
+          du -h --max-depth=1 .
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: signed-settings-and-pauses
+          path: results
+          if-no-files-found: error
+          retention-days: 90
