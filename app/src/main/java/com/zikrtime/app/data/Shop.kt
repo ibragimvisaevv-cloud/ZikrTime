@@ -238,7 +238,7 @@ object Shop {
             }
         }
         val catalog = parseObject(root)
-        require(catalog.products.size == root.getJSONArray("products").length)
+        require(catalog.products.size == root.getJSONArray("products").length())
         require(catalog.products.none { it.title.isEmpty })
         return catalog
     }
