@@ -16,7 +16,7 @@ jobs:
       max-parallel: 2
       matrix:
         include:
-          - {rid: 50541099439, code: 58, label: 'roll', samples: '02-restored 03-previous-date 04-awarded 06-cap-balance 07-at-cap'}
+          - {rid: 50541627631, code: 58, label: 'edge', samples: '02-prayer 03-timeout-limit 05-change-city 06-city-done failure-permission_paths'}
     steps:
       - shell: bash
         env:
@@ -51,19 +51,3 @@ jobs:
           cd ..
           sha256sum sample.zip
           base64 -w 3200 sample.zip | sed -e 's/^/IMAGE_ZIP /'
-  movie:
-    name: Silent recovery sample
-    permissions: {contents: read, actions: read}
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    steps:
-      - shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -eu
-          gh run download 50541099439 -R "$GITHUB_REPOSITORY" -n "focus-58" -D probe
-          cd probe
-          test "$(stat -c '%s' limits.mp4)" = 3073323
-          sha256sum limits.mp4
-          base64 -w 3200 limits.mp4 | sed -e 's/^/LIMITS_MP4 /'

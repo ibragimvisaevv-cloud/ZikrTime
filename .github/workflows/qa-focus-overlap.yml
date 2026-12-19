@@ -1,4 +1,4 @@
-name: Active prayer starting during a blocked quiz with prior answer saved
+name: Active prayer starting during a blocked quiz with prior answer saved (fresh emulator image)
 on:
   push:
     branches: [ci/dec-focuslimits]
