@@ -1,0 +1,41 @@
+name: Printed daily time cells / Grozny
+on:
+  push:
+    branches: [ci/dec-calendar-caption]
+    paths: ['.github/workflows/printed-dates.yml']
+permissions:
+  contents: write
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          curl --retry 2 -fsSL "https://zori-islama.com/wp-content/uploads/2026/01/islam-1-2026aaa.pdf" -o calendar.pdf
+          echo "be4d601cbbfef07c1eec025f7dfc649634" > prefix
+          sha256sum calendar.pdf
+          sha256sum calendar.pdf | grep -q '^be4d601cbbfef07c1eec025f7dfc649634'
+          if ! command -v pdftoppm >/dev/null; then sudo apt-get -qq update; sudo apt-get install -y -qq poppler-utils >/dev/null; fi
+          pdfinfo -f 4 -l 4 calendar.pdf | grep -i size
+          pdftotext -layout -f 4 -l 4 calendar.pdf printed.txt
+          head -10 printed.txt | cut -c 1-300
+          mkdir table
+          # Only the published daily figures, without any surrounding articles or photography.
+          pdftoppm -f 4 -l 4 -singlefile -scale-to-x 2640 -scale-to-y -1 -x 120 -y 75 -W 2400 -H 353 -png calendar.pdf table/p4
+          file table/p4.png
+          cd table; zip -q ../published.zip p4.png; cd ..
+          mkdir -p samples/page
+          sha256sum published.zip > samples/page/sha.txt
+          base64 -w 0 published.zip | split -da 3 -b 360000 - samples/page/part
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add samples/page
+          git commit -m "Save publisher heading for visual verification of the machine-readable times"
+          gh auth setup-git
+          git push origin HEAD:refs/heads/ci/dec-calendar-caption
