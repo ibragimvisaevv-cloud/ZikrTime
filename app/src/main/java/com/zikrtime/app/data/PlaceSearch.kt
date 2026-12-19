@@ -14,12 +14,17 @@ internal object PlaceSearch {
         "cur_tsentora_north_mosque" to "центора юрт tsentora yurt",
         "osmw1300587065" to "мескер юрт mesker yurt мескер эвлар",
         "osmw989047202" to "шали shali",
+        "osmw243418449" to "белгатой belgatoy",
+        "osmn1755858452" to "сержень юрт serzhen yurt",
+        "osmn11252575159" to "лаха варанды lakha varandy",
+        "extra_wdQ97441035" to "новые атаги novye atagi novyye atagi",
         "osmw248954098" to "аргун argun",
     )
 
     private fun normalize(value: String) = value.lowercase().replace('ё', 'е').replace(punctuation, " ").trim()
 
     private fun terms(query: String) = normalize(query).split(' ').filter(String::isNotBlank)
+        .map { if (it == "мечети") "мечеть" else it }
 
     fun searchable(place: Places.Place) = normalize(buildString {
         append(place.name).append(' ').append(place.address)
@@ -41,6 +46,36 @@ internal object PlaceSearch {
         }
     }
 
+    // Wikidata Q97441035, revision 2519580455 (CC0), 43.1362, 45.7745.
+    // The local municipal directory lists the mosque on Ordzhonikidze, 62.
+    // OSM 4119294891 is within 25 m. Never infer wudu, access, or opening hours.
+    private val atagi by lazy {
+        Places.Place(
+            id = "extra_wdQ97441035", kind = "mosque", name = "Новоатагинская соборная мечеть имени Элах-Муллы",
+            lat = 43.1362, lon = 45.7745, address = "Новые Атаги, ул. Орджоникидзе, 62",
+            hours = "", who = "", wudu = null, photo = "", note = "",
+            source = "wikidata", sourceUrl = "https://www.wikidata.org/wiki/Q97441035",
+            referenceOnly = true,
+        )
+    }
+
+    fun showAtagi(lat: Double, lon: Double, query: String): Boolean =
+        Places.distanceKm(lat, lon, 43.1362, 45.7745) <= 4.0 ||
+            terms(query).any { it in setOf("атаги", "atagi", "новоатагинская", "элах") }
+
+    private val atagiIds = setOf("extra_wdQ97441035", "wdQ97441035", "osmn4119294891")
+
+    fun includeAtagi(source: List<Places.Place>): List<Places.Place> {
+        val extra = atagi
+        if (source.any { p ->
+            p.id in atagiIds ||
+                p.sourceUrl == extra.sourceUrl || p.wikidataUrl == extra.sourceUrl ||
+                (p.kind == "mosque" && kotlin.math.abs(p.lat - extra.lat) < .002 &&
+                    Places.distanceKm(p.lat, p.lon, extra.lat, extra.lon) < .15)
+        }) return source
+        return source + extra
+    }
+
     // Public mosque street directory, not coordinates. Both municipal records list
     // these streets. Group by street because some have more than one prayer hall.
     // https://old.shalinsky.ru/rayon/svedeniya-o-mechetyakh-rayona.php
@@ -55,6 +90,7 @@ internal object PlaceSearch {
     fun localStreets(lat: Double, lon: Double, kind: String, query: String): List<String> {
         if (kind == "room") return emptyList()
         val words = terms(query)
+        if (query.isNotBlank() && words.isEmpty()) return emptyList()
         // OSM way 1300587065 is a verified point within the village. Nearness is
         // used solely for directory visibility and never to position other places.
         val near = Places.distanceKm(lat, lon, 43.247785, 45.912997) <= 3.0

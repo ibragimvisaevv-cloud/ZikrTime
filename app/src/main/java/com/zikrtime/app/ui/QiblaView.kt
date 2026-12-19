@@ -79,7 +79,7 @@ private fun QiblaViewDialog(onClose: () -> Unit) {
             HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY)
     }
     val message = when {
-        !hasCompass -> stringResource(R.string.qibla_view_no_sensor, target.roundToInt())
+        !hasCompass -> stringResource(R.string.qibla_view_no_sensor, target.roundToInt() % 360)
         pose.heading == null -> stringResource(R.string.qibla_view_level)
         pose.lowAccuracy -> stringResource(R.string.qibla_calibrate)
         abs(pose.elevation) > (if (aligned) 35f else 25f) -> stringResource(R.string.qibla_view_level)
@@ -112,7 +112,7 @@ private fun QiblaViewDialog(onClose: () -> Unit) {
                             verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(message, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center,
                                 color = if (aligned) colors.onSecondaryContainer else colors.onSurface)
-                            Text(stringResource(R.string.qibla_bearing) + " · ${target.roundToInt()}°",
+                            Text(stringResource(R.string.qibla_bearing) + " · ${target.roundToInt() % 360}°",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = if (aligned) colors.onSecondaryContainer else colors.onSurfaceVariant)
                         }

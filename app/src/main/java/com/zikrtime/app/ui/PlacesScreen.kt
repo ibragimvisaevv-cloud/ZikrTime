@@ -165,8 +165,11 @@ fun PlacesScreen() {
     LaunchedEffect(Unit) { if (LocationHelper.hasPermission(context)) locate() }
     val origin = here ?: (Store.location.latitude to Store.location.longitude)
     // Calculate distance once per place and position, not twice per sort comparison.
-    val all = remember(data, origin) {
-        data?.places.orEmpty().map { it to Places.distanceKm(origin.first, origin.second, it.lat, it.lon) }
+    val includeLocalReference = remember(origin, query) { PlaceSearch.showAtagi(origin.first, origin.second, query) }
+    val all = remember(data, origin, includeLocalReference) {
+        val remote = data?.places.orEmpty()
+        val rows = if (includeLocalReference && data != null) PlaceSearch.includeAtagi(remote) else remote
+        rows.map { it to Places.distanceKm(origin.first, origin.second, it.lat, it.lon) }
             .sortedBy { it.second }.map { it.first }
     }
     val matches = remember(all, filter, query) { PlaceSearch.filter(all, filter, query) }
@@ -219,13 +222,13 @@ fun PlacesScreen() {
                             onLoaded = { tilesLoaded = true; slowMap = false },
                             onGestureActive = { mapGestureActive = it },
                         )
-                        if (!tilesLoaded) {
+                        if (!tilesLoaded && !slowMap && mapHeight >= 170.dp && !largeText) {
                             androidx.compose.material3.Surface(
                                 color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = .96f),
                                 shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier.align(Alignment.TopCenter).padding(12.dp),
                             ) {
-                                Text(stringResource(if (slowMap) R.string.map_slow else R.string.places_loading),
+                                Text(stringResource(R.string.places_loading),
                                     style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(12.dp))
                             }
                         }
@@ -233,7 +236,7 @@ fun PlacesScreen() {
                             onClick = { whereAmI() },
                             containerColor = MaterialTheme.colorScheme.surface,
                             contentColor = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp),
+                            modifier = Modifier.align(Alignment.BottomStart).padding(12.dp),
                         ) {
                             if (locating) {
                                 androidx.compose.material3.CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -245,17 +248,21 @@ fun PlacesScreen() {
                     }
                 }
                 item(key = "places_map_hint") {
-                    Text(stringResource(R.string.ux_places_map_hint),
+                    Text(stringResource(if (slowMap) R.string.map_slow else R.string.ux_places_map_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             item(key = "places_header_origin") {
+                if (here == null) {
+                    Text(com.zikrtime.app.data.Cities.displayName(context, Store.location),
+                        style = MaterialTheme.typography.titleMedium)
+                }
                 Text(
                     stringResource(if (here != null) R.string.places_near_you else R.string.places_near_city),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.clickable(enabled = here == null) { whereAmI() },
+                    modifier = Modifier.fillMaxWidth().clickable(enabled = here == null) { whereAmI() }.padding(vertical = 6.dp),
                 )
             }
             if (locationUnavailable) {
@@ -413,7 +420,9 @@ private fun PlaceCard(place: Places.Place, distanceKm: Double, onClick: () -> Un
                     Text(place.address, style = MaterialTheme.typography.bodySmall,
                         maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                RatingBadge("place:${place.id}")
+                if (place.referenceOnly) Text("Wikidata · CC0", style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                else RatingBadge("place:${place.id}")
             }
         }
         TextButton(onClick = onClick, modifier = Modifier.align(Alignment.End)) {
@@ -436,8 +445,8 @@ private fun PlaceDetailsSheet(
     val detailsScroll = rememberScrollState()
     val threshold = with(LocalDensity.current) { 32.dp.toPx() }
     var dragAmount by remember(place.id) { mutableFloatStateOf(0f) }
-    // Keep a dedicated drag surface. Scrolling long reviews never dismisses
-    // the sheet; a downward gesture on the header collapses before dismissing.
+    // Keep a dedicated drag surface. A downward gesture on the header
+    // collapses the long details before dismissing the compact preview.
     val headerDrag = Modifier.draggable(
         orientation = Orientation.Vertical,
         state = rememberDraggableState { dragAmount += it },
@@ -474,14 +483,17 @@ private fun PlaceDetailsSheet(
                     .size(42.dp, 4.dp).clip(RoundedCornerShape(2.dp))
                     .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .55f)))
                 Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(if (expanded) R.string.ux_places_details_title else R.string.ux_places_preview_title), style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f))
-                IconButton(onClick = onDismiss, modifier = Modifier.testTag("place_details_close")) {
-                    Icon(androidx.compose.material.icons.Icons.Default.Close, stringResource(R.string.place_close))
-                }
+                    Text(stringResource(if (expanded) R.string.ux_places_details_title else R.string.ux_places_preview_title),
+                        style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    IconButton(onClick = onDismiss, modifier = Modifier.testTag("place_details_close")) {
+                        Icon(androidx.compose.material.icons.Icons.Default.Close, stringResource(R.string.place_close))
+                    }
                 }
             }
-            Column(Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(detailsScroll)
+            val canPullPreview = !expanded && detailsScroll.maxValue == 0
+            Column(Modifier.weight(1f, fill = false).fillMaxWidth()
+                .then(if (canPullPreview) headerDrag else Modifier)
+                .verticalScroll(detailsScroll, enabled = !canPullPreview)
                 .testTag(if (expanded) "place_details_scroll" else "place_preview_scroll").padding(horizontal = 20.dp).padding(bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(place.name, style = MaterialTheme.typography.headlineSmall,
@@ -494,7 +506,7 @@ private fun PlaceDetailsSheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 3, overflow = TextOverflow.Ellipsis)
                 } else {
-                RatingBadge("place:${place.id}")
+                if (!place.referenceOnly) RatingBadge("place:${place.id}")
                 if (place.photo.isNotBlank()) {
                     AsyncImage(model = place.photo, contentDescription = null, contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(18.dp)))
@@ -521,7 +533,7 @@ private fun PlaceDetailsSheet(
                     TextButton(onClick = { openUrl(context, place.wikidataUrl) }) { Text("Wikidata") }
                 }
                 if (place.note.isNotBlank()) InfoLine("ℹ️", place.note)
-                TextButton(onClick = { correctionDialog = true }) { Text(stringResource(R.string.place_changed)) }
+                if (!place.referenceOnly) TextButton(onClick = { correctionDialog = true }) { Text(stringResource(R.string.place_changed)) }
                 if (related.isNotEmpty()) {
                     Text(stringResource(R.string.place_same_position), style = MaterialTheme.typography.labelLarge)
                     related.forEach { other ->
@@ -530,11 +542,15 @@ private fun PlaceDetailsSheet(
                         }
                     }
                 }
-                Column(Modifier.fillMaxWidth().testTag("place_details_reviews")) {
+                if (!place.referenceOnly) Column(Modifier.fillMaxWidth().testTag("place_details_reviews")) {
                     ReviewsBlock("place:${place.id}", inCard = false)
                 }
                 }
             }
+            androidx.compose.material3.HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 8.dp),
+                color = MaterialTheme.colorScheme.outlineVariant,
+            )
             // Primary actions stay visible. Wider layouts use short side-by-side
             // labels; large text gets full-width targets instead of cramped words.
             val route: @Composable (Modifier) -> Unit = { modifier ->
@@ -600,7 +616,8 @@ private fun InfoLine(icon: String, text: String) {
 
 @Composable
 private fun distanceText(km: Double): String =
-    if (km < 1) stringResource(R.string.places_distance_m, (km * 1000).toInt().coerceAtLeast(10) / 10 * 10)
+    if (km < 0.01) "< " + stringResource(R.string.places_distance_m, 10)
+    else if (km < 1) stringResource(R.string.places_distance_m, (km * 1000).toInt() / 10 * 10)
     else stringResource(R.string.places_distance_km, String.format(Locale.US, "%.1f", km).replace('.', ','))
 
 /** Маленькая кнопка «Поддержать проект» (ссылку задаёт владелец в боте командой /donate). */

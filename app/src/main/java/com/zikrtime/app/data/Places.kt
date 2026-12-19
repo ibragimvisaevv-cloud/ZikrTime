@@ -48,6 +48,8 @@ object Places {
         val confirmedAt: String = "",
         val sourceUrl: String = "",
         val wikidataUrl: String = "",
+        /** Separate on-device source. Never a server review or moderation target. */
+        val referenceOnly: Boolean = false,
     ) {
         internal val searchable = PlaceSearch.searchable(this)
         // Source precision in the public catalogue is 6 decimals, around 11 cm.

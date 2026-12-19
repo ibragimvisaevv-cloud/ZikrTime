@@ -48,6 +48,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -116,13 +117,32 @@ fun QiblaScreen() {
     }
 
     ScreenScaffold(title = stringResource(R.string.qibla_title), onBack = { nav.back() }, showHeading = false) {
-        PageHeading(stringResource(R.string.qibla_title), com.zikrtime.app.data.Cities.displayName(LocalContext.current, loc))
-        Box(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 360.dp).fillMaxWidth().aspectRatio(1f).testTag("qibla_compass").padding(8.dp), contentAlignment = Alignment.Center) {
+        val city = com.zikrtime.app.data.Cities.displayName(LocalContext.current, loc)
+        val north = stringResource(R.string.qibla_bearing) + " · ${qibla.roundToInt() % 360}°"
+        val km = stringResource(R.string.unit_km, distance.roundToInt())
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(city, style = MaterialTheme.typography.headlineSmall)
+                Text(north, style = MaterialTheme.typography.bodyMedium.merge(Tabular),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(max = 126.dp)) {
+                Text(stringResource(R.string.qibla_distance), style = MaterialTheme.typography.labelMedium,
+                    textAlign = TextAlign.End, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(km, style = MaterialTheme.typography.titleMedium.merge(Tabular), textAlign = TextAlign.End)
+            }
+        }
+        val compassLimit = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp * .45f)
+            .coerceIn(240.dp, 360.dp)
+        Box(Modifier.align(Alignment.CenterHorizontally).widthIn(max = compassLimit)
+            .fillMaxWidth().aspectRatio(1f).testTag("qibla_compass").padding(8.dp),
+            contentAlignment = Alignment.Center) {
             Compass(heading = shownHeading, qibla = qibla, aligned = aligned)
         }
         Text(
             when {
-                !pose.available -> stringResource(R.string.qibla_view_no_sensor, qibla.roundToInt())
+                !pose.available -> stringResource(R.string.qibla_view_no_sensor, qibla.roundToInt() % 360)
                 heading == null || relative == null -> stringResource(R.string.qibla_hint)
                 lowAccuracy -> stringResource(R.string.qibla_calibrate)
                 aligned -> stringResource(R.string.qibla_aligned)
@@ -135,23 +155,10 @@ fun QiblaScreen() {
             modifier = Modifier.fillMaxWidth().testTag("qibla_direction"),
         )
         QiblaViewButton { viewOpen = it }
-        ZCard {
-            InfoLine(stringResource(R.string.qibla_bearing), "${qibla.roundToInt()}°")
-            InfoLine(stringResource(R.string.qibla_distance), stringResource(R.string.unit_km, distance.roundToInt()))
-            InfoLine(stringResource(R.string.settings_city), com.zikrtime.app.data.Cities.displayName(LocalContext.current, loc))
-        }
         if (pose.available && heading != null && !lowAccuracy) {
             Text(stringResource(R.string.qibla_hint), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-    }
-}
-
-@Composable
-private fun InfoLine(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Text(value, style = MaterialTheme.typography.titleMedium.merge(Tabular))
     }
 }
 
@@ -166,6 +173,10 @@ private fun Compass(heading: Float, qibla: Float, aligned: Boolean) {
     val glowOn by androidx.compose.animation.core.animateFloatAsState(if (aligned) 1f else 0f, androidx.compose.animation.core.tween(if (motionEnabled()) 450 else 0), label = "qibla-glow")
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val radius = with(LocalDensity.current) { (minOf(maxWidth, maxHeight) / 2).toPx() }
+        // Keep the Kaaba off cardinal labels even at larger accessibility scales.
+        val iconRadius = with(LocalDensity.current) {
+            minOf(radius * .52f, radius - 36.dp.toPx() - 23.dp.toPx() - 12.sp.toPx()).coerceAtLeast(32.dp.toPx())
+        }
         Canvas(Modifier.fillMaxSize()) {
             val r = size.minDimension / 2
             if (glowOn > 0f) {
@@ -209,7 +220,7 @@ private fun Compass(heading: Float, qibla: Float, aligned: Boolean) {
                         close()
                     }
                     drawPath(mark, Gold)
-                    val tipY = center.y - r * 0.5f + 22.dp.toPx()
+                    val tipY = center.y - iconRadius + 20.dp.toPx()
                     val w = 6.dp.toPx()
                     val needle = Path().apply {
                         moveTo(center.x, tipY)
@@ -238,13 +249,13 @@ private fun Compass(heading: Float, qibla: Float, aligned: Boolean) {
                 letter,
                 style = MaterialTheme.typography.titleMedium,
                 color = if (i == 0) scheme.error else scheme.onSurfaceVariant,
-                modifier = Modifier.offset { polar(i * 90f - heading, radius - 40.dp.toPx()) },
+                modifier = Modifier.offset { polar(i * 90f - heading, radius - 36.dp.toPx()) }.clearAndSetSemantics { },
             )
         }
         // Кааба на своём азимуте
         Box(
             Modifier
-                .offset { polar(qibla - heading, radius * 0.5f) }
+                .offset { polar(qibla - heading, iconRadius) }
                 .graphicsLayer {
                     val sc = 1f + glowOn * 0.12f
                     scaleX = sc

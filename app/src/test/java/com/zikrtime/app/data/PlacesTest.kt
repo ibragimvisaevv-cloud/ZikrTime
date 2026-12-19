@@ -122,4 +122,25 @@ class PlacesTest {
         assertEquals("молельная комната", PlaceSearch.externalSearch("room", ""))
         assertEquals(20015.09, Places.distanceKm(0.0,0.0,0.0,180.0), 0.1)
     }
+    @Test fun independentPointIsReadOnlyAndNeverDuplicatesAModeratedListing() {
+        assertTrue(PlaceSearch.showAtagi(43.136,45.775,""))
+        assertTrue(PlaceSearch.showAtagi(55.8,37.7,"Новые-Атаги"))
+        assertFalse(PlaceSearch.showAtagi(55.8,37.7,""))
+        val only = PlaceSearch.includeAtagi(emptyList())
+        val point = only.single()
+        assertTrue(point.referenceOnly)
+        assertNull(point.wudu)
+        assertNull(point.women)
+        assertEquals("", point.confirmedAt)
+        assertEquals(1, PlaceSearch.includeAtagi(only).size)
+        assertEquals(point.id, PlaceSearch.filter(only, "mosque", "Novye Atagi").single().id)
+        for (row in listOf(
+            """{"id":"osmn4119294891","lat":43.13639,"lon":45.77465,"name":"Origin"}""",
+            """{"id":"local","lat":43.13639,"lon":45.77465,"kind":"mosque","name":"Local"}""",
+            """{"id":"link","lat":43.1,"lon":45.7,"wikidata_url":"https://www.wikidata.org/wiki/Q97441035","name":"Other"}""",
+        )) {
+            val current = Places.parse("""{"places":[$row]}""").places
+            assertSame(current, PlaceSearch.includeAtagi(current))
+        }
+    }
 }
