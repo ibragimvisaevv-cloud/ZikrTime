@@ -1,0 +1,147 @@
+id,name,group,visible_group,lat,lon,zone,method,fajr_angle,isha_angle,isha_minutes,offsets,madhab,regional_preferred,feed,feed_url,match_id,gps_ru,gps_all_aliases,gps_match_count,alias_count,adjustments
+abakan,Абакан,russia,true,53.71540069580078,91.4259262084961,Asia/Krasnoyarsk,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,abakan,abakan,true,3,3,0|0|0|0|0|0
+agidel,Агидель,russia,true,55.899044036865234,53.93343734741211,Asia/Yekaterinburg,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Республики Башкортостан,https://dumrb.com/,agidel,agidel,true,2,2,0|0|0|0|0|0
+aktobe,Актобе,kazakhstan,true,50.28390121459961,57.16699981689453,Asia/Aqtobe,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Казахстана,https://www.muftyat.kz/ru/namaz_times/,aktobe,aktobe,true,7,7,0|0|0|0|0|0
+almaty,Алматы,kazakhstan,true,43.22200012207031,76.8511962890625,Asia/Almaty,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Казахстана,https://www.muftyat.kz/ru/namaz_times/,almaty,almaty,true,5,5,0|0|0|0|0|0
+amsterdam,Амстердам,world,true,52.36759948730469,4.904099941253662,Europe/Amsterdam,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,amsterdam,amsterdam,true,2,2,0|0|0|0|0|0
+anadyr,Анадырь,russia,true,64.73423767089844,177.5102996826172,Asia/Anadyr,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,anadyr,anadyr,true,5,5,0|0|0|0|0|0
+andijan,Андижан,uzbekistan,true,40.782100677490234,72.34420013427734,Asia/Tashkent,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,andijan,andijan,true,8,8,0|0|0|0|0|0
+ankara,Анкара,turkey,true,39.93339920043945,32.85969924926758,Europe/Istanbul,TURKEY,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,ankara,ankara,true,4,4,0|0|0|0|0|0
+arkhangelsk,Архангельск,russia,true,64.54609680175781,40.55183029174805,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,arkhangelsk,arkhangelsk,true,4,4,0|0|0|0|0|0
+astana,Астана,kazakhstan,true,51.16939926147461,71.4490966796875,Asia/Almaty,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Казахстана,https://www.muftyat.kz/ru/namaz_times/,astana,astana,true,4,4,0|0|0|0|0|0
+astrakhan,Астрахань,russia,true,46.349700927734375,48.04079818725586,Europe/Astrakhan,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ЦДУМ России,https://www.cdum.ru/time-namaz/astrakhan/Astrakhan.php,astrakhan,astrakhan,true,6,6,0|0|0|0|0|0
+atyrau,Атырау,kazakhstan,true,47.11669921875,51.88330078125,Asia/Atyrau,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Казахстана,https://www.muftyat.kz/ru/namaz_times/,atyrau,atyrau,true,6,6,0|0|0|0|0|0
+baku,Баку,azerbaijan,true,40.4093017578125,49.86709976196289,Asia/Baku,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,baku,baku,true,6,6,0|0|0|0|0|0
+barnaul,Барнаул,russia,true,53.36199188232422,83.72785949707031,Asia/Barnaul,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,barnaul,barnaul,true,3,3,0|0|0|0|0|0
+baymak,Баймак,russia,true,52.59120178222656,58.31119918823242,Asia/Yekaterinburg,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Республики Башкортостан,https://dumrb.com/,baymak,baymak,true,2,2,0|0|0|0|0|0
+belebey,Белебей,russia,true,54.11119842529297,54.10340118408203,Asia/Yekaterinburg,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Республики Башкортостан,https://dumrb.com/,belebey,belebey,true,2,2,0|0|0|0|0|0
+belgorod,Белгород,russia,true,50.603431701660156,36.580909729003906,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,belgorod,belgorod,true,4,4,0|0|0|0|0|0
+beloretsk,Белорецк,russia,true,53.95920181274414,58.39039993286133,Asia/Yekaterinburg,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Республики Башкортостан,https://dumrb.com/,beloretsk,beloretsk,true,2,2,0|0|0|0|0|0
+berlin,Берлин,world,true,52.52000045776367,13.404999732971191,Europe/Berlin,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,berlin,berlin,true,2,2,0|0|0|0|0|0
+birobidzhan,Биробиджан,russia,true,48.792999267578125,132.9203338623047,Asia/Vladivostok,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,birobidzhan,birobidzhan,true,3,3,0|0|0|0|0|0
+birsk,Бирск,russia,true,55.41753005981445,55.53071594238281,Asia/Yekaterinburg,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Республики Башкортостан,https://dumrb.com/,birsk,birsk,true,2,2,0|0|0|0|0|0
+bishkek,Бишкек,kyrgyzstan,true,42.87459945678711,74.5698013305664,Asia/Bishkek,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Кыргызстана,https://muftiyat.kg/ru/calendar/,bishkek,bishkek,true,4,4,0|0|0|0|0|0
+blagoveshchensk,Благовещенск,russia,true,50.27592849731445,127.5263671875,Asia/Yakutsk,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,blagoveshchensk,blagoveshchensk,true,5,5,0|0|0|0|0|0
+blagoveshchensk_rb,Благовещенск (Башкортостан),russia,true,55.03110122680664,55.9818000793457,Asia/Yekaterinburg,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Республики Башкортостан,https://dumrb.com/,blagoveshchensk_rb,blagoveshchensk_rb,true,7,7,0|0|0|0|0|0
+bokhtar,Бохтар,tajikistan,true,37.83639907836914,68.7802963256836,Asia/Dushanbe,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,bokhtar,bokhtar,true,4,4,0|0|0|0|0|0
+bryansk,Брянск,russia,true,53.27096176147461,34.32143020629883,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,bryansk,bryansk,true,3,3,0|0|0|0|0|0
+bukhara,Бухара,uzbekistan,true,39.76810073852539,64.45559692382812,Asia/Samarkand,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,bukhara,bukhara,true,7,7,0|0|0|0|0|0
+bursa,Бурса,turkey,true,40.188499450683594,29.06100082397461,Europe/Istanbul,TURKEY,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,bursa,bursa,true,2,2,0|0|0|0|0|0
+cairo,Каир,world,true,30.04439926147461,31.235700607299805,Africa/Cairo,EGYPT,19.5,17.5,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,cairo,cairo,true,6,6,0|0|0|0|0|0
+cheboksary,Чебоксары,russia,true,56.132179260253906,47.24599838256836,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ЦДУМ России,https://www.cdum.ru/time-namaz/cheboksary/Cheboksary.php,cheboksary,cheboksary,true,6,6,0|0|0|0|0|0
+chelyabinsk,Челябинск,russia,true,55.16109848022461,61.428768157958984,Asia/Yekaterinburg,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ЦДУМ России,https://www.cdum.ru/time-namaz/Chelyabinsk/Chelyabinsk2015.php,chelyabinsk,chelyabinsk,true,5,5,0|0|0|0|0|0
+cherkessk,Черкесск,russia,true,44.226898193359375,42.05780029296875,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,cherkessk,cherkessk,true,3,3,0|0|0|0|0|0
+chita,Чита,russia,true,52.04310989379883,113.49170684814453,Asia/Chita,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,chita,chita,true,3,3,0|0|0|0|0|0
+davlekanovo,Давлеканово,russia,true,54.22269821166992,55.03120040893555,Asia/Yekaterinburg,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Республики Башкортостан,https://dumrb.com/,davlekanovo,davlekanovo,true,2,2,0|0|0|0|0|0
+derbent,Дербент,russia,true,42.06779861450195,48.28990173339844,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,Муфтият Республики Дагестан,https://muftiyatrd.ru/vremya-namaza,derbent,derbent,true,5,5,0|0|0|0|0|0
+dubai,Дубай,world,true,25.20479965209961,55.27080154418945,Asia/Dubai,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,dubai,dubai,true,3,3,0|0|0|0|0|0
+dushanbe,Душанбе,tajikistan,true,38.55979919433594,68.78700256347656,Asia/Dushanbe,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,dushanbe,dushanbe,true,4,4,0|0|0|0|0|0
+elista,Элиста,russia,true,46.30794143676758,44.25537109375,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,elista,elista,true,2,2,0|0|0|0|0|0
+fergana,Фергана,uzbekistan,true,40.38639831542969,71.7863998413086,Asia/Tashkent,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,fergana,fergana,true,6,6,0|0|0|0|0|0
+ganja,Гянджа,azerbaijan,true,40.68280029296875,46.360599517822266,Asia/Baku,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,ganja,ganja,true,6,6,0|0|0|0|0|0
+gorno_altaysk,Горно-Алтайск,russia,true,51.9605598449707,85.9189224243164,Asia/Barnaul,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,gorno_altaysk,gorno_altaysk,true,3,3,0|0|0|0|0|0
+grozny,Грозный,russia,true,43.31779861450195,45.69490051269531,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ ЧР · таблица через Assolat,https://dumchr.ru/,grozny,grozny,true,6,6,0|0|0|0|0|0
+gudermes,Гудермес,russia,true,43.351898193359375,46.10029983520508,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,gudermes,gudermes,true,3,3,0|0|0|0|0|0
+irkutsk,Иркутск,russia,true,52.295658111572266,104.29075622558594,Asia/Irkutsk,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,irkutsk,irkutsk,true,3,3,0|0|0|0|0|0
+ishimbay,Ишимбай,russia,true,53.45462417602539,56.043949127197266,Asia/Yekaterinburg,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Республики Башкортостан,https://dumrb.com/,ishimbay,ishimbay,true,2,2,0|0|0|0|0|0
+istanbul,Стамбул,turkey,true,41.008201599121094,28.9783992767334,Europe/Istanbul,TURKEY,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,istanbul,istanbul,true,5,5,0|0|0|0|0|0
+istaravshan,Истаравшан,tajikistan,true,39.91080093383789,69.00640106201172,Asia/Dushanbe,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,istaravshan,istaravshan,true,3,3,0|0|0|0|0|0
+ivanovo,Иваново,russia,true,56.999881744384766,40.97256851196289,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,ivanovo,ivanovo,true,7,7,0|0|0|0|0|0
+izhevsk,Ижевск,russia,true,56.85224914550781,53.1986198425293,Europe/Samara,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ЦДУМ России,https://www.cdum.ru/time-namaz/izhevsk/Izhevsk2015.php,izhevsk,izhevsk,true,4,4,0|0|0|0|0|0
+jalal_abad,Джалал-Абад,kyrgyzstan,true,40.93330001831055,73.0,Asia/Bishkek,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,jalal_abad,jalal_abad,true,8,8,0|0|0|0|0|0
+kaliningrad,Калининград,russia,true,54.706390380859375,20.51102066040039,Europe/Kaliningrad,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,kaliningrad,kaliningrad,true,3,3,0|0|0|0|0|0
+kaluga,Калуга,russia,true,54.5306282043457,36.27000045776367,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,kaluga,kaluga,true,3,3,0|0|0|0|0|0
+karaganda,Караганда,kazakhstan,true,49.8046989440918,73.1093978881836,Asia/Almaty,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Казахстана,https://www.muftyat.kz/ru/namaz_times/,karaganda,karaganda,true,7,7,0|0|0|0|0|0
+karakol,Каракол,kyrgyzstan,true,42.490699768066406,78.39360046386719,Asia/Bishkek,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Кыргызстана,https://muftiyat.kg/ru/calendar/,karakol,karakol,true,6,6,0|0|0|0|0|0
+kazan,Казань,russia,true,55.79629898071289,49.10879898071289,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Республики Татарстан,https://dumrt.ru/ru/,kazan,kazan,true,5,5,0|0|0|0|0|0
+kemerovo,Кемерово,russia,true,55.35417175292969,86.1043472290039,Asia/Novokuznetsk,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,kemerovo,kemerovo,true,2,2,0|0|0|0|0|0
+khabarovsk,Хабаровск,russia,true,48.462039947509766,135.09710693359375,Asia/Vladivostok,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ЦДУМ России,https://www.cdum.ru/time-namaz/khabarovsk/Habarovsk2015.php,khabarovsk,khabarovsk,true,4,4,0|0|0|0|0|0
+khanty_mansiysk,Ханты-Мансийск,russia,true,61.001869201660156,69.02728271484375,Asia/Yekaterinburg,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,khanty_mansiysk,khanty_mansiysk,true,6,6,0|0|0|0|0|0
+khasavyurt,Хасавюрт,russia,true,43.25,46.58330154418945,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,Муфтият Республики Дагестан,https://muftiyatrd.ru/vremya-namaza,khasavyurt,khasavyurt,true,4,4,0|0|0|0|0|0
+khorog,Хорог,tajikistan,true,37.48970031738281,71.5531005859375,Asia/Dushanbe,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,khorog,khorog,true,6,6,0|0|0|0|0|0
+khujand,Худжанд,tajikistan,true,40.28260040283203,69.62200164794922,Asia/Dushanbe,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,khujand,khujand,true,8,8,0|0|0|0|0|0
+kirov,Киров,russia,true,58.59809112548828,49.65782928466797,Europe/Kirov,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ЦДУМ России,https://www.cdum.ru/time-namaz/%D0%9A%D0%B8%D1%80%D0%BE%D0%B2/Kirov.php,kirov,kirov,true,2,2,0|0|0|0|0|0
+kostroma,Кострома,russia,true,57.766380310058594,40.928279876708984,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,kostroma,kostroma,true,2,2,0|0|0|0|0|0
+krasnodar,Краснодар,russia,true,45.04534149169922,38.981781005859375,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,krasnodar,krasnodar,true,2,2,0|0|0|0|0|0
+krasnoyarsk,Красноярск,russia,true,56.037418365478516,92.93135833740234,Asia/Krasnoyarsk,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,krasnoyarsk,krasnoyarsk,true,5,5,0|0|0|0|0|0
+kulob,Куляб,tajikistan,true,37.91460037231445,69.78450012207031,Asia/Dushanbe,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,kulob,kulob,true,6,6,0|0|0|0|0|0
+kumertau,Кумертау,russia,true,52.756500244140625,55.79690170288086,Asia/Yekaterinburg,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Республики Башкортостан,https://dumrb.com/,kumertau,kumertau,true,2,2,0|0|0|0|0|0
+kurgan,Курган,russia,true,55.44905090332031,65.34343719482422,Asia/Yekaterinburg,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ЦДУМ России,https://www.cdum.ru/time-namaz/Kurgan/Kurgan.php,kurgan,kurgan,true,5,5,0|0|0|0|0|0
+kursk,Курск,russia,true,51.726890563964844,36.1845703125,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,kursk,kursk,true,3,3,0|0|0|0|0|0
+kyzyl,Кызыл,russia,true,51.71107864379883,94.43775939941406,Asia/Krasnoyarsk,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,kyzyl,kyzyl,true,7,7,0|0|0|0|0|0
+lipetsk,Липецк,russia,true,52.58760070800781,39.551509857177734,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,lipetsk,lipetsk,true,4,4,0|0|0|0|0|0
+london,Лондон,world,true,51.50740051269531,-0.12780000269412994,Europe/London,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,london,london,true,3,3,0|0|0|0|0|0
+magadan,Магадан,russia,true,59.562740325927734,150.80210876464844,Asia/Magadan,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,magadan,magadan,true,3,3,0|0|0|0|0|0
+magas,Магас,russia,true,43.22256851196289,44.77260971069336,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,magas,magas,true,3,3,0|0|0|0|0|0
+makhachkala,Махачкала,russia,true,42.984901428222656,47.50469970703125,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,Муфтият Республики Дагестан,https://muftiyatrd.ru/vremya-namaza,makhachkala,makhachkala,true,6,6,0|0|0|0|0|0
+maykop,Майкоп,russia,true,44.609798431396484,40.10060119628906,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,maykop,maykop,true,2,2,0|0|0|0|0|0
+mecca,Мекка,arabia,true,21.38909912109375,39.8578987121582,Asia/Riyadh,MAKKAH,18.5,,90,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,mecca,mecca,true,7,7,0|0|0|0|0|0
+medina,Медина,arabia,true,24.524700164794922,39.56919860839844,Asia/Riyadh,MAKKAH,18.5,,90,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,medina,medina,true,7,7,0|0|0|0|0|0
+meleuz,Мелеуз,russia,true,52.958900451660156,55.92829895019531,Asia/Yekaterinburg,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Республики Башкортостан,https://dumrb.com/,meleuz,meleuz,true,2,2,0|0|0|0|0|0
+mezhgorye,Межгорье,russia,true,54.237300872802734,57.946998596191406,Asia/Yekaterinburg,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Республики Башкортостан,https://dumrb.com/,mezhgorye,mezhgorye,true,2,2,0|0|0|0|0|0
+moscow,Москва,russia,true,55.75579833984375,37.6172981262207,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,moscow,moscow,true,6,6,0|0|0|0|0|0
+murmansk,Мурманск,russia,true,68.96778106689453,33.099220275878906,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,murmansk,murmansk,true,2,2,0|0|0|0|0|0
+nalchik,Нальчик,russia,true,43.48529815673828,43.60710144042969,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,nalchik,nalchik,true,4,4,0|0|0|0|0|0
+namangan,Наманган,uzbekistan,true,40.99829864501953,71.67259979248047,Asia/Tashkent,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,namangan,namangan,true,5,5,0|0|0|0|0|0
+naryan_mar,Нарьян-Мар,russia,true,67.63868713378906,53.00371170043945,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,naryan_mar,naryan_mar,true,3,3,0|0|0|0|0|0
+nazran,Назрань,russia,true,43.21670150756836,44.766700744628906,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,nazran,nazran,true,3,3,0|0|0|0|0|0
+neftekamsk,Нефтекамск,russia,true,56.09920120239258,54.26150131225586,Asia/Yekaterinburg,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Республики Башкортостан,https://dumrb.com/,neftekamsk,neftekamsk,true,2,2,0|0|0|0|0|0
+new_york,Нью-Йорк,world,true,40.712799072265625,-74.00599670410156,America/New_York,ISNA,15.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,new_york,new_york,true,4,4,0|0|0|0|0|0
+nizhny_novgorod,Нижний Новгород,russia,true,56.29650115966797,43.936100006103516,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Нижегородской области,https://islamnn.ru/namazy/2026/nn2026.pdf,nizhny_novgorod,nizhny_novgorod,true,4,4,0|0|0|0|0|0
+novosibirsk,Новосибирск,russia,true,55.008399963378906,82.93569946289062,Asia/Novosibirsk,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,novosibirsk,novosibirsk,true,3,3,0|0|0|0|0|0
+nukus,Нукус,uzbekistan,true,42.459999084472656,59.61000061035156,Asia/Samarkand,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,nukus,nukus,true,3,3,0|0|0|0|0|0
+oktyabrsky_rb,Октябрьский (Башкортостан),russia,true,54.45199966430664,53.33810043334961,Asia/Yekaterinburg,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Республики Башкортостан,https://dumrb.com/,oktyabrsky_rb,oktyabrsky_rb,true,7,7,0|0|0|0|0|0
+omsk,Омск,russia,true,54.99243927001953,73.36859130859375,Asia/Omsk,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,omsk,omsk,true,3,3,0|0|0|0|0|0
+orel,Орёл,russia,true,52.968788146972656,36.0791015625,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,orel,orel,true,3,3,0|0|0|0|0|0
+orenburg,Оренбург,russia,true,51.767120361328125,55.09883117675781,Asia/Yekaterinburg,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ЦДУМ России,https://www.cdum.ru/time-namaz/orenburg/Orenburg2015.php,orenburg,orenburg,true,5,5,0|0|0|0|0|0
+osh,Ош,kyrgyzstan,true,40.52830123901367,72.79850006103516,Asia/Bishkek,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Кыргызстана,https://muftiyat.kg/ru/calendar/,osh,osh,true,5,5,0|0|0|0|0|0
+paris,Париж,world,true,48.85660171508789,2.3522000312805176,Europe/Paris,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,paris,paris,true,3,3,0|0|0|0|0|0
+penza,Пенза,russia,true,53.1956787109375,45.01074981689453,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ЦДУМ России,https://www.cdum.ru/time-namaz/%D0%9F%D0%B5%D0%BD%D0%B7%D0%B0/Penza2015.php,penza,penza,true,2,2,0|0|0|0|0|0
+perm,Пермь,russia,true,58.010459899902344,56.25017166137695,Asia/Yekaterinburg,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ЦДУМ России,https://www.cdum.ru/time-namaz/%D0%9F%D0%B5%D1%80%D0%BC%D1%8C/Perm.php,perm,perm,true,2,2,0|0|0|0|0|0
+petropavlovsk_kamchatsky,Петропавловск-Камчатский,russia,true,53.06393051147461,158.62750244140625,Asia/Kamchatka,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,petropavlovsk_kamchatsky,petropavlovsk_kamchatsky,true,4,4,0|0|0|0|0|0
+petrozavodsk,Петрозаводск,russia,true,61.784908294677734,34.34690856933594,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,petrozavodsk,petrozavodsk,true,2,2,0|0|0|0|0|0
+pskov,Псков,russia,true,57.81922149658203,28.331809997558594,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,pskov,pskov,true,2,2,0|0|0|0|0|0
+qarshi,Карши,uzbekistan,true,38.860599517822266,65.78910064697266,Asia/Samarkand,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,qarshi,qarshi,true,6,6,0|0|0|0|0|0
+rostov_on_don,Ростов-на-Дону,russia,true,47.219970703125,39.70769119262695,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ЦДУМ России,https://www.cdum.ru/time-namaz/Rostov-na-Dony/Rostov.php,rostov_on_don,rostov_on_don,true,4,4,0|0|0|0|0|0
+ryazan,Рязань,russia,true,54.62696075439453,39.70415115356445,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,ryazan,ryazan,true,2,2,0|0|0|0|0|0
+saint_petersburg,Санкт-Петербург,russia,true,59.93429946899414,30.335100173950195,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ЦДУМ России,https://www.cdum.ru/time-namaz/Spb.php,saint_petersburg,saint_petersburg,true,4,4,0|0|0|0|0|0
+salavat,Салават,russia,true,53.36159896850586,55.92449951171875,Asia/Yekaterinburg,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Республики Башкортостан,https://dumrb.com/,salavat,salavat,true,2,2,0|0|0|0|0|0
+salekhard,Салехард,russia,true,66.53372955322266,66.60955047607422,Asia/Yekaterinburg,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ЦДУМ России,https://www.cdum.ru/time-namaz/Surgut/Surgut2015.php,salekhard,salekhard,true,2,2,0|0|0|0|0|0
+samara,Самара,russia,true,53.195899963378906,50.10020065307617,Europe/Samara,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ЦДУМ России,https://www.cdum.ru/time-namaz/samara/Samara2015.php,samara,samara,true,2,2,0|0|0|0|0|0
+samarkand,Самарканд,uzbekistan,true,39.65420150756836,66.95970153808594,Asia/Samarkand,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,samarkand,samarkand,true,6,6,0|0|0|0|0|0
+saransk,Саранск,russia,true,54.18484878540039,45.171661376953125,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,saransk,saransk,true,2,2,0|0|0|0|0|0
+saratov,Саратов,russia,true,51.54048156738281,45.9901008605957,Europe/Saratov,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Саратовской области,https://dumso.ru/raspisanie,saratov,saratov,true,2,2,0|0|0|0|0|0
+shymkent,Шымкент,kazakhstan,true,42.34170150756836,69.59010314941406,Asia/Almaty,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Казахстана,https://www.muftyat.kz/ru/namaz_times/,shymkent,shymkent,true,6,6,0|0|0|0|0|0
+sibay,Сибай,russia,true,52.72039031982422,58.66566467285156,Asia/Yekaterinburg,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Республики Башкортостан,https://dumrb.com/,sibay,sibay,true,2,2,0|0|0|0|0|0
+smolensk,Смоленск,russia,true,54.77825927734375,32.050880432128906,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,smolensk,smolensk,true,2,2,0|0|0|0|0|0
+stavropol,Ставрополь,russia,true,45.034420013427734,41.96419906616211,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,stavropol,stavropol,true,3,3,0|0|0|0|0|0
+sterlitamak,Стерлитамак,russia,true,53.632301330566406,55.95220184326172,Asia/Yekaterinburg,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Республики Башкортостан,https://dumrb.com/,sterlitamak,sterlitamak,true,2,2,0|0|0|0|0|0
+sumgait,Сумгаит,azerbaijan,true,40.589698791503906,49.66859817504883,Asia/Baku,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,sumgait,sumgait,true,7,7,0|0|0|0|0|0
+syktyvkar,Сыктывкар,russia,true,61.6639289855957,50.81629943847656,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,syktyvkar,syktyvkar,true,5,5,0|0|0|0|0|0
+tambov,Тамбов,russia,true,52.73632049560547,41.44102096557617,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,tambov,tambov,true,2,2,0|0|0|0|0|0
+taraz,Тараз,kazakhstan,true,42.900001525878906,71.36669921875,Asia/Almaty,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Казахстана,https://www.muftyat.kz/ru/namaz_times/,taraz,taraz,true,4,4,0|0|0|0|0|0
+tashkent,Ташкент,uzbekistan,true,41.29949951171875,69.24009704589844,Asia/Tashkent,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,tashkent,tashkent,true,6,6,0|0|0|0|0|0
+tomsk,Томск,russia,true,56.50048828125,84.98216247558594,Asia/Tomsk,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,tomsk,tomsk,true,3,3,0|0|0|0|0|0
+tula,Тула,russia,true,54.19609069824219,37.618221282958984,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,tula,tula,true,2,2,0|0|0|0|0|0
+turkistan,Туркестан,kazakhstan,true,43.297298431396484,68.25180053710938,Asia/Almaty,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Казахстана,https://www.muftyat.kz/ru/namaz_times/,turkistan,turkistan,true,8,8,0|0|0|0|0|0
+tuymazy,Туймазы,russia,true,54.59989929199219,53.69490051269531,Asia/Yekaterinburg,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Республики Башкортостан,https://dumrb.com/,tuymazy,tuymazy,true,2,2,0|0|0|0|0|0
+tver,Тверь,russia,true,56.858360290527344,35.900569915771484,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,tver,tver,true,3,3,0|0|0|0|0|0
+tyumen,Тюмень,russia,true,57.1522216796875,65.5272216796875,Asia/Yekaterinburg,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,tyumen,tyumen,true,5,5,0|0|0|0|0|0
+uchaly,Учалы,russia,true,54.31909942626953,59.378501892089844,Asia/Yekaterinburg,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Республики Башкортостан,https://dumrb.com/,uchaly,uchaly,true,2,2,0|0|0|0|0|0
+ufa,Уфа,russia,true,54.738800048828125,55.97209930419922,Asia/Yekaterinburg,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Республики Башкортостан,https://dumrb.com/,ufa,ufa,true,2,2,0|0|0|0|0|0
+ulan_ude,Улан-Удэ,russia,true,51.826480865478516,107.59979248046875,Asia/Irkutsk,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,ulan_ude,ulan_ude,true,3,3,0|0|0|0|0|0
+ulyanovsk,Ульяновск,russia,true,54.32823944091797,48.38656997680664,Europe/Ulyanovsk,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ЦДУМ России,https://www.cdum.ru/time-namaz/Ulyanovsk/Ulyanovsk2015.php,ulyanovsk,ulyanovsk,true,3,3,0|0|0|0|0|0
+urgench,Ургенч,uzbekistan,true,41.54999923706055,60.63330078125,Asia/Samarkand,MWL,18.0,17.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,urgench,urgench,true,7,7,0|0|0|0|0|0
+velikiy_novgorod,Великий Новгород,russia,true,58.52130889892578,31.271039962768555,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,velikiy_novgorod,velikiy_novgorod,true,4,4,0|0|0|0|0|0
+vladikavkaz,Владикавказ,russia,true,43.03670120239258,44.66780090332031,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,vladikavkaz,vladikavkaz,true,3,3,0|0|0|0|0|0
+vladimir,Владимир,russia,true,56.1385383605957,40.39976119995117,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,vladimir,vladimir,true,3,3,0|0|0|0|0|0
+vladivostok,Владивосток,russia,true,43.105621337890625,131.87353515625,Asia/Vladivostok,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,vladivostok,vladivostok,true,2,2,0|0|0|0|0|0
+volgograd,Волгоград,russia,true,48.71377944946289,44.49760055541992,Europe/Volgograd,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ЦДУМ России,https://www.cdum.ru/time-namaz/%D0%92%D0%BE%D0%BB%D0%B3%D0%BE%D0%B3%D1%80%D0%B0%D0%B4/Volgograd.php,volgograd,volgograd,true,3,3,0|0|0|0|0|0
+vologda,Вологда,russia,true,59.223899841308594,39.88397979736328,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,vologda,vologda,true,3,3,0|0|0|0|0|0
+voronezh,Воронеж,russia,true,51.668331146240234,39.192039489746094,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,voronezh,voronezh,true,2,2,0|0|0|0|0|0
+yakutsk,Якутск,russia,true,62.0311393737793,129.72288513183594,Asia/Yakutsk,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,yakutsk,yakutsk,true,2,2,0|0|0|0|0|0
+yanaul,Янаул,russia,true,56.27130126953125,54.933101654052734,Asia/Yekaterinburg,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ДУМ Республики Башкортостан,https://dumrb.com/,yanaul,yanaul,true,2,2,0|0|0|0|0|0
+yaroslavl,Ярославль,russia,true,57.6298713684082,39.873680114746094,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,yaroslavl,yaroslavl,true,2,2,0|0|0|0|0|0
+yekaterinburg,Екатеринбург,russia,true,56.83890151977539,60.6057014465332,Asia/Yekaterinburg,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ЦДУМ России,https://www.cdum.ru/time-namaz/ekb/Ekb2015.php,yekaterinburg,yekaterinburg,true,3,3,0|0|0|0|0|0
+yoshkar_ola,Йошкар-Ола,russia,true,56.638771057128906,47.89078140258789,Europe/Moscow,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,ЦДУМ России,https://www.cdum.ru/time-namaz/yoshkar-ola/Yoshkar-Ola2015.php,yoshkar_ola,yoshkar_ola,true,2,2,0|0|0|0|0|0
+yuzhno_sakhalinsk,Южно-Сахалинск,russia,true,46.95429992675781,142.735595703125,Asia/Sakhalin,RUSSIA,16.0,15.0,,0.0|0.0|0.0|0.0|0.0|0.0,STANDARD,true,,,yuzhno_sakhalinsk,yuzhno_sakhalinsk,true,7,7,0|0|0|0|0|0

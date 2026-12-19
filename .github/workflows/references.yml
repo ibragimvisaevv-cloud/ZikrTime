@@ -1,0 +1,32 @@
+name: Public calendars for catalog places
+on:
+  push:
+    branches: [ci/dec-service-compare]
+    paths: ['tools/verification/**', '.github/workflows/references.yml']
+permissions:
+  contents: write
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 tools/verification/reference.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reference-responses
+          path: evidence/
+      - if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reference
+          git commit -m "Keep public dates, provenance and service observations isolated from app data"
+          gh auth setup-git
+          git push origin HEAD:refs/heads/ci/dec-service-compare
