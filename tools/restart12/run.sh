@@ -2,6 +2,11 @@
 set -euo pipefail
 export PROFILE=pixel
 mkdir -p evidence
+dump_probe_failure() {
+    adb logcat -d -b crash | tail -65 || true
+    if [ -n "${phase-}" ] && [ -f "evidence/$phase/probe.log" ]; then tail -20 "evidence/$phase/probe.log";fi
+}
+trap dump_probe_failure ERR
 test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1 || adb shell getprop ro.boot.qemu | grep -qw 1
 package=com.zikrtime.app
 apk=app/build/outputs/apk/debug/app-debug.apk
