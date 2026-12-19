@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -74,6 +75,7 @@ import androidx.compose.ui.unit.sp
 import com.zikrtime.app.R
 import com.zikrtime.app.data.Store
 import com.zikrtime.app.prayer.Qibla
+import com.zikrtime.app.prayer.qiblaAngleDifference
 import com.zikrtime.app.ui.theme.ArabicStyle
 import com.zikrtime.app.ui.theme.Cream
 import com.zikrtime.app.ui.theme.Emerald
@@ -98,7 +100,7 @@ fun QiblaScreen() {
     val pose = rememberQiblaPose(loc.latitude, loc.longitude, upright = false, enabled = !viewOpen)
     val heading = pose.heading
     val lowAccuracy = pose.lowAccuracy
-    val relative = heading?.let { norm180(qibla - it) }
+    val relative = heading?.let { qiblaAngleDifference(qibla, it) }
     // Пружинка поверх датчика: циферблат догоняет телефон мягко, без дрожи.
     val shownHeading by androidx.compose.animation.core.animateFloatAsState(
         heading ?: 0f,
@@ -106,8 +108,8 @@ fun QiblaScreen() {
         else androidx.compose.animation.core.snap(),
         label = "heading",
     )
-    val aligned = relative != null && !lowAccuracy && abs(relative) < 5f
-    var wasAligned by remember { mutableStateOf(false) }
+    var wasAligned by remember(loc) { mutableStateOf(false) }
+    val aligned = relative != null && !lowAccuracy && abs(relative) < (if (wasAligned) 7f else 5f)
     LaunchedEffect(aligned) {
         if (aligned && !wasAligned) view.performHapticFeedback(if (android.os.Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY)
         wasAligned = aligned
@@ -115,12 +117,13 @@ fun QiblaScreen() {
 
     ScreenScaffold(title = stringResource(R.string.qibla_title), onBack = { nav.back() }, showHeading = false) {
         PageHeading(stringResource(R.string.qibla_title), com.zikrtime.app.data.Cities.displayName(LocalContext.current, loc))
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).testTag("qibla_compass").padding(8.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 360.dp).fillMaxWidth().aspectRatio(1f).testTag("qibla_compass").padding(8.dp), contentAlignment = Alignment.Center) {
             Compass(heading = shownHeading, qibla = qibla, aligned = aligned)
         }
         Text(
             when {
-                heading == null || relative == null -> stringResource(R.string.qibla_no_sensor)
+                !pose.available -> stringResource(R.string.qibla_view_no_sensor, qibla.roundToInt())
+                heading == null || relative == null -> stringResource(R.string.qibla_hint)
                 lowAccuracy -> stringResource(R.string.qibla_calibrate)
                 aligned -> stringResource(R.string.qibla_aligned)
                 relative < 0 -> stringResource(R.string.qibla_turn_left, abs(relative).roundToInt())
@@ -129,7 +132,7 @@ fun QiblaScreen() {
             style = MaterialTheme.typography.titleMedium,
             color = if (aligned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag("qibla_direction"),
         )
         QiblaViewButton { viewOpen = it }
         ZCard {
@@ -137,11 +140,10 @@ fun QiblaScreen() {
             InfoLine(stringResource(R.string.qibla_distance), stringResource(R.string.unit_km, distance.roundToInt()))
             InfoLine(stringResource(R.string.settings_city), com.zikrtime.app.data.Cities.displayName(LocalContext.current, loc))
         }
-        Text(
-            stringResource(if (lowAccuracy) R.string.qibla_calibrate else R.string.qibla_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = if (lowAccuracy) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (pose.available && heading != null && !lowAccuracy) {
+            Text(stringResource(R.string.qibla_hint), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 
@@ -161,7 +163,7 @@ private fun Compass(heading: Float, qibla: Float, aligned: Boolean) {
         stringResource(R.string.compass_n), stringResource(R.string.compass_e),
         stringResource(R.string.compass_s), stringResource(R.string.compass_w),
     )
-    val glowOn by androidx.compose.animation.core.animateFloatAsState(if (aligned) 1f else 0f, androidx.compose.animation.core.tween(450), label = "qibla-glow")
+    val glowOn by androidx.compose.animation.core.animateFloatAsState(if (aligned) 1f else 0f, androidx.compose.animation.core.tween(if (motionEnabled()) 450 else 0), label = "qibla-glow")
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val radius = with(LocalDensity.current) { (minOf(maxWidth, maxHeight) / 2).toPx() }
         Canvas(Modifier.fillMaxSize()) {
@@ -258,9 +260,6 @@ private fun Compass(heading: Float, qibla: Float, aligned: Boolean) {
         }
     }
 }
-
-/** Угол в диапазоне −180…180°. */
-private fun norm180(x: Float): Float = ((x % 360f + 540f) % 360f) - 180f
 
 /** Смещение от центра на distance пикселей в направлении angle (0° — вверх, по часовой стрелке). */
 private fun polar(angle: Float, distance: Float): IntOffset {

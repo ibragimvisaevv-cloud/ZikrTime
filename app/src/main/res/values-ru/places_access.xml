@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="place_search_clear">Очистить поиск</string>
+    <string name="place_mesker_title">Мечети Мескер-Юрта по улицам</string>
+    <string name="place_mesker_note">Улицы из справочника администрации за 2024 год. Нажмите на улицу для поиска в Яндекс Картах. Точное место и условия входа уточняйте на месте.</string>
+    <string name="place_same_position">Другие записи по этим координатам</string>
+</resources>

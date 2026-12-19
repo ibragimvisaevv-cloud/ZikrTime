@@ -77,4 +77,49 @@ class PlacesTest {
         }
         assertEquals("", place().sourceUrl)
     }
+    @Test fun brokenCopyAndClockRollbackMustRetryAndIgnoreStaleMetadata() {
+        assertFalse(Places.fresh(1_000_000L, 1000L, true))
+        assertFalse(Places.fresh(1000L, 1001L, false))
+        assertFalse(Places.fresh(1000L, 61000L, true))
+        assertTrue(Places.fresh(1000L, 60999L, true))
+        for (invalid in listOf("", "{}", """{"places":[null,42,{}]}""", """{"places":[""")) {
+            assertNull(Places.decodeResponse(invalid))
+        }
+        assertEquals(0, Places.decodeResponse("""{"places":[]}""")!!.places.size)
+    }
+
+    @Test fun curatedReferenceIsAnActionButNotAnAccessVerification() {
+        val link = "https://yandex.ru/maps/org/dzhuma_mechet/79884703054/"
+        val row = place(",\"source_details\":\"Яндекс Карты · $link · HalalGuide\"")
+        assertEquals(link, row.sourceUrl)
+        assertEquals("Яндекс Карты · HalalGuide", row.sourceDetails)
+        assertEquals("", row.confirmedAt)
+        for (bad in listOf(link + "?redirect=example.org", link.replace(".ru/", ".ru.invalid/"), link.replace("https", "http"))) {
+            assertEquals("", Places.sourceUrl(bad))
+        }
+    }
+
+    @Test fun localAliasesWholeTokensAndCoLocatedFeaturesKeepIdentities() {
+        val points = Places.parse("""{"places":[
+            {"id":"cur_berkat_zaytaeva","kind":"mosque","name":"Мечеть","address":"Беркат-Юрт, улица Зайтаева","lat":43.325629,"lon":45.82248},
+            {"id":"osmw1300587065","kind":"mosque","name":"Мескер-Эвлар доккха маьждиг","lat":43.247785,"lon":45.912997},
+            {"id":"qa-room","kind":"room","name":"Room","lat":43.247785,"lon":45.912997},
+            {"id":"qa-room","kind":"room","name":"Repeated id","lat":43.24,"lon":45.91}
+        ]}""").places
+        assertEquals(3, points.size)
+        assertEquals(2, points.distinctBy { it.mapPosition }.size)
+        assertEquals("qa-room", PlaceSearch.filter(points, "room", "").single().id)
+        for (term in listOf("BERKAT-YURT", "беркат юрт", "Зайтаева, Беркат‑Юрт", "Беркат    юрт")) {
+            assertEquals("cur_berkat_zaytaeva", PlaceSearch.filter(points, "all", term).single().id)
+        }
+        assertEquals("osmw1300587065", PlaceSearch.filter(points, "mosque", "Мескер-Юрт мечеть").single().id)
+        assertTrue(PlaceSearch.filter(points, "room", "Мескер-Юрт").isEmpty())
+        assertEquals(16, PlaceSearch.localStreets(43.247785, 45.912997, "all", "").distinct().size)
+        assertEquals(listOf("Вишнёвая"), PlaceSearch.localStreets(55.7, 37.6, "mosque", "Мескер-Юрт Вишневая"))
+        assertTrue(PlaceSearch.localStreets(55.7, 37.6, "all", "").isEmpty())
+        assertTrue(PlaceSearch.localStreets(43.247785, 45.912997, "room", "").isEmpty())
+        assertEquals("мечеть Беркат-Юрт", PlaceSearch.externalSearch("all", "Беркат-Юрт"))
+        assertEquals("молельная комната", PlaceSearch.externalSearch("room", ""))
+        assertEquals(20015.09, Places.distanceKm(0.0,0.0,0.0,180.0), 0.1)
+    }
 }

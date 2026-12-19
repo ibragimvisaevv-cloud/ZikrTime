@@ -2,6 +2,9 @@ package com.zikrtime.app.ui
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -38,6 +41,10 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableFloatStateOf
+import kotlinx.coroutines.launch
+import com.zikrtime.app.data.PlaceSearch
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,6 +59,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -92,11 +100,13 @@ fun openRoute(context: android.content.Context, lat: Double, lon: Double) {
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     val web = Intent(Intent.ACTION_VIEW, Uri.parse("https://yandex.ru/maps/?rtext=~$lat,$lon&rtt=pd"))
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    runCatching { context.startActivity(app) }.onFailure { runCatching { context.startActivity(web) } }
+    runCatching { context.startActivity(app) }.recoverCatching { context.startActivity(web) }
+        .onFailure { android.widget.Toast.makeText(context, R.string.source_link_failed, android.widget.Toast.LENGTH_LONG).show() }
 }
 
 private fun openUrl(context: android.content.Context, url: String) {
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        .onFailure { android.widget.Toast.makeText(context, R.string.source_link_failed, android.widget.Toast.LENGTH_LONG).show() }
 }
 
 /** «Где помолиться»: карта и список молельных мест рядом. */
@@ -106,15 +116,15 @@ fun PlacesScreen() {
     val nav = LocalNav.current
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
-    val data = Places.data ?: remember { Places.load() }
-    LaunchedEffect(Unit) {
-        Places.refresh(context)
-        com.zikrtime.app.data.Reviews.refresh()
-    }
+    val data = Places.data
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { Places.refresh(context) }
+    LaunchedEffect(Unit) { com.zikrtime.app.data.Reviews.refresh() }
     var filter by rememberSaveable { mutableStateOf("all") }
     var query by rememberSaveable { mutableStateOf("") }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var mapGestureActive by remember { mutableStateOf(false) }
+    val cameraMemory = remember { MapCameraMemory() }
     var here by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     var focusMe by remember { mutableIntStateOf(0) }
     var locating by remember { mutableStateOf(false) }
@@ -133,6 +143,7 @@ fun PlacesScreen() {
         }
     }
     fun locate() {
+        if (locating) return
         locating = true
         LocationHelper.requestPrecise(context) { loc ->
             locating = false
@@ -153,21 +164,23 @@ fun PlacesScreen() {
     // Если доступ к месту уже есть — сразу ищем ближайшие к человеку, а не к центру города
     LaunchedEffect(Unit) { if (LocationHelper.hasPermission(context)) locate() }
     val origin = here ?: (Store.location.latitude to Store.location.longitude)
-    val all = remember(data, origin) { data.places.sortedBy { Places.distanceKm(origin.first, origin.second, it.lat, it.lon) } }
-    val places = all.filter {
-        val matchesKind = when (filter) {
-            "mosque" -> it.kind == "mosque"
-            "room" -> it.kind == "room" || it.kind == "mall"
-            else -> true
-        }
-        matchesKind && (query.isBlank() || (it.name + " " + it.address).contains(query.trim(), ignoreCase = true))
+    // Calculate distance once per place and position, not twice per sort comparison.
+    val all = remember(data, origin) {
+        data?.places.orEmpty().map { it to Places.distanceKm(origin.first, origin.second, it.lat, it.lon) }
+            .sortedBy { it.second }.map { it.first }
     }
+    val matches = remember(all, filter, query) { PlaceSearch.filter(all, filter, query) }
+    // A node and its building may have identical coordinates. Keep one map tap
+    // target, but retain each source, place ID, reviews and corrections in the sheet.
+    val places = remember(matches) { matches.distinctBy { it.mapPosition } }
+    val streets = remember(origin, filter, query) { PlaceSearch.localStreets(origin.first, origin.second, filter, query) }
+    var showStreets by rememberSaveable { mutableStateOf(false) }
     // Keep a selected distant map marker visible even outside the nearest 100.
     val displayed = places.take(100).let { nearest ->
         val picked = places.firstOrNull { it.id == selected }
         if (picked != null && nearest.none { it.id == picked.id }) listOf(picked) + nearest else nearest
     }
-    val bot = Places.bot()
+    val bot = Places.bot().takeIf { it.matches(Regex("[A-Za-z0-9_]{5,32}")) }.orEmpty()
     val listState = rememberLazyListState()
     fun openPlace(id: String) {
         focusManager.clearFocus()
@@ -190,7 +203,12 @@ fun PlacesScreen() {
                     Box(Modifier.fillMaxWidth().height(mapHeight).testTag("places_map")) {
                         YandexPlacesMap(
                             places = places,
-                            selected = selected,
+                            selected = selected?.let { current ->
+                                val match = matches.firstOrNull { it.id == current }
+                                places.firstOrNull { it.mapPosition == match?.mapPosition }?.id
+                            },
+                            search = query.trim(),
+                            cameraMemory = cameraMemory,
                             centerLat = origin.first,
                             centerLon = origin.second,
                             dark = LocalDarkTheme.current,
@@ -247,7 +265,13 @@ fun PlacesScreen() {
                 OutlinedTextField(
                     value = query, onValueChange = { query = it.take(120) },
                     label = { Text(stringResource(R.string.places_search_label)) },
-                    singleLine = true, modifier = Modifier.fillMaxWidth().testTag("places_search"),
+                    singleLine = true,
+                    trailingIcon = if (query.isBlank()) null else ({
+                        IconButton(onClick = { query = "" }, modifier = Modifier.testTag("places_clear")) {
+                            Icon(androidx.compose.material.icons.Icons.Default.Close, stringResource(R.string.place_search_clear))
+                        }
+                    }),
+                    modifier = Modifier.fillMaxWidth().testTag("places_search"),
                 )
             }
             item(key = "places_header_filters") {
@@ -260,18 +284,48 @@ fun PlacesScreen() {
             }
             item(key = "places_header_external") {
                 TextButton(onClick = {
-                    openUrl(context, "https://yandex.ru/maps/?ll=${origin.second}%2C${origin.first}&z=13&text=${Uri.encode(query.trim().ifBlank { "мечеть" })}")
+                    openUrl(context, "https://yandex.ru/maps/?ll=${origin.second}%2C${origin.first}&z=13&text=${Uri.encode(PlaceSearch.externalSearch(filter, query))}")
                 }, modifier = Modifier.testTag("places_yandex_search")) {
                     Text(stringResource(R.string.places_yandex_search))
                 }
             }
+            if (streets.isNotEmpty()) {
+                item(key = "mesker_directory") {
+                    TextButton(onClick = { showStreets = !showStreets }, modifier = Modifier.testTag("mesker_index")) {
+                        Text(stringResource(if (showStreets) R.string.places_less else R.string.place_mesker_title))
+                    }
+                }
+                if (showStreets) {
+                    item(key = "mesker_note") {
+                        Text(stringResource(R.string.place_mesker_note), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        TextButton(onClick = { openUrl(context, PlaceSearch.MESKER_SOURCE) }) {
+                            Text(stringResource(R.string.places_open_source) + " · PDF 45 MB")
+                        }
+                    }
+                    items(streets, key = { "mesker_" + it }) { street ->
+                        OutlinedButton(onClick = {
+                            val term = Uri.encode("Мечеть, улица $street, Мескер-Юрт, Чеченская Республика")
+                            openUrl(context, "https://yandex.ru/maps/?text=$term")
+                        }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                            Text(street + "  ↗")
+                        }
+                    }
+                }
+            }
             if (Places.refreshFailed || Places.usingSavedCopy) {
-                item(key = "places_load_status") { StatusLine(stringResource(if (Places.usingSavedCopy) R.string.place_saved_copy else R.string.place_load_failed)) }
+                item(key = "places_load_status") {
+                    StatusLine(stringResource(if (Places.usingSavedCopy) R.string.place_saved_copy else R.string.place_load_failed))
+                    TextButton(onClick = { scope.launch { Places.refresh(context, force = true) } },
+                        enabled = !Places.loading, modifier = Modifier.testTag("places_retry")) {
+                        Text(stringResource(if (Places.loading) R.string.places_loading else R.string.s_refresh))
+                    }
+                }
             }
             if (places.isEmpty()) {
                 item(key = "places_empty") {
                     StatePanel(stringResource(when {
-                        Places.loading -> R.string.places_loading
+                        data == null || Places.loading -> R.string.places_loading
                         query.isNotBlank() -> R.string.places_search_empty
                         else -> R.string.places_empty
                     }), icon = R.drawable.ic_mosque)
@@ -285,13 +339,13 @@ fun PlacesScreen() {
                     onClick = { openPlace(p.id) },
                 )
             }
-            if (places.any { it.source == "osm" }) {
+            if (matches.any { it.source == "osm" }) {
                 item(key = "places_osm_credit") {
                     Text(stringResource(R.string.places_osm_credit), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
                 }
             }
-            if (places.any { it.source == "wikidata" || it.wikidataUrl.isNotBlank() }) {
+            if (matches.any { it.source == "wikidata" || it.wikidataUrl.isNotBlank() }) {
                 item(key = "places_wikidata_credit") {
                     Text(stringResource(R.string.places_wikidata_credit), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -317,6 +371,8 @@ fun PlacesScreen() {
     all.firstOrNull { it.id == selected }?.let { place ->
         key(place.id) {
             PlaceDetailsSheet(place,
+                related = remember(matches, place.id) { matches.filter { it.mapPosition == place.mapPosition && it.id != place.id } },
+                onSelect = { selected = it },
                 distanceKm = Places.distanceKm(origin.first, origin.second, place.lat, place.lon),
                 onDismiss = { selected = null })
         }
@@ -334,6 +390,8 @@ private fun FilterPill(text: String, selected: Boolean, onClick: () -> Unit) {
                 if (selected) Modifier.clip(shape).background(Brush.linearGradient(listOf(Emerald, EmeraldDeep)))
                 else Modifier.glass(shape, elevation = 3.dp),
             )
+            .semantics { this.selected = selected }
+            .heightIn(min = 48.dp)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
@@ -351,6 +409,10 @@ private fun PlaceCard(place: Places.Place, distanceKm: Double, onClick: () -> Un
                 Text(place.name, style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(kindName(place.kind)) + " · " + distanceText(distanceKm),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (place.address.isNotBlank()) {
+                    Text(place.address, style = MaterialTheme.typography.bodySmall,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 RatingBadge("place:${place.id}")
             }
         }
@@ -362,13 +424,31 @@ private fun PlaceCard(place: Places.Place, distanceKm: Double, onClick: () -> Un
 
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
-private fun PlaceDetailsSheet(place: Places.Place, distanceKm: Double, onDismiss: () -> Unit) {
+private fun PlaceDetailsSheet(
+    place: Places.Place, distanceKm: Double, related: List<Places.Place>,
+    onSelect: (String) -> Unit, onDismiss: () -> Unit,
+) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val largeText = LocalDensity.current.fontScale >= 1.3f
     var expanded by rememberSaveable(place.id) { mutableStateOf(false) }
     var correctionDialog by rememberSaveable(place.id) { mutableStateOf(false) }
     val detailsScroll = rememberScrollState()
+    val threshold = with(LocalDensity.current) { 32.dp.toPx() }
+    var dragAmount by remember(place.id) { mutableFloatStateOf(0f) }
+    // Keep a dedicated drag surface. Scrolling long reviews never dismisses
+    // the sheet; a downward gesture on the header collapses before dismissing.
+    val headerDrag = Modifier.draggable(
+        orientation = Orientation.Vertical,
+        state = rememberDraggableState { dragAmount += it },
+        onDragStarted = { dragAmount = 0f },
+        onDragStopped = {
+            when {
+                dragAmount < -threshold -> expanded = true
+                dragAmount > threshold -> if (expanded) expanded = false else onDismiss()
+            }
+        },
+    )
     LaunchedEffect(expanded) { detailsScroll.scrollTo(0) }
     val correctionUrl = Places.correctionUrl(place.id)
     val unknown = stringResource(R.string.place_unknown)
@@ -376,18 +456,29 @@ private fun PlaceDetailsSheet(place: Places.Place, distanceKm: Double, onDismiss
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        dragHandle = null,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
     ) {
-        // A tap first shows a compact summary. Only the explicit details action
-        // grows the panel; neither a long address nor missing fields force it open.
-        Column(Modifier.fillMaxWidth().heightIn(max = configuration.screenHeightDp.dp * if (expanded) .84f else .58f)
+        // A compact preview opens from the map or the list. Allow both a
+        // one-finger pull and the button without stealing map/scroll gestures.
+        val heightFraction = when {
+            configuration.screenHeightDp < 425 -> if (expanded) .93f else .80f
+            expanded -> .84f
+            else -> .58f
+        }
+        Column(Modifier.fillMaxWidth().heightIn(max = configuration.screenHeightDp.dp * heightFraction)
             .semantics { testTagsAsResourceId = true }.testTag("place_details_sheet")) {
-            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.fillMaxWidth().then(headerDrag).testTag("place_sheet_handle")) {
+                Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp, bottom = 4.dp)
+                    .size(42.dp, 4.dp).clip(RoundedCornerShape(2.dp))
+                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .55f)))
+                Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(if (expanded) R.string.ux_places_details_title else R.string.ux_places_preview_title), style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f))
                 IconButton(onClick = onDismiss, modifier = Modifier.testTag("place_details_close")) {
                     Icon(androidx.compose.material.icons.Icons.Default.Close, stringResource(R.string.place_close))
+                }
                 }
             }
             Column(Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(detailsScroll)
@@ -431,6 +522,14 @@ private fun PlaceDetailsSheet(place: Places.Place, distanceKm: Double, onDismiss
                 }
                 if (place.note.isNotBlank()) InfoLine("ℹ️", place.note)
                 TextButton(onClick = { correctionDialog = true }) { Text(stringResource(R.string.place_changed)) }
+                if (related.isNotEmpty()) {
+                    Text(stringResource(R.string.place_same_position), style = MaterialTheme.typography.labelLarge)
+                    related.forEach { other ->
+                        TextButton(onClick = { onSelect(other.id) }, modifier = Modifier.testTag("place_link_${other.id}")) {
+                            Text(listOf(other.name, other.sourceUrl.substringAfterLast('/')).filter { it.isNotBlank() }.joinToString(" · "))
+                        }
+                    }
+                }
                 Column(Modifier.fillMaxWidth().testTag("place_details_reviews")) {
                     ReviewsBlock("place:${place.id}", inCard = false)
                 }

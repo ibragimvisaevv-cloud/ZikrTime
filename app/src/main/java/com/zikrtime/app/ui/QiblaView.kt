@@ -3,8 +3,6 @@
 package com.zikrtime.app.ui
 
 import android.content.Intent
-import android.hardware.Sensor
-import android.hardware.SensorManager
 import android.net.Uri
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.animateFloatAsState
@@ -52,7 +50,7 @@ fun QiblaViewButton(onViewChanged: (Boolean) -> Unit) {
     val notifyViewChanged by rememberUpdatedState(onViewChanged)
     LaunchedEffect(open) { notifyViewChanged(open) }
     DisposableEffect(Unit) { onDispose { notifyViewChanged(false) } }
-    OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+    OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("qibla_view_open")) {
         Text(stringResource(R.string.qibla_view_open))
     }
     Text(stringResource(R.string.qibla_view_explain), style = MaterialTheme.typography.bodySmall,
@@ -66,15 +64,13 @@ private fun QiblaViewDialog(onClose: () -> Unit) {
     val location = Store.location
     val pose = rememberQiblaPose(location.latitude, location.longitude, upright = true)
     val target = remember(location) { Qibla.bearing(location.latitude, location.longitude).toFloat() }
-    val hasCompass = remember(context) {
-        context.getSystemService(SensorManager::class.java).getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) != null
-    }
+    val hasCompass = pose.available
     val relative = pose.heading?.let { qiblaAngleDifference(target, it) }
     val reliable = hasCompass && relative != null && !pose.lowAccuracy
     var aligned by remember(location) { mutableStateOf(false) }
     LaunchedEffect(relative, pose.elevation, reliable) {
         // Separate entry/exit thresholds avoid flashing and repeated haptics at the boundary.
-        aligned = reliable && abs(relative ?: 180f) <= (if (aligned) 9f else 5f) &&
+        aligned = reliable && pose.elevation.isFinite() && abs(relative ?: 180f) <= (if (aligned) 9f else 5f) &&
             abs(pose.elevation) <= (if (aligned) 35f else 25f)
     }
     val view = LocalView.current

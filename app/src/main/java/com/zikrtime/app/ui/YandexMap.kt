@@ -92,11 +92,21 @@ private fun clusterBitmap(count: Int, density: Float): Bitmap {
     return bmp
 }
 
+/** Retain the viewport across LazyColumn disposal, only in memory for the current page. */
+internal class MapCameraMemory {
+    var position: CameraPosition? = null
+    var beforeSearch: CameraPosition? = null
+    var lastQuery = ""
+    var lastFocus = 0
+}
+
 /** Карта Яндекса с метками мест для намаза. */
 @Composable
-fun YandexPlacesMap(
+internal fun YandexPlacesMap(
     places: List<Places.Place>,
     selected: String?,
+    search: String,
+    cameraMemory: MapCameraMemory,
     centerLat: Double,
     centerLon: Double,
     dark: Boolean,
@@ -116,7 +126,7 @@ fun YandexPlacesMap(
             mapKitReady = true
         }
         MapView(context).also {
-            it.mapWindow.map.move(CameraPosition(Point(centerLat, centerLon), 11.5f, 0f, 0f))
+            it.mapWindow.map.move(cameraMemory.position ?: CameraPosition(Point(centerLat, centerLon), 11.5f, 0f, 0f))
         }
     }
     val currentOnLoaded = androidx.compose.runtime.rememberUpdatedState(onLoaded)
@@ -155,29 +165,34 @@ fun YandexPlacesMap(
         }
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    DisposableEffect(lifecycle) {
+    DisposableEffect(lifecycle, mapView) {
+        var running = false
+        fun startMap() {
+            if (running) return
+            MapKitFactory.getInstance().onStart()
+            mapView.onStart()
+            running = true
+        }
+        fun stopMap() {
+            if (!running) return
+            cameraMemory.position = mapView.mapWindow.map.cameraPosition
+            mapView.onStop()
+            MapKitFactory.getInstance().onStop()
+            running = false
+        }
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_START -> {
-                    MapKitFactory.getInstance().onStart()
-                    mapView.onStart()
-                }
-                Lifecycle.Event.ON_STOP -> {
-                    mapView.onStop()
-                    MapKitFactory.getInstance().onStop()
-                }
+                Lifecycle.Event.ON_START -> startMap()
+                Lifecycle.Event.ON_STOP -> stopMap()
                 else -> Unit
             }
         }
         lifecycle.addObserver(observer)
-        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-            MapKitFactory.getInstance().onStart()
-            mapView.onStart()
-        }
+        // LifecycleRegistry immediately dispatches the current state on addObserver.
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) startMap()
         onDispose {
             lifecycle.removeObserver(observer)
-            mapView.onStop()
-            MapKitFactory.getInstance().onStop()
+            stopMap()
         }
     }
     // Метки (их по России тысячи) собираем в кластеры: на мелком масштабе — кружки с числом мест.
@@ -225,12 +240,41 @@ fun YandexPlacesMap(
         meMark[0] = me?.let { addMe(map, it, density) }
     }
     LaunchedEffect(focusMe, me) {
-        if (focusMe > 0 && me != null) {
+        if (focusMe > cameraMemory.lastFocus && me != null) {
+            cameraMemory.lastFocus = focusMe
+            cameraMemory.beforeSearch = null
             mapView.mapWindow.map.move(
                 CameraPosition(Point(me.first, me.second), 13.5f, 0f, 0f),
                 com.yandex.mapkit.Animation(com.yandex.mapkit.Animation.Type.SMOOTH, 0.8f),
                 null,
             )
+        }
+    }
+    LaunchedEffect(search, places) {
+        if (search == cameraMemory.lastQuery) return@LaunchedEffect
+        val map = mapView.mapWindow.map
+        if (search.isEmpty()) {
+            cameraMemory.beforeSearch?.let { map.move(it) }
+            cameraMemory.beforeSearch = null
+            cameraMemory.lastQuery = ""
+        } else if (search.length >= 3 && places.size in 1..30 && selected == null) {
+            // Search may identify a village far beyond the current viewport.
+            // Delay until the user finishes typing and avoid auto-panning broad queries.
+            kotlinx.coroutines.delay(360)
+            val first = places.first()
+            val extent = places.maxOf { Places.distanceKm(first.lat, first.lon, it.lat, it.lon) }
+            if (extent > 20.0) return@LaunchedEffect
+            if (cameraMemory.beforeSearch == null) cameraMemory.beforeSearch = map.cameraPosition
+            val point = Point((places.minOf { it.lat } + places.maxOf { it.lat }) / 2,
+                (places.minOf { it.lon } + places.maxOf { it.lon }) / 2)
+            val zoom = when {
+                places.size == 1 -> 15.5f
+                extent < 1.8 -> 13f
+                extent < 5 -> 11.5f
+                else -> 9f
+            }
+            map.move(CameraPosition(point, zoom, 0f, 0f))
+            cameraMemory.lastQuery = search
         }
     }
     var shown by remember { mutableStateOf<String?>(null) }

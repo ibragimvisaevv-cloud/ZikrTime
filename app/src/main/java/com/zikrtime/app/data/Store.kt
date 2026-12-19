@@ -498,6 +498,14 @@ object Store {
 
     fun getRaw(key: String): String? = cache[key] as? String
 
+    fun putRawBatch(items: Map<String, String>) {
+        if (items.isEmpty() || items.all { (key, value) -> cache[key] == value }) return
+        val editor = prefs.edit()
+        items.forEach { (key, value) -> editor.putString(key, value) }
+        editor.apply()
+        cache.putAll(items)
+    }
+
     fun putRaw(key: String, value: String) = put(key, value)
 
     /** Удаляет сохранённые ключи с этим префиксом, кроме перечисленных. */

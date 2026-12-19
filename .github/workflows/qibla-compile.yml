@@ -1,0 +1,41 @@
+name: Map and qibla 58 / isolated checks
+on:
+  push:
+    branches: [ci/dec-qiblamap]
+    paths: ['app/**', '.github/workflows/qibla-compile.yml', '.gitattributes']
+permissions:
+  contents: read
+concurrency:
+  group: verify-android-qibla-dec
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Compile Android and check regression tests
+        run: |
+          set -o pipefail
+          bash gradlew :app:testDebugUnitTest --tests 'com.zikrtime.app.data.PlacesTest' --tests 'com.zikrtime.app.prayer.QiblaProjectionTest' :app:assembleDebug --console=plain 2>&1 | tee compile.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qibla-58-regression
+          path: |
+            app/build/test-results/testDebugUnitTest/*.xml
+            app/build/reports/tests/testDebugUnitTest/
+            compile.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qibla-58-debug
+          compression-level: 0
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
