@@ -1,0 +1,21 @@
+name: Check Quran sources against Tanzil and QuranEnc
+on:
+  push:
+    branches: ['ci/dec-qurantext']
+    paths: ['tools/ci/quran_primary.py', '.github/workflows/dec-primary.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 tools/ci/quran_primary.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Quran-source-comparison
+          path: quran-evidence/
