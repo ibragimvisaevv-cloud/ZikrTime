@@ -1,4 +1,4 @@
-name: ZikrTime • Mesker-Yurt municipal address register
+name: ZikrTime • cross-check Novye Atagi mosque against Wikidata and OSM
 on:
   push:
     branches: [ci/dec-qiblamap]
@@ -13,5 +13,5 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python3 -m pip install pypdf
-      - run: python3 tools/ci/mesker.py
+      - run: python3 --version
+      - run: python3 tools/ci/atagi.py
