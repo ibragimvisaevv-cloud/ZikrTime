@@ -1,0 +1,34 @@
+name: Collect matched reader views from two isolated test builds
+on:
+  push:
+    branches: ['ci/dec-qurantext']
+    paths: ['.github/workflows/dec-reader-views.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  collect:
+    strategy:
+      matrix:
+        run: [50538338134, 50538991533]
+      fail-fast: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch reader results
+        uses: actions/download-artifact@v4
+        with:
+          name: Quran-UI-Android-15
+          path: evidence
+          github-token: ${{ github.token }}
+          run-id: ${{ matrix.run }}
+      - name: Verify and package selected unmodified screenshots with observations
+        run: |
+          cd evidence
+          find . -name '*.png' -printf '%f\t%s\n' | sort
+          grep -hE 'testsuite name=' app/build/test-results/testDebugUnitTest/*Quran*.xml | sed -E 's/<testsuite name="([^"]*)" tests="([0-9]+)".*/JUNIT \1 \2/'
+          cd reader-out/audit
+          shopt -s nullglob
+          zip -q selected.zip observed.tsv index.png first_1.png last_2.png first_9.png first_114.png last_114.png selected_*.png bookmark_note*.png full_*.png whole_*.png paper_dark*.png *error*.png
+          sha256sum selected.zip
+          base64 -w 1500 selected.zip | sed 's/^/READER_SCREENSET /'
