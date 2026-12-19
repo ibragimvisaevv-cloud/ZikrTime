@@ -61,8 +61,12 @@ def tap(key,scroll=0,attempt=2):
  click(n,key)
 def back():shell('input','keyevent','4');time.sleep(.4)
 def fg():
- s=shell('dumpsys','window','windows')
- return next((l.strip() for l in s.splitlines() if 'mCurrentFocus=' in l),'') or next((l.strip() for l in shell('dumpsys','window').splitlines() if 'mCurrentFocus=' in l),'')
+ for i in range(8):
+  s=shell('dumpsys','window','windows')
+  line=next((l.strip() for l in s.splitlines() if 'mCurrentFocus=' in l),'') or next((l.strip() for l in shell('dumpsys','window').splitlines() if 'mCurrentFocus=' in l),'')
+  if line and 'mCurrentFocus=null' not in line:return line
+  time.sleep(.2)
+ return line
 def start(pkg,focus=False):
  if pkg==P:args=['-n',P+'/.MainActivity']+(['--ez','open_focus','true'] if focus else [])
  else:args=['-n',pkg+'/android.app.Activity']
@@ -91,7 +95,7 @@ def reward():
  if node(t,'learning_level_1') is not None:
   tap('learning_level_1');tap('learning_level_confirm',4)
  for ix in range(4):
-  t,n=find('learning_question',3);screen('10-question-'+str(ix),t)
+  t,n=find('learning_question',3);screen('10-question-'+str(ix),t);event('question-ui',texts=texts(t)[:20])
   match=[q for q in bank if q['q']==n.get('text')]
   if version!=57:
    state=json.loads(prefs().get("learning_state_v1","{}"))["sessions"]["blocking"]
