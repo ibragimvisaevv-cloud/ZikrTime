@@ -248,6 +248,7 @@
         }
         drawBackdrop();
         positionArabic();
+        fitDial();
         strandDirty=true;
         lastWorlds=-Infinity;
         requestFrame();
@@ -380,6 +381,27 @@
         if (!reduced || travel || pulses.length) requestFrame();
     }
 
+    // Android can enlarge WebView glyphs while leaving the SVG progress ring unchanged.
+    // Grow the ring first, then fit unusually long totals inside the space above the planets.
+    function fitDial() {
+        const digits=el("digits"), count=el("count"), goal=el("goal");
+        if (!height || !goal.offsetHeight || !count.offsetHeight) return;
+        const diameter=Math.min(height*.165,Math.max(48,86*unit,goal.offsetHeight*6.4));
+        for (const id of ["dial","dial-control"]) {
+            const style=el(id).style;
+            style.width=style.height=diameter+"px";
+        }
+        const scale=Math.min(1,diameter*.72/Math.max(count.offsetWidth,goal.offsetWidth),
+            diameter*.67/(count.offsetHeight+goal.offsetHeight+unit));
+        digits.style.transform=scale<1 ? "scale("+scale+")" : "";
+    }
+    const autoFit=typeof ResizeObserver==="function" ? new ResizeObserver(fitDial) : null;
+    for (const id of ["count","goal"]) {
+        const text=el(id);
+        text.style.whiteSpace="nowrap";
+        text.style.flexShrink="0";
+        if (autoFit) autoFit.observe(text);
+    }
     function renderNumber(total,goal) {
         const cycle=goal>0 && total>0 ? (total-1)%goal+1 : total;
         const fraction=goal>0 ? cycle/goal : 0;
@@ -387,6 +409,7 @@
         el("count").textContent=String(cycle);
         el("count").style.fontSize="calc("+Math.min(37.2,105/String(cycle).length)+" * var(--u))";
         el("goal").textContent=goal>0 ? "/ "+goal : "∞";
+        if (!autoFit) fitDial();
         el("arc").style.display=el("tip").style.display=fraction>0 ? "" : "none";
         el("arc").setAttribute("stroke-dasharray",(fraction*length)+" "+length);
         el("tip").setAttribute("cx",50+47*Math.cos(angle));

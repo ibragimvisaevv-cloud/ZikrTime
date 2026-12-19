@@ -12,8 +12,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [touch-goals]
-    timeout-minutes: 18
+        suite: [accessibility]
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,12 +22,17 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - name: Fetch integrated app
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Compile responsive scene and run deterministic gesture tests
         run: |
-          gh run download 50540531703 -n Android-58-debug -D fetched
-          cp "$(find fetched -name '*.apk' -print -quit)" target.apk
+          node tools/ci/tasbih_gestures.mjs
+          bash gradlew :app:assembleDebug --console=plain
+          cp app/build/outputs/apk/debug/app-debug.apk target.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Android-58-tasbih-v4
+          path: target.apk
+          compression-level: 0
       - name: Prepare disposable touch driver
         run: |
           sha256sum target.apk
@@ -41,10 +46,11 @@ jobs:
           echo "SCRCPY_BIN=$RUNNER_TEMP/scrcpy-linux-x86_64-v3.3.4/scrcpy" >> "$GITHUB_ENV"
           echo "ADB=$ANDROID_HOME/platform-tools/adb" >> "$GITHUB_ENV"
           python3 -m py_compile tools/tasbih/audit.py
+          bash tools/tasbih/tapcompile.sh
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Launcher, gestures, count and preferences
+      - name: Focused diagnostic of accessibility nodes and rotation
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -56,7 +62,8 @@ jobs:
           disable-animations: false
           script: |
             adb install -r target.apk
-            python3 tools/tasbih/audit.py 720x1280 320 1.0 yes 58 goals
+            adb install -r tmp/taps.apk
+            python3 tools/tasbih/audit.py 720x1280 320 1.0 yes 58 ${{ matrix.suite }} preview
       - name: Diagnose
         if: always()
         run: |
