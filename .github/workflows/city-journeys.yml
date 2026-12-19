@@ -1,0 +1,145 @@
+name: Device clock - all cities with visible confirmation and no instrumentation in the app
+on:
+  push:
+    branches: [ci/dec-cities-signed]
+    paths:
+      - '.github/workflows/city-journeys.yml'
+      - 'audit-dec/results/city-ui/**'
+      - '!audit-dec/results/city-ui/runs/**'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: city-ui-58-signed
+  cancel-in-progress: true
+env:
+  REF_TEST: 6017ba2b3522dec588c5fa95df0f91fbbbc47d7a
+  SHARDS: "4"
+  SAMPLE: "no"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Record input revision
+        run: |
+          mkdir -p evidence
+          echo "$REF_TEST" > evidence/ref.txt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Fetch and verify exact Android release candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for step in $(seq 1 36); do
+            result=$(gh run view 50551478825 --json status,conclusion --jq '[.status,.conclusion] | join("/")')
+            if [[ "$result" = 'completed/success' ]]; then break; fi
+            if [[ "$result" = completed/* ]]; then echo "$result"; exit 1; fi
+            sleep 10
+          done
+          mkdir -p app/build/outputs/apk/debug
+          gh run download 50551478825 -n ZikrTime-signed-apk-58 -D signed
+          (cd signed && sha256sum -c SHA256SUMS.txt)
+          cp signed/ZikrTime-0.8.28-58.apk app/build/outputs/apk/debug/app-debug.apk
+          sha256sum app/build/outputs/apk/debug/app-debug.apk
+      - name: Compile a separate inspection app
+        run: |
+          set -o pipefail
+          bash audit-dec/results/city-ui/build.sh 2>&1 | tee evidence/build-log.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-verification-inputs
+          compression-level: 0
+          retention-days: 1
+          path: |
+            tmp/city.apk
+            evidence/SHA256SUMS
+            evidence/ref.txt
+            evidence/build-log.txt
+  verify:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3]
+    env:
+      PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-verification-inputs
+      - name: Retrieve same signed APK and verify fingerprint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p app/build/outputs/apk/debug
+          gh run download 50551478825 -n ZikrTime-signed-apk-58 -D signed
+          (cd signed && sha256sum -c SHA256SUMS.txt)
+          cp signed/ZikrTime-0.8.28-58.apk app/build/outputs/apk/debug/app-debug.apk
+      - name: Confirm identical input APKs on all shards
+        run: |
+          sha256sum --check evidence/SHA256SUMS
+          test "$(cat evidence/ref.txt)" = "$REF_TEST"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Exercise catalog in userdebug emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash audit-dec/results/city-ui/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: city-ui-${{ matrix.part }}
+          path: evidence
+          retention-days: 30
+  compare:
+    needs: verify
+    if: always() && needs.verify.result != 'cancelled'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test every on-device observation against the expected values
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir results
+          gh run download 50549184511 -n calendar-58 -D cal
+          for i in 0 1 2 3; do
+            gh run download "$GITHUB_RUN_ID" -n "city-ui-$i" -D "results/$i"
+          done
+          python3 audit-dec/results/city-ui/compare.py results cal/daily.csv
+          python3 - <<'PY'
+          import json, csv, pathlib
+          x = json.load(open("results/comparison.json"))
+          q = list(csv.DictReader(open("results/comparison.csv", encoding="utf-8-sig")))
+          for it in q:
+              if it["status"]!="matched":print(it['id'],it['phase'],it['issues'])
+          print('Device signatures', [pathlib.Path(f'results/{p}/ondevice.txt').read_text().split()[0] for p in range(4)])
+          assert x['attempted']==146 and len(q)==438 and not x['missing_full_journey']
+          assert all(it["status"]=="matched" for it in q)
+          PY
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZikrTime-58-signed-city-UI
+          path: results
+          retention-days: 90
