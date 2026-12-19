@@ -31,9 +31,18 @@ def snapshot(k,u,kind,transform=None):
             result['lines']=body.decode('utf-8-sig').strip().splitlines()
         elif kind=='json':
             result['rows']=json.loads(body.decode('utf-8-sig'))
-        elif kind=='js':
-            src=body.decode('utf-8-sig',errors='replace')
-            result['excerpt']=[x.strip()[:340] for x in src.splitlines() if re.search(r'12:00|Зухр|полуден|дневн|Восход|Иша|Икенде|Аср|ястү|namaz|prayer|Фаджр|Магриб|в мечетях|\.csv|\.json|mahashkala|hasavyurt|derbent|voshod|Махачкала|Дербент|Хасавюрт|\[\d\]',x,re.I)][:150]
+        elif kind=='xlsx':
+            import openpyxl
+            book=openpyxl.load_workbook(io.BytesIO(body),read_only=True,data_only=True)
+            result['sheets']=book.sheetnames
+            for ws in book:
+                if 'казан' in ws.title.lower() or 'kazan' in ws.title.lower() or len(book.sheetnames)<3:
+                    records=[[str(x or '') for x in row] for row in ws.iter_rows(max_row=405,max_col=18,values_only=True)]
+                    if not result.get('rows'):result['rows']=records;result['tab']=ws.title
+                    break
+            if 'rows' not in result:
+                result['sample']=[[str(x or '') for x in row] for row in book.worksheets[0].iter_rows(max_row=7,max_col=18,values_only=True)]
+            book.close()
         elif kind=='html':
             root=html.fromstring(body.decode('utf-8-sig',errors='replace'))
             def clean(x):return ' '.join(x.text_content().split())
@@ -53,10 +62,8 @@ def snapshot(k,u,kind,transform=None):
                 result['links']={clean(x):x.get('href') for x in root.xpath('//a[@href]') if re.search(r'namaz|namas|time|намаз|вакыт|csv|pdf',str(x.get('href'))+clean(x),re.I)}
                 result['scripts']=[e.get('src') for e in root.xpath('//script[@src]')][:35]
                 result['text']=[x.strip()[:360] for x in root.xpath('//text()') if re.search(r'вакыт|намаз|Зухр|Фаджр|Аср|завершени|Казань|өйле|ӨЙЛӘ|Таң|Икенде|Кояш|12:00',x,re.I)][:80]
-                result['extract']=[x.strip()[:400] for x in body.decode('utf-8-sig',errors='ignore').splitlines() if re.search(r'время намаза|тат\.?|полуденн|в мечетях|фаджр|зухр|12:00|\[\d\]|намаз вакыты|вакытлары|таң|икенде|зенит|Казань|вечерний|isha|jamagat|Аср',x,re.I)][:60]
                 result['refs']=[x.strip()[:400] for x in body.decode('utf-8-sig',errors='ignore').splitlines() if re.search(r'\.csv|namaz_time|12:00|/netcat_files/391/638/',x,re.I)][:45]
             elif k.startswith("dag"):
-                result['dagtext']=[l.strip()[:680] for l in body.decode('utf-8-sig',errors='ignore').splitlines() if re.search('hasavyurt|derbent|mahashkala|Махачкала|Дербент|Хасавюрт|json/namaz',l,re.I)][:12]
                 result['towns']=[(x.get("value"),clean(x)) for x in root.xpath('//option') if re.search(r'дербент|махачкала|хасавюрт',clean(x),re.I)]
                 result['links']=[x.get("src") for x in root.xpath('//script') if x.get('src') and not x.get('src').startswith('http')][:26]
         print(k,result['bytes'],len(result.get('rows',[])),str(result.get('title',''))[:100],flush=True)
@@ -65,10 +72,8 @@ def snapshot(k,u,kind,transform=None):
         print(k,result['error'],flush=True)
 
 
-snapshot('dumrt_page','https://dumrt.ru/ru/help-info/prayertime/','html')
-snapshot('dumrt_tat','https://dumrt.ru/help-info/prayertime/','html')
-snapshot('dumrt_js','https://dumrt.ru/netcat_template/template/dumrt/js/main.js','js')
-snapshot('dag_inline','https://muftiyatrd.ru/vremya-namaza','html')
+snapshot('kzn26','https://dumrt.ru/netcat_files/multifile/2649/vremena_namazov_RT_2026_0.xlsx','xlsx')
+snapshot('kzn27','https://dumrt.ru/netcat_files/multifile/2649/6/vremena_namazov_RT_2027_261217_2.xlsx','xlsx')
 (raw/'data.json').write_text(json.dumps(data,ensure_ascii=False))
 b=base64.b64encode(zlib.compress((raw/'data.json').read_bytes(),9)).decode()
 print('RESULT',len(b),flush=True)
