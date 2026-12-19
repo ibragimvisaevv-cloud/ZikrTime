@@ -1,0 +1,332 @@
+"""Use only launcher, visible Android controls, back, rotation, swipes and IME. No test hooks."""
+import subprocess,time,sys,xml.etree.ElementTree as ET,re,traceback,json,pathlib,os,signal
+from pathlib import Path
+P='com.zikrtime.app'
+folder=Path('checks')
+folder.mkdir(exist_ok=True)
+ev=[]
+row=''
+def adb(*args,timeout=45):
+ return subprocess.check_output(['adb',*map(str,args)],timeout=timeout)
+def sh(*args):return adb('shell',*args).decode().strip()
+def event(action,**extra):
+ q=dict(action=action,elapsed=round(time.monotonic()-init,2),**extra)
+ ev.append(q)
+ print(json.dumps(q,ensure_ascii=False),flush=True)
+ (folder/'actions.json').write_text(json.dumps(ev,ensure_ascii=False,indent=1))
+def snap(name,tree=None):
+ (folder/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
+ if tree is not None:ET.ElementTree(tree).write(folder/(name+'.xml'),encoding='UTF-8')
+ event('capture',screen=name)
+def ui():
+ time.sleep(.48)
+ for i in range(4):
+  try:
+   data=adb('exec-out','uiautomator','dump','/dev/tty',timeout=14)
+   return ET.fromstring(data[data.index(b'<?xml'):data.index(b'</hierarchy>')+12])
+  except Exception:time.sleep(.6)
+ raise RuntimeError('UI hierarchy unavailable')
+def rect(n):return [int(x) for x in re.findall(r'-?\d+',n.get('bounds',''))]
+def node(tree,key):
+ for n in tree.iter('node'):
+  if key=='Грозный' and n.get('class')=='android.widget.EditText':continue
+  if (key in (n.get('resource-id'),n.get('text'),n.get('content-desc')) or key.startswith('~') and re.search(key[1:],n.get('text','')+' '+n.get('content-desc',''),re.I) or key=='$field' and n.get('class')=='android.widget.EditText'):
+   x,y,b,d=rect(n)
+   if b>x and d>y and d>0 and y<H and b>0 and x<W:return n
+ return None
+def swipe(up=True):
+ start,end=(.66,.35) if up else (.35,.66)
+ sh('input','swipe',W//2,int(H*start),W//2,int(H*end),520)
+def find(key,scroll=0,attempt=2):
+ for i in range(attempt+abs(scroll)):
+  tree=ui()
+  n=node(tree,key)
+  if n is not None:return tree,n
+  if i>=attempt-1 and scroll:swipe(scroll>0)
+ labels=[n.get('text') or n.get('resource-id') for n in tree.iter('node') if n.get('text') or n.get('resource-id')]
+ raise RuntimeError(str((key,labels[:44])))
+def click(n,key):
+ x,y,b,d=rect(n);tx=(max(x,0)+min(b,W))//2;ty=(max(y,0)+min(d,H))//2
+ if not (0<tx<W and 0<ty<H):raise ValueError((key,tx,ty))
+ sh('input','tap',tx,ty);event('tap',key=key,x=tx,y=ty)
+def tap(key,scroll=0,attempt=2):
+ tree,n=find(key,scroll,attempt)
+ click(n,key)
+def see(name,key):
+ tree,_=find(key,0,3)
+ snap(name,tree)
+ return tree
+def back():sh('input','keyevent','4');event('back');time.sleep(.5)
+def launcher():
+ sh('input','keyevent',3);time.sleep(1.3)
+ sh('input','swipe',W//2,int(H*.87),W//2,int(H*.13),490)
+ tap('~^(Зикр[- ]?тайм|Zikr[ -]?Time)',4,2)
+def unlock():sh('input','keyevent',82)
+def launchFresh():
+ global W,H
+ W,H=map(int,sys.argv[1].split('x'))
+ sh('wm','size',sys.argv[1]);sh('wm','density',sys.argv[2])
+ W,H=map(int,re.findall(r'(\d+)x(\d+)',sh('wm','size'))[-1])
+ sh('settings','put','system','font_scale',sys.argv[3])
+ sh('cmd','uimode','night',sys.argv[4])
+ sh('settings','put','system','time_12_24','24')
+ sh('settings','put','system','accelerometer_rotation',0)
+ sh('settings','put','system','user_rotation',0)
+ sh('cmd','locale','set-app-locales',P,'--user','0','--locales','ru')
+ sh('svc','wifi','disable');sh('svc','data','disable')
+ sh('settings','put','secure','location_mode',0)
+ unlock();time.sleep(1.4)
+ event('device',version=sh('getprop','ro.build.version.sdk'),size=sh('wm','size'),density=sh('wm','density'),font=sh('settings','get','system','font_scale'),dark=sys.argv[4],installed=[l.strip() for l in sh('dumpsys','package',P).splitlines() if 'versionCode=' in l or 'firstInstallTime=' in l][:3])
+ launcher()
+ see('01-welcome','onboarding_next')
+ tap('onboarding_next')
+ see('02-language','onboarding_step_1')
+ tap('onboarding_next')
+ see('03-city','onboarding_step_2')
+ tap('$field',4)
+ sh('input','text','Grozny')
+ time.sleep(.75)
+ snap('04-search',ui())
+ sh('input','keyevent',4)
+ tap('Грозный',5)
+ see('05-selection','onboarding_step_3')
+ tap('onboarding_next')
+ see('06-ready','onboarding_step_4')
+ tap('onboarding_next')
+ see('07-guide','guide_next');tap('guide_next');see('08-guide2','guide_back');tap('guide_back');tap('guide_skip')
+ see('09-home','home_change_city')
+
+ enter()
+
+import websocket,urllib.request,threading,hashlib,base64,io,zipfile
+def connect_scene():
+    deadline = time.monotonic() + 45
+    last = None
+    while time.monotonic() < deadline:
+        try:
+            pid = sh('pidof', P).strip().split()[0]
+            adb('forward', 'tcp:19222', 'localabstract:webview_devtools_remote_' + pid)
+            with urllib.request.urlopen('http://127.0.0.1:19222/json/list', timeout=3) as response:
+                targets = json.load(response)
+            page = next(t for t in targets if 'tasbih/scene.html' in t.get('url', ''))
+            return websocket.create_connection(page['webSocketDebuggerUrl'], suppress_origin=True, timeout=6)
+        except (OSError, ValueError, StopIteration, IndexError, subprocess.SubprocessError,
+                websocket.WebSocketException) as exc:
+            last = exc
+            time.sleep(.3)
+    raise RuntimeError('The installed debug WebView did not expose the tasbih scene') from last
+
+
+def read_js(socket, expression, await_promise=False):
+    socket.send(json.dumps({'id': 1, 'method': 'Runtime.evaluate',
+                            'params': {'expression': expression, 'returnByValue': True, 'awaitPromise': await_promise}}))
+    while True:
+        response = json.loads(socket.recv())
+        if response.get('id') == 1:
+            return response['result']['result'].get('value')
+
+
+
+def enter():
+ tree,btn=find('~^Тасбих',15,1)
+ if rect(btn)[1] > H*.80:
+  swipe()
+  tree,btn=find('~^Тасбих',-3,2)
+ snap('10-home-tasbih',tree)
+ click(btn,'Тасбих')
+ tree,_=find('tasbih_settings',0,4)
+ prompt=node(tree,'Got it')
+ if prompt is not None and any(n.get('resource-id','').endswith('immersive_cling_icon') for n in tree.iter('node')):click(prompt,'fullscreen')
+ global page
+ page=connect_scene()
+ for _ in range(50):
+  if read_js(page,"document.body.dataset.entry")=='ready':break
+  time.sleep(.15)
+ snap('11-scene',ui())
+ event('ready',scene=read_js(page,"[innerWidth,innerHeight,document.body.dataset.entry,document.getElementById('goal').innerText]"))
+
+def counter():
+ return int(read_js(page,"document.getElementById('count').innerText"))
+def prefs():
+ for _ in range(36):
+  try:
+   rows=ET.fromstring(adb('exec-out','run-as',P,'cat','shared_prefs/zikrtime.xml'))
+   return {x.get('name'):x.get('value') for x in rows if x.get('name','').startswith('tasbih') or x.get('name')=='personal_progress_enabled'}
+  except ET.ParseError:time.sleep(.12)
+ raise ValueError('incomplete prefs')
+def value():
+ return int(prefs().get('tasbih_count',0))
+def check(name,expected,actual,strict=True):
+ event('assert',test=name,expected=expected,actual=actual,ok=expected==actual)
+ if expected!=actual and strict:failures.append(name)
+def send(n=1,mode='tap',gap=18):
+ r=sh('am','instrument','-w','-e','mode',mode,'-e','count',n,'-e','gap',gap,'com.zikrtime.audit.taps/.TapRunner')
+ if 'sent='+str(n)+' ' not in r:raise RuntimeError('Instrumentation failure: '+r)
+ event('input',mode=mode,n=n,gap=gap,device_ms=int(re.search(r'duration=(\d+)',r).group(1)))
+def compare(label,expected):
+ before=value()
+ if callable(expected[0]):expected[0]()
+ else:sh('input',*expected[0])
+ time.sleep(.9)
+ check('gesture:'+label,expected[1],value()-before)
+ check('display:'+label,value(),counter())
+def reset(cancel=False):
+ tap('tasbih_settings')
+ time.sleep(.6)
+ tap('tasbih_reset',6)
+ tap('tasbih_reset_cancel' if cancel else 'tasbih_reset_confirm')
+ time.sleep(1)
+def choose(id):
+ pos=read_js(page,"(()=>{const e=document.getElementById('"+id+"'),b=e.getBoundingClientRect();return [Math.round((b.x+b.width/2)*devicePixelRatio),Math.round((b.y+b.height/2)*devicePixelRatio)]})()")
+ sh('input','tap',*pos)
+ event('choose',id=id,point=pos)
+ time.sleep(.7)
+def record(name,duration):
+ return subprocess.Popen(['adb','shell','screenrecord','--bit-rate','3300000','--time-limit',str(duration),'/sdcard/'+name+'.mp4'])
+def retrieve(recording,name):
+ recording.wait(timeout=45)
+ adb('pull','/sdcard/'+name+'.mp4',folder/(name+'.mp4'))
+def mixed():
+ check('fresh',0,value())
+ recording=record('gesture',23)
+ time.sleep(.65)
+ hold=subprocess.Popen(['adb','shell','input','swipe','360','725','360','725','1750'])
+ time.sleep(.75)
+ check('holding',0,value())
+ hold.wait(timeout=8)
+ time.sleep(.8)
+ check('released',1,value())
+ tests=[
+ ('top_edge',('tap',360,38),1),
+ ('left_edge',('tap',15,730),1),
+ ('planet',('tap',346,1175),1),
+ ('stroke',('swipe',343,650,343,1120,485),1),
+ ('fast',('swipe',340,125,326,1135,65),1),
+ ('up',('swipe',350,740,353,490,260),0),
+ ('horizontal',('swipe',120,740,570,740,126),0),
+ ('two_fingers',lambda:send(mode='multi'),1),
+ ('cancel',lambda:send(mode='cancel'),0),
+ ('cross_then_return',lambda:send(mode='reverse'),0),
+ ('diagonal_side',lambda:send(mode='side'),0),
+ ]
+ for label,a,d in tests:
+  compare(label,(a,d))
+ retrieve(recording,'gesture')
+ before=value()
+ choose('count')
+ see('12-quick','tasbih_quick_done')
+ tap('tasbih_target_33',3)
+ tap('tasbih_quick_done',2)
+ time.sleep(.65)
+ check('dial_opens_no_count',before,value())
+ reset(True)
+ check('reset_cancelled',before,value())
+ reset()
+ check('reset_confirmed',0,value())
+ choose('transcription')
+ tap('tasbih_phrase_1',2)
+ tap('tasbih_quick_done',2)
+ time.sleep(1)
+ check('phrase',1,int(prefs().get('tasbih_phrase',0)))
+ snap('13-phrase')
+ tap('tasbih_settings')
+ see('14-settings','tasbih_sound')
+ tap('tasbih_sound')
+ time.sleep(.5)
+ check('mute','false',prefs().get('tasbih_bead_sound','true'))
+ back()
+ time.sleep(.6)
+def burst():
+ recording=record('rapid',11)
+ time.sleep(.7)
+ send(33,gap=9)
+ t=time.monotonic()
+ samples=[]
+ for _ in range(90):
+  displayed=counter()
+  actual=value()
+  samples.append([round(time.monotonic()-t,3),displayed,actual])
+  if samples[-1][0]>7:break
+  time.sleep(.065)
+ event('after_release',samples=samples)
+ check('afterburst_under_0.65s',33,next((d for t,d,n in samples if t>.5),-1))
+ check('burst_33',33,value())
+ check('burst_33_visible',33,counter())
+ check('completed_aria',True,bool(read_js(page,"document.getElementById('beads').getAttribute('aria-label').includes('33 / 33')")))
+ snap('15-target33')
+ retrieve(recording,'rapid')
+ choose('arabic')
+ tap('tasbih_target_99',3)
+ tap('tasbih_quick_done',3)
+ time.sleep(.7)
+ send(66,gap=30)
+ check('burst_99',99,value())
+ for _ in range(110):
+  if counter()==99:break
+  time.sleep(.12)
+ check('burst_99_visible',99,counter())
+ snap('16-target99')
+ choose('count')
+ tap('tasbih_target_0',3)
+ tap('tasbih_quick_done',3)
+ time.sleep(.6)
+ reset()
+def thousand():
+ state=prefs()
+ daily=lambda s:sum(int(v) for k,v in s.items() if k.startswith('tasbih_day_'))
+ initial=daily(state)
+ check('thousand_origin',0,value())
+ sh('dumpsys','gfxinfo',P,'reset')
+ for group in range(10):
+  send(100,gap=64)
+  time.sleep(.6)
+  expected=(group+1)*100
+  check('thousand_'+str(expected),expected,value())
+  event('sample',stored=value(),shown=counter())
+ time.sleep(.65)
+ check('rapid_visible_end',1000,counter())
+ for i in range(120):
+  if counter()==1000:break
+  time.sleep(.2)
+ check('thousand_settled',1000,counter())
+ check('thousand_stable',1000,value())
+ if prefs().get('personal_progress_enabled','true')!='false':
+  check('daily',1000,daily(prefs())-initial)
+ snap('17-thousand')
+ (folder/'gfxinfo.txt').write_text(sh('dumpsys','gfxinfo',P))
+ (folder/'memory.txt').write_text(sh('dumpsys','meminfo',P))
+ page.close()
+ sh('am','force-stop',P)
+ launcher()
+ see('18-return','home_change_city')
+ enter()
+ check('restore_storage',1000,value())
+ check('restore_display',1000,counter())
+ check('restore_sound','false',prefs().get('tasbih_bead_sound','true'))
+ check('restore_unlimited','0',prefs().get('tasbih_target'))
+ check('restore_phrase','1',prefs().get('tasbih_phrase'))
+ snap('19-restored',ui())
+ event('summary',failed=failures,stored=prefs())
+
+init=time.monotonic()
+failures=[]
+try:
+ sh('settings','put','secure','immersive_mode_confirmations','confirmed')
+ launchFresh()
+ mixed()
+ burst()
+ if 'stress' in sys.argv:thousand()
+ if failures:raise AssertionError(str(failures))
+except Exception as e:
+ traceback.print_exc()
+ event('failure',why=str(e)[:1200])
+ try:
+  tree=ui()
+  snap('failure',tree)
+  print('LAST_UI',[(n.get('text','')[:45],n.get('resource-id'),n.get('bounds')) for n in tree.iter('node') if n.get('text') or n.get('resource-id')][-28:])
+ except Exception:snap('failure')
+ sys.exit(1)
+finally:
+ (folder/'frames.txt').write_text(sh('dumpsys','gfxinfo',P))
+ (folder/'crashes.txt').write_text(sh('logcat','-b','crash','-d'))
+ (folder/'logs.txt').write_text(sh('logcat','-d','-t','1500'))
