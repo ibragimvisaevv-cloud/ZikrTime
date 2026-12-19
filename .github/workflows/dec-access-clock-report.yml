@@ -1,0 +1,51 @@
+name: Archive Android 12 alarm delivery and cold-restart evidence
+on:
+  push:
+    branches: [ci/dec-access-58]
+    paths: ['tools/clock-report/**', '.github/workflows/dec-access-clock-report.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ZikrTime-58-alarm-API31-allow
+          run-id: 50555709007
+          github-token: ${{ github.token }}
+          path: review/allow
+      - uses: actions/download-artifact@v4
+        with:
+          name: ZikrTime-58-alarm-API31-deny
+          run-id: 50555709007
+          github-token: ${{ github.token }}
+          path: review/deny
+      - uses: actions/download-artifact@v4
+        with:
+          name: ZikrTime-58-alarm-API31-reopen
+          run-id: 50555709007
+          github-token: ${{ github.token }}
+          path: review/reopen
+      - uses: actions/download-artifact@v4
+        with:
+          name: ZikrTime-58-reboot-policy
+          run-id: 50555533153
+          github-token: ${{ github.token }}
+          path: review/reboots
+      - name: Validate Fajr settings, adjusted time and actual delivery receipts
+        run: |
+          set -euo pipefail
+          python3 tools/clock-report/review.py
+          cd review
+          sha256sum --check --quiet SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZikrTime-58-Fajr-and-cold-reboots
+          path: review
+          retention-days: 30
