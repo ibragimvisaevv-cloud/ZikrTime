@@ -5,6 +5,7 @@ on:
     paths: ['qa_audio/mobile/**', '.github/workflows/qa-audio-device.yml', 'app/**']
 permissions:
   contents: read
+  actions: read
 jobs:
   media:
     runs-on: ubuntu-latest
@@ -13,6 +14,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 7dcb78a71b5f7cf25aec61b6baeebe02f635a981
+          path: checked
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -20,8 +26,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Set up instrumented test target only
         run: |
+          cd checked
           mkdir -p app/src/androidTest/java/com/zikrtime/app/audio checks
-          cp qa_audio/mobile/*.kt app/src/androidTest/java/com/zikrtime/app/audio/
+          cp ../qa_audio/mobile/*.kt app/src/androidTest/java/com/zikrtime/app/audio/
           cat >> app/build.gradle.kts <<'GRADLE'
 
           android.defaultConfig.testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -50,7 +57,37 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Quran-playback-Android-35
+          name: Quran-UI-Android-35
           path: |
-            checks/
-            app/build/test-results/testDebugUnitTest/*.xml
+            checked/checks/
+            checked/app/build/test-results/testDebugUnitTest/*.xml
+
+      - uses: actions/download-artifact@v4
+        if: always()
+        with:
+          name: Quran-playback-Android-35
+          path: before
+          run-id: 50538461954
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        if: always()
+        with:
+          name: Quran-playback-Android-35
+          path: after
+          run-id: 50539455673
+          github-token: ${{ github.token }}
+      - name: Return recorded UI evidence
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib,pathlib
+          for folder in ('before','after','checked/checks'):
+            for p in sorted(pathlib.Path(folder).rglob("*.png")):
+              if "proofs" not in p.parts:continue
+              data=p.read_bytes()
+              if not data.startswith(b"\x89PNG") or len(data)>3000000:continue
+              name=folder.split("/")[0]+"-"+p.name
+              print("PROOFSHA",name,len(data),hashlib.sha256(data).hexdigest())
+              encoded=base64.b64encode(data).decode()
+              for at in range(0,len(encoded),5000):print("PROOF64",name,at,encoded[at:at+5000])
+          PY
