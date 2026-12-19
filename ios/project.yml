@@ -29,10 +29,10 @@ targets:
       - path: Generated/QuranData
         type: folder
         buildPhase: resources
-      - path: ../app/src/main/assets/prayer
+      - path: CalendarAssets/prayer
         type: folder
         buildPhase: resources
-      - path: ../app/src/main/assets/cities_ru_regions.tsv
+      - path: CalendarAssets/cities_ru_regions.tsv
         buildPhase: resources
       - path: ../app/src/main/assets/tasbih
         type: folder
@@ -43,7 +43,7 @@ targets:
       - path: ../app/src/main/assets/quiz
         type: folder
         buildPhase: resources
-      - path: ../app/src/main/assets/cities.json
+      - path: CalendarAssets/cities.json
         buildPhase: resources
       - path: ../app/src/main/res/font/amiri.ttf
         buildPhase: resources

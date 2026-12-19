@@ -59,7 +59,7 @@ struct QuranLibraryView: View {
             } else if let library {
                 List {
                     if query.isEmpty, filter == 0, let last = marks.last,
-                       let chapter = library.surahs.first(where: { $0.id == last.chapter }) {
+                       let chapter = library.surahs.first(where: { $0.id == last.chapter && (1...$0.ayahCount).contains(last.ayah) }) {
                         Section {
                             NavigationLink {
                                 reader(library, chapter, last.ayah)
@@ -83,17 +83,22 @@ struct QuranLibraryView: View {
                             Text(L("qf_notes")).tag(2)
                         }.pickerStyle(.segmented)
                         if filter == 0 {
-                            let chapters = library.surahs.filter { chapterMatches($0) }
+                            let lookup = QuranIndexQuery(query)
+                            let chapters = library.surahs.filter { lookup.matches($0) }
                             if chapters.isEmpty { Text(L("quran_no_results")).foregroundStyle(.secondary) }
                             ForEach(chapters, id: \.id) { chapter in
                                 NavigationLink {
-                                    reader(library, chapter, 1)
+                                    reader(library, chapter, lookup.verse ?? 1)
                                 } label: {
                                     HStack(spacing: 12) {
                                         Text("\(chapter.id)").font(.callout.monospacedDigit()).foregroundStyle(Brand.primary).frame(minWidth: 30)
                                         VStack(alignment: .leading) {
                                             Text(title(chapter)).font(.headline)
-                                            Text(L("quran_ayah_count", chapter.ayahCount)).font(.caption).foregroundStyle(.secondary)
+                                            if let verse = lookup.verse {
+                                                Text("\(chapter.id):\(verse)").font(.caption).foregroundStyle(.secondary)
+                                            } else {
+                                                Text(L("quran_ayah_count", chapter.ayahCount)).font(.caption).foregroundStyle(.secondary)
+                                            }
                                         }
                                         Spacer()
                                         Text(chapter.nameArabic).font(Brand.arabic(22))
@@ -140,16 +145,18 @@ struct QuranLibraryView: View {
         do { library = try await ReaderLibraryCache.shared.load() } catch { failed = true }
     }
     private func title(_ chapter: QuranChapter) -> String { L10n.code == "ru" ? chapter.nameRu : chapter.nameLatin }
-    private func chapterMatches(_ chapter: QuranChapter) -> Bool {
-        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        return term.isEmpty || String(chapter.id) == term || [chapter.nameRu, chapter.nameLatin, chapter.nameArabic].contains { $0.localizedCaseInsensitiveContains(term) }
-    }
     private func savedPlaces(_ library: QuranLibrary) -> [QuranPlace] {
+        let lookup = QuranIndexQuery(query)
         let places = filter == 1 ? Array(marks.bookmarks) : marks.notes.keys.compactMap { key -> QuranPlace? in
-            let ids = key.split(separator: ":").compactMap { Int($0) }
-            return ids.count == 2 ? QuranPlace(chapter: ids[0], ayah: ids[1]) : nil
+            let ids = key.split(separator: ":", omittingEmptySubsequences: false)
+            guard ids.count == 2, let chapter = Int(ids[0]), let ayah = Int(ids[1]) else { return nil }
+            return QuranPlace(chapter: chapter, ayah: ayah)
         }
-        return places.filter { place in library.surahs.contains { $0.id == place.chapter && (chapterMatches($0) || place.id == query) } }
+        return places.filter { place in
+            guard let chapter = library.surahs.first(where: { $0.id == place.chapter }),
+                  (1...chapter.ayahCount).contains(place.ayah), lookup.matches(chapter) else { return false }
+            return lookup.verse == nil || lookup.verse == place.ayah
+        }
             .sorted { ($0.chapter, $0.ayah) < ($1.chapter, $1.ayah) }
     }
     private func reader(_ library: QuranLibrary, _ chapter: QuranChapter, _ start: Int) -> some View {
@@ -266,10 +273,11 @@ private struct QuranChapterReader: View {
         }
         .background(background)
         .onReceive(clock) { _ in
-            guard scenePhase == .active, !options, !sources, !jump, actions == nil, note == nil else {
+            guard scenePhase == .active, !(currentChapter && player.playing),
+                  !options, !sources, !jump, actions == nil, note == nil else {
                 statsSession.pause(); return
             }
-            if let first = statsSession.sample(chapter: chapter.id, verses: verses), !(currentChapter && player.playing) {
+            if let first = statsSession.sample(chapter: chapter.id, verses: verses) {
                 let place = QuranPlace(chapter: chapter.id, ayah: first)
                 if marks.last != place { marks.last = place }
             }

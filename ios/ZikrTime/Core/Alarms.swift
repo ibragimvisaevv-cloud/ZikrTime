@@ -39,7 +39,7 @@ enum PrayerNotifications {
         let today = LocalDay(now, in: PrayerSchedule.zone)
         let place = CityCatalog.shared.displayName(store.city, lang: L10n.code)
         var count = 0
-        for offset in 0..<7 {
+        for offset in -1..<7 {
             let day = today.adding(days: offset)
             let times = PrayerSchedule.times(for: day)
             for p in Prayer.obligatory {
@@ -50,7 +50,7 @@ enum PrayerNotifications {
                 content.sound = store.notifyAdhan ? UNNotificationSound(named: UNNotificationSoundName(AdhanVoice.byId(store.notifyVoice).fileName)) : .default
                 content.interruptionLevel = .timeSensitive
                 let trigger = UNCalendarNotificationTrigger(
-                    dateMatching: Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: time),
+                    dateMatching: PrayerSchedule.triggerComponents(time),
                     repeats: false
                 )
                 let request = UNNotificationRequest(identifier: "\(prefix)\(day.key)_\(p.rawValue)", content: content, trigger: trigger)
@@ -152,7 +152,7 @@ enum FajrAlarm {
                 content.interruptionLevel = .timeSensitive
                 let at = item.trigger.addingTimeInterval(Double(k) * 60)
                 let trigger = UNCalendarNotificationTrigger(
-                    dateMatching: Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: at),
+                    dateMatching: PrayerSchedule.triggerComponents(at),
                     repeats: false
                 )
                 let id = "\(fallbackPrefix)\(Int(item.trigger.timeIntervalSince1970))_\(k)"

@@ -3,9 +3,11 @@ import XCTest
 private class CalendarScreen {
     let app = XCUIApplication()
     var home: XCUIElement { app.buttons["home_city"] }
-    var search: XCUIElement { app.textFields["city_search"] }
-    var source: XCUIElement { app.staticTexts["schedule_source"] }
-    var place: XCUIElement { app.staticTexts["schedule_place"] }
+    var search: XCUIElement { app.textFields.firstMatch }
+    var source: XCUIElement { field("schedule_source") }
+    var place: XCUIElement { field("schedule_place") }
+
+    func field(_ id: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: id).firstMatch }
 
     func launch(_ screen: String, seed: Bool = true) {
         app.launchArguments = ["-qa_screen", screen, "-qa_lang", "ru", "-online_times", "NO"]
@@ -14,10 +16,10 @@ private class CalendarScreen {
     }
 
     func select(_ id: String) throws {
-        XCTAssertTrue(search.waitForExistence(timeout: 12))
+        XCTAssertTrue(search.waitForExistence(timeout: 25), String(app.debugDescription.prefix(3200)))
         search.tap()
         search.typeText(id)
-        let button = app.buttons["city_" + id]
+        let button = field("city_" + id)
         XCTAssertTrue(button.waitForExistence(timeout: 8), id)
         let local = button.label
         button.tap()
@@ -26,9 +28,7 @@ private class CalendarScreen {
         XCTAssertTrue(source.exists && !source.label.isEmpty, id)
         let names = ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"]
         let times = names.map { name -> String in
-            let field = app.staticTexts["schedule_prayer_" + name]
-            XCTAssertTrue(field.exists, id + " " + name)
-            let label = field.label
+            let label = field("schedule_prayer_" + name).label
             XCTAssertTrue(label.contains(":"), id + " " + name + " " + label)
             return label
         }
@@ -62,10 +62,9 @@ final class CalendarJourneyTests: XCTestCase {
             button.tap()
             XCTAssertTrue(ui.source.waitForExistence(timeout: 8))
         }
-        ui.launch("home")
-        XCTAssertTrue(ui.home.waitForExistence(timeout: 20))
-        shot("01_Moscow_home")
-        ui.home.tap()
+        ui.launch("city")
+        XCTAssertTrue(ui.search.waitForExistence(timeout: 25), String(ui.app.debugDescription.prefix(3200)))
+        shot("01_City_search")
         try ui.select("grozny")
         shot("02_Grozny")
         ui.returnToPicker()
@@ -97,6 +96,8 @@ final class CalendarJourneyTests: XCTestCase {
         XCTAssertTrue(ui.home.waitForExistence(timeout: 10))
         XCTAssertTrue(ui.home.label.contains("Лондон"))
         shot("07_London_home")
+        ui.home.tap()
+        XCTAssertTrue(ui.search.waitForExistence(timeout: 25), String(ui.app.debugDescription.prefix(3200)))
     }
 }
 

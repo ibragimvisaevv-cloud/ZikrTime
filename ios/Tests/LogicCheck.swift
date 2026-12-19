@@ -83,6 +83,12 @@ do {
     <li><span>Зухр</span> <b>12:19</b></li><li><span>Аср</span> <b>14:34</b></li>
     <li><span>Магриб</span>&nbsp;<b>17:12</b></li><li><span>Иша</span> <b>18:50</b></li></ul></div>
     """
+    let responseDay = LocalDay(year: 2026, month: 12, day: 20)
+    check(DumrfParser.sameDay("Sat, 19 Dec 2026 21:00:00 GMT", responseDay), "dumrf: полночь Москвы")
+    check(!DumrfParser.sameDay("Sat, 19 Dec 2026 20:59:59 GMT", responseDay), "dumrf: вчерашний ответ")
+    check(!DumrfParser.sameDay(nil, responseDay), "dumrf: дата отсутствует")
+    check(DumrfParser.parse(html.replacingOccurrences(of: "Москва", with: "Казань")) == nil, "dumrf: чужой город")
+    check(DumrfParser.parse(html.replacingOccurrences(of: "18:50", with: "18:500")) == nil, "dumrf: повреждённое время")
     let parsed = DumrfParser.parse(html)
     check(parsed?[.fajr]?.hour == 5 && parsed?[.fajr]?.minute == 15, "dumrf: фаджр")
     check(parsed?[.isha]?.hour == 18 && parsed?[.isha]?.minute == 50, "dumrf: иша")
@@ -150,7 +156,7 @@ for lang in ["ru", "en", "uz", "tg", "kk", "ky", "az", "tr"] {
         check(false, "\(lang): не читается quiz")
     }
 }
-if let data = try? Data(contentsOf: root.appendingPathComponent("app/src/main/assets/cities.json")), let catalog = try? CityCatalog.parse(data) {
+if let data = try? Data(contentsOf: root.appendingPathComponent("ios/CalendarAssets/cities.json")), let catalog = try? CityCatalog.parse(data) {
     check(catalog.cities.count > 50, "Мало городов")
     check(catalog.cities.contains { $0.id == "moscow" }, "Нет Москвы")
 } else {

@@ -12,6 +12,8 @@ struct RegionalPrayerSource {
 
     static let sources: [String: Self] = {
         let rows = """
+mecca	Asia/Riyadh	Umm al-Qura	bundled	https://ummulqura.org.sa/en/prayer-times/makkah
+medina	Asia/Riyadh	Umm al-Qura	bundled	https://ummulqura.org.sa/en/prayer-times/madinah
 moscow	Europe/Moscow	ДУМ РФ · Московская Соборная мечеть	bundled	https://dumrf.ru/
 jalal_abad	Asia/Bishkek	ДУМ Кыргызстана	kyrgyzstan	42
 ankara	Europe/Istanbul	Diyanet	bundled	https://namazvakitleri.diyanet.gov.tr/tr-TR/9206

@@ -9,7 +9,7 @@ enum WidgetPrayerPublisher {
         let zone = PrayerSchedule.zone
         let today = LocalDay.today(in: zone)
         // Cache two months, matching the app's current/next-month timetable downloads.
-        let times = (0...62).flatMap { offset -> [WidgetPrayerSchedule.PrayerTime] in
+        let times = (-1...62).flatMap { offset -> [WidgetPrayerSchedule.PrayerTime] in
             let day = PrayerSchedule.times(for: today.adding(days: offset))
             return Prayer.obligatory.compactMap { prayer in
                 day[prayer].map { WidgetPrayerSchedule.PrayerTime(title: L(prayer.nameKey), time: $0) }

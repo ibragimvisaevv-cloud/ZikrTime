@@ -100,7 +100,7 @@ enum FridayReminders {
         center.removePendingNotificationRequests(withIdentifiers: pending.map(\.identifier).filter { $0.hasPrefix(prefix) })
         guard Store.shared.fridayReminders, await PrayerNotifications.isAllowed() else { return }
         let now = Date()
-        var day = LocalDay(now)
+        var day = LocalDay(now, in: PrayerSchedule.zone)
         var fridays: [LocalDay] = []
         for _ in 0..<22 where fridays.count < 3 {
             if day.weekday == 5 { fridays.append(day) } // 1 — понедельник … 5 — пятница
@@ -114,7 +114,7 @@ enum FridayReminders {
                 content.body = slot.items.map { text($0) + " — " + source($0) }.joined(separator: "\n\n")
                 content.sound = .default
                 let trigger = UNCalendarNotificationTrigger(
-                    dateMatching: Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: at),
+                    dateMatching: PrayerSchedule.triggerComponents(at),
                     repeats: false
                 )
                 let id = "\(prefix)\(friday.key)_\(slot)"

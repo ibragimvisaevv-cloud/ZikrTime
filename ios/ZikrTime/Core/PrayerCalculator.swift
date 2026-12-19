@@ -172,8 +172,11 @@ enum PrayerCalculator {
         let jd = julian(solarDay.year, solarDay.month, solarDay.day) - longitude / 360
         func positions(_ lat: Double, _ instant: Double) -> [Double] {
             var t: [Double] = [5, 6, 12, 13, 18, 18, 18]
-            for _ in 0..<2 {
-                t = compute(t.map { ($0.isNaN ? 0 : $0) / 24 }, jDate: instant, lat: lat, method: method, madhab: madhab)
+            // Refine convergence near polar tangencies, then reject physically missing events.
+            let iterations = abs(latitude) >= 60 ? 5 : 2
+            for i in 0..<iterations {
+                let project = iterations > 2 && i < iterations - 1
+                t = compute(t.map { ($0.isNaN ? 0 : $0) / 24 }, jDate: instant, lat: lat, method: method, madhab: madhab, project: project)
             }
             var utc = t.map { $0 - longitude / 15 }
             adjustHighLatitudes(&utc, method: method)
@@ -221,13 +224,13 @@ enum PrayerCalculator {
         return (times, estimated)
     }
 
-    private static func compute(_ p: [Double], jDate: Double, lat: Double, method: CalcMethod, madhab: AsrMadhab) -> [Double] {
-        let fajr = sunAngleTime(method.fajrAngle, p[FAJR], jDate, lat, ccw: true)
-        let sunrise = sunAngleTime(riseSetAngle, p[SUNRISE], jDate, lat, ccw: true)
+    private static func compute(_ p: [Double], jDate: Double, lat: Double, method: CalcMethod, madhab: AsrMadhab, project: Bool) -> [Double] {
+        let fajr = sunAngleTime(method.fajrAngle, p[FAJR], jDate, lat, ccw: true, project: project)
+        let sunrise = sunAngleTime(riseSetAngle, p[SUNRISE], jDate, lat, ccw: true, project: project)
         let dhuhr = midDay(p[DHUHR], jDate)
-        let asr = asrTime(madhab.shadowFactor, p[ASR], jDate, lat)
-        let sunset = sunAngleTime(riseSetAngle, p[SUNSET], jDate, lat, ccw: false)
-        let isha = method.ishaAngle.map { sunAngleTime($0, p[ISHA], jDate, lat, ccw: false) } ?? Double.nan
+        let asr = asrTime(madhab.shadowFactor, p[ASR], jDate, lat, project: project)
+        let sunset = sunAngleTime(riseSetAngle, p[SUNSET], jDate, lat, ccw: false, project: project)
+        let isha = method.ishaAngle.map { sunAngleTime($0, p[ISHA], jDate, lat, ccw: false, project: project) } ?? Double.nan
         return [fajr, sunrise, dhuhr, asr, sunset, sunset, isha]
     }
 
@@ -263,19 +266,19 @@ enum PrayerCalculator {
         fixHour(12.0 - sunPosition(jDate + time).equation)
     }
 
-    private static func sunAngleTime(_ angle: Double, _ time: Double, _ jDate: Double, _ lat: Double, ccw: Bool) -> Double {
+    private static func sunAngleTime(_ angle: Double, _ time: Double, _ jDate: Double, _ lat: Double, ccw: Bool, project: Bool) -> Double {
         let decl = sunPosition(jDate + time).declination
         let noon = midDay(time, jDate)
         let cosArg = (-dsin(angle) - dsin(decl) * dsin(lat)) / (dcos(decl) * dcos(lat))
-        if cosArg < -1 || cosArg > 1 { return Double.nan }
-        let t = darccos(cosArg) / 15.0
+        if !project && (cosArg < -1 || cosArg > 1) { return Double.nan }
+        let t = darccos(max(-1, min(1, cosArg))) / 15.0
         return noon + (ccw ? -t : t)
     }
 
-    private static func asrTime(_ factor: Double, _ time: Double, _ jDate: Double, _ lat: Double) -> Double {
+    private static func asrTime(_ factor: Double, _ time: Double, _ jDate: Double, _ lat: Double, project: Bool) -> Double {
         let decl = sunPosition(jDate + time).declination
         let angle = -darccot(factor + dtan(abs(lat - decl)))
-        return sunAngleTime(angle, time, jDate, lat, ccw: false)
+        return sunAngleTime(angle, time, jDate, lat, ccw: false, project: project)
     }
 
     private static func julian(_ yearIn: Int, _ monthIn: Int, _ day: Int) -> Double {

@@ -3,7 +3,7 @@ import XCTest
 final class FocusTasbihTests: XCTestCase {
     private func launch(_ screen: String) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-qa_screen", screen, "-qa_lang", "ru", "-qa_demo", "1"]
+        app.launchArguments = ["-qa_screen", screen, "-qa_lang", "ru", "-qa_demo", "1", "-online_times", "NO"]
         app.launch()
         return app
     }
@@ -15,11 +15,29 @@ final class FocusTasbihTests: XCTestCase {
         let start = app.buttons["focus_start"]
         XCTAssertTrue(start.waitForExistence(timeout: 10))
         start.tap()
-        XCTAssertTrue(app.staticTexts["focus_time_remaining"].waitForExistence(timeout: 5))
+        let clock = app.descendants(matching: .any).matching(identifier: "focus_time_remaining").firstMatch
+        func seconds() -> Int {
+            guard clock.waitForExistence(timeout: 8) else {
+                XCTFail("No countdown after Start: " + app.debugDescription)
+                return 0
+            }
+            let fields = clock.label.split(separator: ":").compactMap { Int($0) }
+            XCTAssertEqual(fields.count, 2, clock.label)
+            return fields.count == 2 ? fields[0] * 60 + fields[1] : 0
+        }
+        let first = seconds()
+        XCTAssertGreaterThan(first, 0)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Focus_running"
+        shot.lifetime = .keepAlways
+        add(shot)
         app.terminate()
         app.launch()
         let stop = app.buttons["focus_end"]
         XCTAssertTrue(stop.waitForExistence(timeout: 10))
+        let resumed = seconds()
+        XCTAssertGreaterThan(resumed, 0)
+        XCTAssertLessThan(resumed, first)
         stop.tap()
         XCTAssertTrue(start.waitForExistence(timeout: 5))
     }

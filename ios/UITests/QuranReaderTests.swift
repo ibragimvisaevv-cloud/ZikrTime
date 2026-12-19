@@ -4,7 +4,7 @@ final class QuranReaderTests: XCTestCase {
     func testReadQuranFromHome() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-qa_screen", "home", "-qa_lang", "ru", "-qa_demo", "1"]
+        app.launchArguments = ["-qa_screen", "home", "-qa_lang", "ru", "-qa_demo", "1", "-online_times", "NO"]
         app.launch()
 
         func element(_ id: String) -> XCUIElement {

@@ -6,6 +6,7 @@ struct City: Codable, Equatable {
     var name: String
     var latitude: Double
     var longitude: Double
+    var timeZoneIdentifier: String? = nil
 
     static let moscow = City(id: "moscow", name: "Moscow", latitude: 55.7558, longitude: 37.6173)
 }

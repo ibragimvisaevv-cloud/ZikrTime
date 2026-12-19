@@ -31,6 +31,7 @@ struct HomeView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
                 .glass(cornerRadius: 20, shadow: 6)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("home_city")
@@ -95,7 +96,8 @@ struct HomeView: View {
         .toolbar(.hidden, for: .navigationBar)
         .task {
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 15_000_000_000)
+                let span = 60 - now.timeIntervalSince1970.truncatingRemainder(dividingBy: 60)
+                try? await Task.sleep(nanoseconds: UInt64(max(0.05, min(15, span)) * 1_000_000_000))
                 now = Date()
             }
         }

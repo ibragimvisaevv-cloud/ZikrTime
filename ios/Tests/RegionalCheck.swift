@@ -3,7 +3,7 @@ import Foundation
 @main
 struct RegionalCheck {
     static func main() throws {
-        let assets = URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent("app/src/main/assets")
+        let assets = URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent("ios/CalendarAssets")
         let base = try CityCatalog.parse(Data(contentsOf: assets.appendingPathComponent("cities.json")))
         let catalog = try base.addingRegions(String(contentsOf: assets.appendingPathComponent("cities_ru_regions.tsv"), encoding: .utf8))
         precondition(Set(catalog.cities.map(\.id)).count == catalog.cities.count)
@@ -70,7 +70,7 @@ struct RegionalCheck {
         var publishedCount = 0, secondaryCount = 0, polarCount = 0
         let output = URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent("ci-out")
         try fm.createDirectory(at: output, withIntermediateDirectories: true)
-        var csv = "city_id,date,source,zone,fajr,sunrise,dhuhr,asr,maghrib,isha\n"
+        var csv = "city_id,date,source,zone,fajr,sunrise,dhuhr,asr,maghrib,isha,fajr_shift,sunrise_shift,dhuhr_shift,asr_shift,maghrib_shift,isha_shift,utc_offset_at_noon\n"
         var secondaryCSV = csv
         for e in catalog.cities {
             let city = e.city("ru")
@@ -83,9 +83,21 @@ struct RegionalCheck {
             if !table.isEmpty { precondition(source?.publisherURL(date)?.scheme == "https") }
             var cal = Calendar(identifier: .gregorian)
             cal.timeZone = zone
-            func line(_ date: LocalDay, _ kind: String, _ times: [Int]) -> String {
+            func line(_ date: LocalDay, _ kind: String, _ times: [Int], instants: [Date]? = nil) -> String {
                 let formatted = times.map { String(format: "%02d:%02d", $0 / 60, $0 % 60) }.joined(separator: ",")
-                return "\(e.id),\(date.key),\(kind),\(zone.identifier),\(formatted)\n"
+                var shifts = [0, 0, 0, 0, 0, 0]
+                if let instants {
+                    for (i, event) in instants.enumerated() {
+                        let local = LocalDay(event, in: zone)
+                        shifts[i] = local == date ? 0 : (local < date ? -1 : 1)
+                    }
+                } else {
+                    if times[0] > times[1] { shifts[0] = -1 }
+                    if times[4] > times[5] { shifts[5] = 1 }
+                }
+                let changes = shifts.map(String.init).joined(separator: ",")
+                let offset = zone.secondsFromGMT(for: date.at(hour: 12, minute: 0, in: zone))
+                return "\(e.id),\(date.key),\(kind),\(zone.identifier),\(formatted),\(changes),\(offset)\n"
             }
             var previous: Date?
             for date in dates {
@@ -105,7 +117,7 @@ struct RegionalCheck {
                 } else {
                     if calc.polar { polarCount += 1 }
                     let local = instants.map { cal.component(.hour, from: $0) * 60 + cal.component(.minute, from: $0) }
-                    csv += line(date, calc.polar ? "polar" : "calculated", local)
+                    csv += line(date, calc.polar ? "polar" : "calculated", local, instants: instants)
                 }
             }
         }

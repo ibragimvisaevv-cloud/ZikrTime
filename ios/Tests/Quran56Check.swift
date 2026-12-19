@@ -6,6 +6,22 @@ struct Quran56Check {
         let dir = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
         let book = try QuranLibrary(root: dir)
         precondition(book.surahs.reduce(0) { $0 + book.verses($1.id).count } == 6236)
+        for s in book.surahs {
+            let verses = book.verses(s.id)
+            precondition(verses.first?.id == 1 && verses.last?.id == s.ayahCount)
+            for name in [s.nameArabic, s.nameLatin, s.nameRu, "\(s.id)"] {
+                precondition(QuranIndexQuery(name).matches(s))
+            }
+            for n in [1, s.ayahCount] {
+                let query = QuranIndexQuery("\(s.id):\(n)")
+                precondition(query.matches(s) && query.verse == n)
+            }
+            precondition(!QuranIndexQuery("\(s.id):\(s.ayahCount + 1)").matches(s))
+        }
+        precondition(QuranIndexQuery("٢:٢٥٥").matches(book.surahs[1]))
+        precondition(QuranIndexQuery("Ясин").matches(book.surahs[35]))
+        precondition(!QuranIndexQuery("2:2550").matches(book.surahs[1]))
+        print("Index search verified for 114 surahs and 228 boundary verses.")
         let first = book.verses(1)[0]
         precondition(!first.translation.isEmpty && QuranTimeline.tokens(first.arabic).filter(\.spoken).count == 4)
         let starts: [QuranVoice: Int] = [.dosari: 29490, .husary: 48510, .minshawi: 40100]

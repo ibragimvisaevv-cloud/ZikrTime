@@ -189,14 +189,12 @@ final class LocationFinder: NSObject, ObservableObject, CLLocationManagerDelegat
     }
 
     private func found(_ location: CLLocation) async {
-        var name = L("city_my_location")
-        if let place = try? await CLGeocoder().reverseGeocodeLocation(location, preferredLocale: L10n.locale).first,
-           let locality = place.locality ?? place.subAdministrativeArea ?? place.administrativeArea {
-            name = locality
-        }
+        let place = try? await CLGeocoder().reverseGeocodeLocation(location, preferredLocale: L10n.locale).first
+        let name = place?.locality ?? place?.subAdministrativeArea ?? place?.administrativeArea ?? L("city_my_location")
         guard status == .locating else { return }
         status = .idle
-        onFound?(City(id: nil, name: name, latitude: location.coordinate.latitude, longitude: location.coordinate.longitude))
+        onFound?(City(id: nil, name: name, latitude: location.coordinate.latitude, longitude: location.coordinate.longitude,
+                      timeZoneIdentifier: place?.timeZone?.identifier))
     }
 }
 

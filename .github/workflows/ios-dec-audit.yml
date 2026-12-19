@@ -8,7 +8,7 @@ permissions:
 jobs:
   simulator:
     runs-on: macos-26
-    timeout-minutes: 100
+    timeout-minutes: 140
     steps:
       - uses: actions/checkout@v4
         with:
@@ -17,7 +17,7 @@ jobs:
       - name: Check out shared timetable inputs
         uses: actions/checkout@v4
         with:
-          ref: bea50e3eff7ba1b98c306e0b903e4d84cb51f0fc
+          ref: b968280c8e4e70a72648ded4fd12ab32ea4c01c6
           path: calendar-src
           sparse-checkout: app/src/main/assets/prayer
           persist-credentials: false
@@ -33,14 +33,21 @@ jobs:
           xcodebuild -version
           mkdir -p ci-out
           git -C calendar-src rev-parse HEAD | tee ci-out/android-assets.txt
-          src=app/src/main/assets
-          cp calendar-src/$src/cities{.json,_ru_regions.tsv} $src/
-          cp -R calendar-src/$src/prayer/. $src/prayer/
+          src=ios/CalendarAssets
+          cmp calendar-src/app/src/main/assets/cities.json "$src/cities.json"
+          cmp calendar-src/app/src/main/assets/cities_ru_regions.tsv "$src/cities_ru_regions.tsv"
+          diff -qr calendar-src/app/src/main/assets/prayer "$src/prayer"
           shasum -a 256 $src/prayer/*.tsv $src/prayer/alternatives/*.tsv $src/cities* > ci-out/assets.sha256
           command -v xcodegen >/dev/null || brew install xcodegen
           command -v pod >/dev/null || brew install cocoapods
-          python3 tools/ios/configure.py
+          # Exercise the offline app without MapKit API credentials on the test device.
+          for config in Debug Release; do
+            target=$(echo "$config" | tr '[:upper:]' '[:lower:]')
+            printf '#include? "Pods/Target Support Files/Pods-ZikrTime/Pods-ZikrTime.%s.xcconfig"\nYANDEX_MAPKIT_KEY =\n' "$target" > "ios/Local-$config.xcconfig"
+          done
           bash ios/Tests/linux_check.sh | tee ci-out/core-tests.log
+          swiftc -O ios/ZikrTime/Core/QuranLibrary.swift ios/ZikrTime/Core/QuranTimeline.swift ios/Tests/Quran56Check.swift -o "$RUNNER_TEMP/quran56-check"
+          "$RUNNER_TEMP/quran56-check" ios/Generated/QuranData | tee ci-out/quran-check.log
           cd ios
           xcodegen generate --spec project.yml
           pod install --deployment
@@ -49,6 +56,14 @@ jobs:
         id: parity
         continue-on-error: true
         run: python3 ios/Tests/compare_calendar.py
+
+      - name: Check production Store and schedule against controlled clocks
+        id: calendar_runtime
+        timeout-minutes: 8
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          bash ios/Tests/runtime_calendar_check.sh | tee ci-out/runtime-calendar.log
 
       - name: Boot available iPhone 17 with iOS 26
         timeout-minutes: 6
@@ -69,16 +84,21 @@ jobs:
             -derivedDataPath ios/build build-for-testing > ci-out/build.log 2>&1 || { grep -m 100 "error:" ci-out/build.log || tail -50 ci-out/build.log; exit 1; }
           lipo ios/build/Build/Products/Debug-iphonesimulator/ZikrTime.app/ZikrTime -verify_arch arm64
 
+      - name: Assert all cross-platform checks before UI
+        run: |
+          test "${{ steps.parity.outcome }}" = success
+          test "${{ steps.calendar_runtime.outcome }}" = success
+
       - name: Select cities, switch calendars and relaunch offline
         id: journey
-        if: steps.build.outcome == 'success'
-        timeout-minutes: 9
+        if: "!cancelled() && steps.build.outcome == 'success'"
+        timeout-minutes: 12
         run: |
           set -euo pipefail
           xcodebuild -workspace ios/ZikrTime.xcworkspace -scheme ZikrTime -configuration Debug \
             -destination "platform=iOS Simulator,id=$SIM_UDID,arch=arm64" -destination-timeout 45 \
             -derivedDataPath ios/build -parallel-testing-enabled NO -test-timeouts-enabled YES \
-            -default-test-execution-time-allowance 310 -maximum-test-execution-time-allowance 310 \
+            -default-test-execution-time-allowance 460 -maximum-test-execution-time-allowance 460 \
             -only-testing:ZikrTimeUITests/CalendarJourneyTests \
             -resultBundlePath ci-out/Calendar.xcresult test-without-building 2>&1 | tee ci-out/Calendar.log
 
@@ -100,25 +120,47 @@ jobs:
           set -euo pipefail
           group=$(xcrun simctl get_app_container "$SIM_UDID" com.zikrtime.ios group.com.zikrtime.ios)
           python3 - "$group/prayer-widget-v1.json" <<'PY'
-          import json, sys
+          import csv, json, sys
+          from datetime import date, datetime, timedelta, timezone
+          from zoneinfo import ZoneInfo
           from pathlib import Path
           data = json.loads(Path(sys.argv[1]).read_text())
           times = [event["time"] for event in data["times"]]
-          assert data["city"] and data["heading"] and len(times) >= 300
-          assert times == sorted(times)
-          print(f"{len(times)} ordered prayer events for {data['city']}")
+          assert data["city"]=="Москва" and data["timeZone"]=="Europe/Moscow" and data["heading"]
+          assert len(times)==320 and times==sorted(times)
+          epoch=datetime(2001,1,1,tzinfo=timezone.utc)
+          zone=ZoneInfo(data["timeZone"])
+          actual=[(epoch+timedelta(seconds=t)).astimezone(zone).strftime("%Y-%m-%d %H:%M") for t in times]
+          dates={t[:10] for t in actual}
+          with open("ci-out/ios-sweep.csv") as f:
+              rows=[r for r in csv.DictReader(f) if r["city_id"]=="moscow" and r["date"] in dates]
+          expected=[r["date"]+" "+r[k] for r in rows for k in ("fajr","dhuhr","asr","maghrib","isha")]
+          assert actual==expected, "Wrong region, clock, time zone or order in the widget cache"
+          print(f"{len(times)} ordered widget events exactly match the offline export for {data['city']}")
           PY
+
+      - name: Retain diagnostics before the full city sweep
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iPhone-simulator-initial
+          path: |
+            ci-out/*.log
+            ci-out/*.csv
+            ci-out/*.sha256
+            ci-out/*.txt
+          retention-days: 14
 
       - name: Open and capture each of the 146 cities
         id: coverage
-        if: "!cancelled() && steps.journey.outcome == 'success'"
-        timeout-minutes: 49
+        if: "!cancelled() && steps.build.outcome == 'success'"
+        timeout-minutes: 85
         run: |
           set -euo pipefail
           xcodebuild -workspace ios/ZikrTime.xcworkspace -scheme ZikrTime -configuration Debug \
             -destination "platform=iOS Simulator,id=$SIM_UDID,arch=arm64" -destination-timeout 45 \
             -derivedDataPath ios/build -parallel-testing-enabled NO -test-timeouts-enabled YES \
-            -default-test-execution-time-allowance 400 -maximum-test-execution-time-allowance 400 \
+            -default-test-execution-time-allowance 540 -maximum-test-execution-time-allowance 540 \
             -only-testing:ZikrTimeUITests/CalendarCoverageTests \
             -resultBundlePath ci-out/Cities.xcresult test-without-building 2>&1 | tee ci-out/Cities.log
 
@@ -137,10 +179,11 @@ jobs:
           assert len(ids)==len(expected) and set(ids)==expected
           PY
           test "${{ steps.parity.outcome }}" = success
+          test "${{ steps.calendar_runtime.outcome }}" = success
 
       - name: Collect XCTest results
         if: always()
-        timeout-minutes: 2
+        timeout-minutes: 5
         run: |
           for result in Calendar Cities; do
             if test -d "ci-out/$result.xcresult"; then

@@ -22,20 +22,35 @@ enum DumrfParser {
         return re.stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text), withTemplate: template)
     }
 
+    static func sameDay(_ header: String?, _ day: LocalDay) -> Bool {
+        guard let header else { return false }
+        let http = DateFormatter()
+        http.locale = Locale(identifier: "en_US_POSIX")
+        http.timeZone = TimeZone(secondsFromGMT: 0)
+        http.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
+        http.isLenient = false
+        guard let stamp = http.date(from: header) else { return false }
+        return LocalDay(stamp, in: moscowZone) == day
+    }
+
     /// Шесть времён «час, минута» по порядку или nil, если страница не похожа на расписание.
     static func parse(_ html: String) -> [Prayer: (hour: Int, minute: Int)]? {
         var text = replace(html, "<(script|style)[^>]*>.*?</\\1>", with: " ", options: [.caseInsensitive, .dotMatchesLineSeparators])
         text = replace(text, "<[^>]+>", with: " ")
         text = replace(text, "&(?:nbsp|#160|#xA0);", with: " ", options: [.caseInsensitive])
         text = replace(text, "\\s+", with: " ")
-        guard let start = text.range(of: "Время намаз") else { return nil }
-        let block = String(text[start.lowerBound...].prefix(1500))
+        guard let start = text.range(of: #"Время намазов на сегодня[^()]{0,120}\(Москва\)"#,
+                                     options: [.regularExpression, .caseInsensitive]) else { return nil }
+        let block = String(text[start.upperBound...].prefix(600)).components(separatedBy: "Время намаз")[0]
+        var previous = -1
         var result: [Prayer: (hour: Int, minute: Int)] = [:]
         for (prayer, name) in names {
-            guard let re = try? NSRegularExpression(pattern: name + "\\s*:?\\s*(\\d{1,2}):(\\d{2})"),
-                  let m = re.firstMatch(in: block, range: NSRange(block.startIndex..., in: block)),
+            guard let re = try? NSRegularExpression(pattern: name + "\\s*:?\\s*(\\d{1,2}):(\\d{2})(?![\\d:])"),
+                  re.numberOfMatches(in: block, range: NSRange(block.startIndex..., in: block)) == 1,
+                  let m = re.firstMatch(in: block, range: NSRange(block.startIndex..., in: block)), m.range.location > previous,
                   let hr = Range(m.range(at: 1), in: block), let mr = Range(m.range(at: 2), in: block),
                   let h = Int(block[hr]), let mm = Int(block[mr]), h <= 23, mm <= 59 else { return nil }
+            previous = m.range.location
             result[prayer] = (h, mm)
         }
         // Проверка здравого смысла: время идёт по порядку.

@@ -172,7 +172,7 @@ final class OnlineTimes: ObservableObject {
             guard let date = LocalDay(key: dateKey), date.year == year, date.month == month,
                   RegionalPrayerSource.parseRow(list) != nil else { return nil }
             let noon = date.at(hour: 12, minute: 0, in: zone)
-            if Store.shared.city.id != nil && zone.secondsFromGMT(for: noon) != PrayerSchedule.zone.secondsFromGMT(for: noon) { return nil }
+            if zone.secondsFromGMT(for: noon) != PrayerSchedule.zone.secondsFromGMT(for: noon) { return nil }
             var times: [Prayer: (hour: Int, minute: Int)] = [:]
             for (i, p) in order.enumerated() {
                 guard let hm = Self.parse(list[i]) else { return nil }
@@ -198,6 +198,7 @@ enum PrayerSchedule {
         let id = Store.shared.city.id
         if let zone = RegionalPrayer.shared.primary?.zone ?? RegionalPrayerSource.cityZone(id) { return zone }
         if let id, let name = CityCatalog.shared.cities.first(where: { $0.id == id })?.zone, let zone = TimeZone(identifier: name) { return zone }
+        if let name = Store.shared.city.timeZoneIdentifier, let zone = TimeZone(identifier: name) { return zone }
         return .current
     }
 
@@ -213,7 +214,11 @@ enum PrayerSchedule {
         } else {
             label = L("regional_calculated", L(store.method.nameKey), isOnline(day) ? "AlAdhan" : L("regional_offline"))
         }
-        return store.adjustments.contains(where: { $0 != 0 }) ? L("regional_adjusted", label) : label
+        let marked = store.adjustments.contains(where: { $0 != 0 }) ? L("regional_adjusted", label) : label
+        if store.city.id == nil, store.city.timeZoneIdentifier == nil, RegionalPrayer.shared.primary == nil {
+            return L("regional_device_zone", marked, zone.identifier)
+        }
+        return marked
     }
 
     static func times(for day: LocalDay) -> [Prayer: Date] {
@@ -273,18 +278,26 @@ enum PrayerSchedule {
     static func previousStart(before now: Date = Date()) -> Date? {
         let today = LocalDay(now, in: zone)
         var starts: [Date] = []
-        if let isha = times(for: today.adding(days: -1))[.isha] { starts.append(isha) }
-        let t = times(for: today)
-        starts += Prayer.obligatory.compactMap { t[$0] }
+        for offset in -1...1 {
+            let times = times(for: today.adding(days: offset))
+            starts += Prayer.obligatory.compactMap { times[$0] }
+        }
         return starts.filter { $0 <= now }.max()
+    }
+
+    /// Calendar requests must keep an absolute instant across flights and DST changes.
+    static func triggerComponents(_ instant: Date) -> DateComponents {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        return calendar.dateComponents([.calendar, .timeZone, .year, .month, .day, .hour, .minute, .second], from: instant)
     }
 }
 
 /// Публикация ДУМ РФ применяется только к Москве и только к проверенному дню.
 @MainActor
 enum DumrfLive {
-    private static let key = "dumrf_day" // "2026-10-24|05:15,07:14,12:19,14:34,17:12,18:50"
-    private static let atKey = "dumrf_updated_at"
+    private static let key = "dumrf_dated_day_v2" // "2026-10-24|05:15,07:14,12:19,14:34,17:12,18:50"
+    private static let atKey = "dumrf_dated_day_v2_updated"
 
     static var updatedAt: Date? { UserDefaults.standard.object(forKey: atKey) as? Date }
 
@@ -308,20 +321,23 @@ enum DumrfLive {
     }
 
     static func official(_ day: LocalDay) -> [Prayer: (hour: Int, minute: Int)]? {
-        guard isMoscow(), let s = stored(), s.day == day else { return nil }
+        guard isMoscow(), let s = stored(), s.day == day, let stamp = updatedAt,
+              LocalDay(stamp, in: DumrfParser.moscowZone) == day else { return nil }
         return s.times
     }
 
     static func refresh(force: Bool, isCurrent: () -> Bool) async -> Bool {
         guard isMoscow() else { return false }
         let today = LocalDay.today(in: DumrfParser.moscowZone)
-        if !force, stored()?.day == today { return true }
+        if !force, official(today) != nil { return true }
         guard let url = URL(string: "https://dumrf.ru/") else { return false }
         var request = URLRequest(url: url)
         request.timeoutInterval = 15
+        request.cachePolicy = .reloadIgnoringLocalCacheData
         request.setValue("ZikrTime (iOS)", forHTTPHeaderField: "User-Agent")
         guard let result = try? await URLSession.shared.data(for: request),
-              (result.1 as? HTTPURLResponse)?.statusCode == 200,
+              let response = result.1 as? HTTPURLResponse, response.statusCode == 200,
+              DumrfParser.sameDay(response.value(forHTTPHeaderField: "Date"), today),
               let html = String(data: result.0, encoding: .utf8),
               let times = DumrfParser.parse(html), isCurrent(), today == LocalDay.today(in: DumrfParser.moscowZone) else { return false }
         let list = Prayer.allCases.map { p -> String in
