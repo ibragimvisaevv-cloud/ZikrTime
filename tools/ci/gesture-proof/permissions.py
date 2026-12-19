@@ -19,5 +19,14 @@ for api in (33,34,35):
                     if 'POST_NOTIFICATIONS' in line or "Permission grant result" in line or 'PermissionControllerGrant' in line or 'PermissionDecision' in line or 'permission_grant' in line or 'permission_change' in line:
                         keyevents.append((i,line[:380].strip()))
     print("SIZE",api,len(sequence),len(keyevents))
-    for k,x in keyevents[:36]:print("DECISION",api,k,x)
+    for k,x in keyevents:
+        if 'com.zikrtime.app' in x:
+            print("DECISION",api,k,x)
+    with gzip.open(root/'logcat.txt.gz','rt',encoding='utf-8',errors='replace') as f:
+        lines=f.readlines()
+    for k,x in keyevents:
+        if 'POST_NOTIFICATIONS' in x and 'com.zikrtime.app' in x:
+            nearest=[(n+1,s.strip()) for n,s in enumerate(lines[max(0,k-300):k+30],max(0,k-300)) if re.search(r'GrantPermissionsActivity|permission_grant|permission_change|request_permissions|permissions_granted|PermissionControllerGrant|PermissionDecision|PermissionGroup|PermissionGrant|AutoGrantPermission|PermissionManagerService|NotificationPermission|android.intent.action.REQUEST_PERMISSIONS|permission_controller|grant result|com.zikrtime.widgetprobe|MotionEvent',s,re.I)]
+            (out/f"detail-{k}.log").write_text("\n".join(f"{n} {s}" for n,s in nearest)+"\n")
+            for n,s in nearest[-10:]:print("DETAIL",api,n,s[:260])
     (out/"permission-events.log").write_text('\n'.join(sequence)+'\n')
