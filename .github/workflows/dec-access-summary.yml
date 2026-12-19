@@ -1,0 +1,34 @@
+name: Check isolated patch, localization resources and icon descriptions
+on:
+  push:
+    branches: [ci/dec-access-58]
+    paths: ['tools/access-summary/**', '.github/workflows/dec-access-summary.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 756b2d62430c627a1dc919cf4a6a6f08967fda70
+          path: reference
+          sparse-checkout: app/src/main/java/com/zikrtime/app/ui/SettingsScreens.kt
+          sparse-checkout-cone-mode: false
+      - name: Validate source diff, resource IDs and regular expressions
+        run: |
+          set -euo pipefail
+          python3 -m compileall -q tools/access-summary
+          python3 - <<'PY'
+          template=open('tools/access-summary/package.py').read().split('for meta in (')[0]
+          exec(template)
+          PY
+          cp tools/access-summary/static.py audit-dec/results/accessibility/static.py
+          python3 audit-dec/results/accessibility/static.py
+          git -C reference apply --check ../audit-dec/results/accessibility/CityPicker.diff
