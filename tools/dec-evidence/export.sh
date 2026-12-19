@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Export a synthetic evidence subset on the test branch. All raw logs, PNGs, APKs remain in Actions.
+set -euo pipefail
+job="$1"
+source="$2"
+mkdir -p "$RUNNER_TEMP/fixture/$job" "$RUNNER_TEMP/selected/$job"
+gh run download "$job" -n "$source" -D "$RUNNER_TEMP/fixture/$job"
+in="$RUNNER_TEMP/fixture/$job"
+out="$RUNNER_TEMP/selected/$job"
+# Scope is allowlisted: no device dumps, preferences, account records, logs, credentials or binaries.
+find "$in" -maxdepth 1 -type f \( -name '*checks.json' -o -name '*bound.json' -o -name '*states.json' -o -name 'adjustment.json' -o -name 'independent-instances.json' -o -name 'boundary-state.json' -o -name 'completed.txt' -o -name 'events-completed.txt' \) -exec cp {} "$out/" \;
+for f in "$in"/pin-*.xml "$in"/failed-*.xml; do
+  [ -s "$f" ] || continue
+  grep -Eo '(resource-id|content-desc|text|package)="[^"]+"' "$f" | grep -v '=""' | sort -u >"$out/$(basename "$f").labels.txt" || true
+done
+grep -hE '(ZikrWidgets|FATAL EXCEPTION|Exception: |E AndroidRuntime:)' "$in"/{crashes,widget-errors}.txt | head -80 > "$out/problems.txt" || true
+if [ -d "$in/screens" ]; then
+  mkdir -p "$out/screens"
+  for image in "$in"/screens/*.png; do
+    [ -s "$image" ] || continue
+    base="$(basename "$image" .png)"
+    case "$base" in
+      *-after-confirm|*-default|pin-*|resize-ui-*|resize-handles-*|resize-drag-*|font-200-*|small-phone-*|long-city-*|wallpaper-*|small-*|large-*|mixed-themes-*|system-theme-*|wall-*|drag-*|handle-*|grid-*|tap-*|remove-drag-*) sz=420 ;;
+      *) sz=760 ;;
+    esac
+    convert "$image" -resize "$sz"x -strip -quality 87 "$out/screens/$base.jpg" || true
+  done
+fi
+root="audit-artifacts/$job"
+mkdir -p "$root"
+(cd "$out" && zip -q -r "$RUNNER_TEMP/$job.zip" .)
+base64 -w 0 "$RUNNER_TEMP/$job.zip" | split -b 350000 -d -a 3 - "$root/chunk."
+printf '%s %d\n' "$(sha256sum "$RUNNER_TEMP/$job.zip" | cut -d' ' -f1)" "$(ls "$root"/chunk.* | wc -l)" | tee "$root/index.txt"
+git add -f "$root"

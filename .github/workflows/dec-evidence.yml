@@ -1,0 +1,26 @@
+name: Store synthetic Android evidence
+on:
+  push:
+    branches: [ci/dec-launcher-alarms]
+    paths: ['.github/workflows/dec-evidence.yml','tools/dec-evidence/**']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          command -v convert || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends imagemagick)
+      - name: Save synthetic recordings as static previews
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash tools/dec-evidence/export.sh 50537751958 dec-widgets
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m 'Save launcher and alarm evidence from isolated synthetic profiles'
+          git push origin HEAD:refs/heads/ci/dec-launcher-alarms
+          echo "EVIDENCE_COMMIT=$(git rev-parse HEAD)"
