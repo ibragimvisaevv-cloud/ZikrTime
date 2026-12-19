@@ -72,7 +72,7 @@ L=$!
 ) &
 EVENTS=$!
 trap 'kill "$EVENTS" "$L" 2>/dev/null || true' EXIT
-for test in seed controls loss timing continuation; do
+for test in seed controls searchOnly loss timing continuation; do
   adb shell am force-stop com.zikrtime.app
   adb shell am instrument -w -r -e class "com.zikrtime.app.audio.AudioDeviceTest#$test" com.zikrtime.app.test/androidx.test.runner.AndroidJUnitRunner | tee "checks/$test.txt"
   if [[ "$test" == seed ]]; then grep 'OK (' checks/seed.txt; fi
@@ -87,5 +87,5 @@ adb shell iptables -S OUTPUT
 adb shell ip6tables -S OUTPUT
 grep AudioProbe checks/player.log | tee checks/events.log
 python3 qa_audio/mobile/compare.py .
-for test in controls loss timing continuation; do grep 'OK (' "checks/$test.txt"; done
+for test in controls searchOnly loss timing continuation; do grep 'OK (' "checks/$test.txt"; done
 ! grep 'PROBE|.*|FAIL|' checks/player.log

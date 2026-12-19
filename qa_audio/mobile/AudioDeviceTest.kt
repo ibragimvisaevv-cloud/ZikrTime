@@ -115,11 +115,22 @@ class AudioDeviceTest {
         check(am.getStreamVolume(AudioManager.STREAM_MUSIC) == previous)
     }
     private fun seekTag(tag:String,up:Boolean=false,max:Int=10): UiObject2 {
-        repeat(max+1) {
+        var toTop=up
+        repeat(max+1) { count ->
             val item=device.findObject(By.res(tag))
-            if (item!=null && item.visibleBounds.height()>=55) return item
-            if (up) device.swipe(440,510,440,1060,65) else device.swipe(440,1120,440,570,65)
-            Thread.sleep(380L)
+            if (item!=null) {
+                val box=item.visibleBounds
+                if (box.height()>=55 && box.centerY() in 155..(device.displayHeight-120)) return item
+                toTop=box.centerY()<device.displayHeight/2
+            }
+            if (count==0 || count==max || count==max/2) {
+                val resources=device.findObjects(By.pkg(context.packageName)).mapNotNull { it.resourceName }.filter { it.startsWith("audio_") }
+                print("SCROLL|"+tag+"|"+count+"|"+resources.take(22))
+            }
+            val mid=device.displayHeight/2
+            val distance=if (item!=null) 220 else 425
+            if (toTop) device.swipe(440,mid-100,440,mid-100+distance,45) else device.swipe(440,mid+100,440,mid+100-distance,45)
+            Thread.sleep(500L)
         }
         capture("missing-$tag")
         throw IllegalStateException("missing $tag")
@@ -223,6 +234,7 @@ class AudioDeviceTest {
         print("END-OF-LOSS")
     }
     @Test fun controls() {
+        Configurator.getInstance().setWaitForIdleTimeout(450L)
         open("quran_audio")
         runStep("fresh-wait") {
             waitFor(48000) {
@@ -273,26 +285,36 @@ class AudioDeviceTest {
         }
         runStep("ui-timer") {
             seekTag("audio_sleep_timer").click()
+            Thread.sleep(750L)
             seekTag("audio_sleep_min_15").click()
             waitFor { QuranSleepTimer.deadline.value!=null }
-            Thread.sleep(550)
+            val remaining=checkNotNull(QuranSleepTimer.deadline.value)-now()
+            check(remaining in 885000L..900000L)
+            Thread.sleep(950L)
             capture("13-timer")
             seekTag("audio_sleep_timer",up=true).click()
+            Thread.sleep(750L)
             seekTag("audio_sleep_cancel").click()
             waitFor { QuranSleepTimer.deadline.value==null }
             seekTag("audio_stop",up=true).click()
             expect { it.surahId==null && !it.isPlaying }
         }
+        print("END-OF-CONTROLS")
+    }
+    @Test fun searchOnly() {
+        Configurator.getInstance().setWaitForIdleTimeout(450L)
+        open("quran_audio")
+        waitFor(36000) { player.state.value.connected && repository.state.value.ready && device.hasObject(By.res("audio_list")) }
         runStep("ui-search-yasin") {
-            if (!device.hasObject(By.res("audio_list"))) { device.pressBack();Thread.sleep(650) }
             backTop()
-            seekTag("audio_search")
+            seekTag("audio_search",max=16)
             fun search(query:String, target:Int) {
                 val field = seekTag("audio_search",up=true)
                 val editable = device.findObject(By.clazz("android.widget.EditText")) ?: field
                 editable.text=query
-                Thread.sleep(600)
-                seekTag("audio_track_$target",max=4)
+                Thread.sleep(950L)
+                print("FIELD|$query|"+device.findObject(By.clazz("android.widget.EditText"))?.text)
+                seekTag("audio_track_$target",max=6)
                 val xml=java.io.ByteArrayOutputStream()
                 device.dumpWindowHierarchy(xml)
                 print("SEARCH|$query|"+Regex("audio_track_([0-9]+)").findAll(xml.toString("UTF-8")).map { it.value }.toList())
@@ -324,7 +346,7 @@ class AudioDeviceTest {
             command("settings put system font_scale 1.0")
             command("cmd uimode night no")
         }
-        print("END-OF-CONTROLS")
+        print("END-OF-SEARCH")
     }
 
     @Test fun continuation() {
