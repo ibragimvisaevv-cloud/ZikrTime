@@ -32,7 +32,9 @@ jobs:
             gh run download 50549729257 -n independent-solar-refined-$v -D model/$v
             cp model/$v/refined.csv core/$v/
           done
-          # PUBLISHERS
+          gh run download 50551159888 -n publisher-checks-58 -D original
+          ls original
+          cp -r original deliver/Publishers
       - name: Fail on missing dates, ID gaps or switched columns
         run: |
           set -euo pipefail
@@ -45,7 +47,8 @@ jobs:
           cp -r model deliver/NOAA
           cp -r audit-cloud deliver/verification
           find deliver -name '*.pyc' -delete
-          du -h deliver/CSV/* | head -30
+          ls -l deliver/CSV
+          for p in deliver/CSV/*.csv; do echo "$p"; head -1 "$p" | cut -c1-640; done
       - uses: actions/upload-artifact@v4
         with:
           name: ZikrTime-58-All-Cities

@@ -71,7 +71,7 @@ bundled=tsv(assets/'prayer')
 second=tsv(assets/'prayer/alternatives')
 assert len(second)==1460
 reparsed={}; independently=0; raw_mismatch=[]
-for file in sorted((work/'original').rglob('*.csv')):
+for file in [(work/'original/publishers.csv')]:
  for v in rows(file):
   if not {'id','date','source','edition',*fields}<=set(v):break
   k=key(v)
@@ -99,7 +99,7 @@ for r in rows(core/'58/daily.csv'):
  if i=='saratov' and d[:7]=='2026-11':v['kind']='поисковая копия'
  if i in ('grozny','gudermes'):v['kind']='ДУМ ЧР • печатное издание № 1 (593), с. 4'
  if i in ('khujand','kulob'):v['kind']='таблица со сдвигом издателя'
- mode='датированная копия первой сверки'
+ mode='совпадение по порядку, без года' if i in uncertain else 'архив, не извлечено повторно'
  history['matched_copy']+=1
  if again:
   if times(again)!=rr:
@@ -126,7 +126,8 @@ for r in rows(core/'58/daily.csv'):
   if 'Башкортостан' in r['source'] and gap<85:warning.append('РБ • до восхода менее 85 мин, уточнить правила')
  if warning:odd[k].append(' / '.join(warning))
  solarout([i,d,r['source'],rr[1],sim[1],da,rr[4],sim[4],db,gap,' / '.join(warning)])
-assert len(pub)==40896 and not raw_mismatch,raw_mismatch[:5]
+print('PUBLICATION',history,len(reparsed))
+assert independently==39771 and len(reparsed)==41231 and len(pub)==40896 and not raw_mismatch,raw_mismatch[:5]
 for i,table in annual.items():
  for d,center in sorted(table.items()):
   prev=table.get(d-dt.timedelta(days=1));nxt=table.get(d+dt.timedelta(days=1))
@@ -289,6 +290,7 @@ for path in sorted((src/'50537031691').rglob('*.sajda.txt')):
   additional([i,'2026-12-'+m[1].zfill(2),'Sajda',url]+[x.zfill(5) for x in t[:6]])
 openfiles[-1].flush()
 with_service(out/'sajda-dec.csv',version)
+with_service(work/'audit-cloud/tawakkul.csv',version)
 print('SAJDA',len(sem),'sample',next(iter(sem.items()),None))
 print('missing-two',sorted(i for i in cat if len(allcent[i])<2))
 print('missing-AlAdhan',sorted(i for i in cat if 'AlAdhan' not in services[i]))
