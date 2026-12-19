@@ -1,0 +1,42 @@
+name: App inventory and checked evidence
+on:
+  push:
+    branches: [ci/dec-dossier]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  records:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: snapshots/tools
+      - uses: actions/checkout@v4
+        with:
+          ref: d9605b6e9209776ccafd8632244efcdce30ed782
+          path: snapshots/base
+          persist-credentials: false
+          sparse-checkout: app/src/main
+      - uses: actions/checkout@v4
+        with:
+          ref: b717d00a6988b0698c0b86e3581c97e4025f67ea
+          path: snapshots/integrated
+          persist-credentials: false
+          sparse-checkout: app/src/main
+      - run: |
+          set -euo pipefail
+          mkdir deliver
+          for name in base integrated; do python3 snapshots/tools/inventory.py "$name"; done
+          cp -r snapshots/results/inventory deliver/
+          cd snapshots/integrated/app/src/main/java/com/zikrtime/app
+          grep -nEr 'fun (ZakatScreen|RamadanScreen|Feedback|AboutScreen)|zakat_cash|home_set_limits' .
+          grep -E '^Screen|^Tab' "$GITHUB_WORKSPACE/deliver/inventory/integrated/routes.csv" | cut -c1-115
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audit-records
+          path: deliver
+          if-no-files-found: error
+          retention-days: 90
