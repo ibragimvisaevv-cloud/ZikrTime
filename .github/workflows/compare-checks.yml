@@ -18,8 +18,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p raw results
-          gh run download 50548766332 -n calendar-57 -D results/57
-          gh run download 50548766332 -n calendar-58 -D results/58
+          gh run download 50549184511 -n calendar-57 -D results/57
+          gh run download 50549184511 -n calendar-58 -D results/58
           gh run download 50548867383 -n archived-evidence -D raw
           gh run download 50546510881 -n iPhone-simulator-audit -D swift
           find swift -iname '*sweep*' -o -iname '*parity*'
@@ -31,9 +31,20 @@ jobs:
           python3 audit-cloud/verify.py
           for v in 57 58;do
             id=50533937637; if [[ $v = 58 ]]; then id=50544524691; fi
+            cp audit-cloud/catalog$v.csv audit-cloud/catalog.csv
             python3 audit-cloud/compare.py raw/$id results/$v/daily.csv
             cp raw/$id/{comparison.csv,comparison.json,UI.csv} results/$v/
+            cp audit-cloud/catalog.csv results/$v/
           done
+          python3 - <<'PY'
+          import json, pathlib
+          base=pathlib.Path("results")
+          assert json.loads((base/"differences.json").read_text())==[]
+          for v in ["57","58"]:
+              q=json.loads((base/v/'comparison.json').read_text())
+              assert q['records']==438 and q['missing_full_journey']==[]
+              assert not any(d.get('mismatch') for d in q['checks'].values()),q
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
