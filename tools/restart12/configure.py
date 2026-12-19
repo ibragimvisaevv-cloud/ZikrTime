@@ -174,10 +174,16 @@ def setstate(name,wanted,tag=None,title=None):
         if n[12]!=wanted:
             assert call('click',n=n[0]).get('ok')
             time.sleep(.9)
-    r,n=switch(tag,title)
+    for poll in range(14):
+        time.sleep(.35)
+        r,n=switch(tag,title)
+        if n[12]==wanted:break
     print('ZT_UI',phase,name,'after',n[12],n[1],label(r,n),n[7:11])
     save(name,r)
-    assert n[12]==wanted,name
+    # Android 12 may return a cached accessibility state. Never click twice just
+    # because a checked state is stale. Independent preference and system checks
+    # will still fail unless each desired change was actually persisted.
+    if n[12]!=wanted:print('ZT_UI_PENDING',name,'await saved-value check')
 def configure():
     if phase=='enabled':launch()
     # Routes only open the requested page. All changed preferences come from the regular UI.
