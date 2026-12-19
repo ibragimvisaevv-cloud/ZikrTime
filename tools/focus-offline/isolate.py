@@ -20,7 +20,12 @@ def block():
  sh('cmd','connectivity','airplane-mode','enable')
  sh('svc','wifi','disable');sh('svc','data','disable')
  sh('cmd','ethernet','set-ethernet-enabled','false',required=False)
- for dev in ['eth0','eth1','wlan0','rmnet0','rmnet_data0']:
+ # Even the non-routable dummy interface has default entries in its own
+ # table on this AVD. Remove those too, leaving the validation strict.
+ for family in ('-4','-6'):
+  sh('ip',family,'route','del','default','dev','dummy0','table','dummy0',required=False)
+  sh('ip',family,'route','flush','table','all','dev','dummy0',required=False)
+ for dev in ['dummy0','eth0','eth1','wlan0','rmnet0','rmnet_data0']:
   sh('ip','link','set','dev',dev,'down',required=False)
 def inspect(stage):
  v4=sh('ip','-4','route','show','table','all')
