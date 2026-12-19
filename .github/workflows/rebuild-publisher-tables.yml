@@ -20,7 +20,11 @@ jobs:
         run: |
           set -euo pipefail
           gh run download 50548867383 -n archived-evidence -D raw
+          gh run download 50535562617 -n CA-official-data -D raw/50535562617
+          gh run download 50535694495 -n ru-local-archive -D raw/50535694495
+          gh run download 50535551830 -n ru-local-archive -D raw/50535551830
+          gh run download 50549184511 -n calendar-58 -D cal
       - name: Read schemas and metadata
         run: |
           python3 -m pip install --quiet openpyxl beautifulsoup4
-          python3 audit-publishers/schemas.py
+          python3 audit-publishers/classify.py
