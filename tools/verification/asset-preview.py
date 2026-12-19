@@ -355,7 +355,14 @@ def contacts():
 if __name__=="__main__":
     local_setup()
     task=sys.argv[1]
-    if task=="refresh":
+    if task=="recheck":
+        shell("settings","put","secure","immersive_mode_confirmations","confirmed")
+        for fn in (inspect_home,home_controls,journal_home,tasbih,more_azkar,contacts):
+            group(fn.__name__,fn)
+    elif task=="reader":
+        group("quran",script_guide_quran)
+        group("places",script_places)
+    elif task=="refresh":
         for fn in (home,prayer,limits,access,level,qibla,tasbih,visual):
             group(fn.__name__,fn)
     elif task in ["before","after"]:
