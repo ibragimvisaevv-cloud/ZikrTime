@@ -1,0 +1,26 @@
+name: Check archived publisher dates against Android 58, no live requests
+on:
+  push:
+    branches: [ci/dec-publisher-rebuild]
+    paths: ['audit-publishers/**','.github/workflows/rebuild-publisher-tables.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch previously archived raw publisher snapshots, only within this repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 50548867383 -n archived-evidence -D raw
+      - name: Read schemas and metadata
+        run: |
+          python3 -m pip install --quiet openpyxl beautifulsoup4
+          python3 audit-publishers/schemas.py
