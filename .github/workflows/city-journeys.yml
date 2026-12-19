@@ -1,0 +1,86 @@
+name: City UI audit
+on:
+  push:
+    branches: [ci/audit-city-journeys]
+    paths:
+      - '.github/workflows/city-journeys.yml'
+      - 'audit-dec/results/city-ui/**'
+      - '!audit-dec/results/city-ui/runs/**'
+permissions:
+  contents: write
+concurrency:
+  group: city-ui-isolated
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1]
+    env:
+      PART: ${{ matrix.part }}
+      REF_TEST: d9605b6e9209776ccafd8632244efcdce30ed782
+    steps:
+      - uses: actions/checkout@v4
+      - name: Save independent tools
+        run: |
+          cp -r audit-dec/results/city-ui "$RUNNER_TEMP/city-ui"
+          git fetch origin "$REF_TEST" --depth=1
+          git checkout --detach "$REF_TEST"
+          mkdir -p audit-dec/results/city-ui
+          cp -r "$RUNNER_TEMP"/city-ui/* audit-dec/results/city-ui/
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/ref.txt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Compile independent probe and app debug
+        run: |
+          set -o pipefail
+          bash audit-dec/results/city-ui/build.sh 2>&1 | tee evidence/build-log.txt
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Exercise catalog in userdebug emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash audit-dec/results/city-ui/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: city-ui-${{ matrix.part }}
+          path: evidence
+          retention-days: 10
+      - name: Save compact observations in CI branch only
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP"
+          git -C "$GITHUB_WORKSPACE" fetch origin ci/audit-city-journeys
+          git -C "$GITHUB_WORKSPACE" worktree add -B audit-push "$RUNNER_TEMP/results" FETCH_HEAD
+          cd "$RUNNER_TEMP/results"
+          out="audit-dec/results/city-ui/runs/$GITHUB_RUN_ID/$PART"
+          mkdir -p "$out"
+          src="$GITHUB_WORKSPACE/evidence"
+          for name in observations.csv summary.json probe.log build.txt SHA256SUMS ref.txt; do
+            if [ -f "$src/$name" ]; then cp "$src/$name" "$out"; fi
+          done
+          tail -c 6000 "$src/build-log.txt" > "$out/compile.txt" || true
+          tail -c 12000 "$src/log.txt" > "$out/log.txt" || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "$out"
+          git commit -m "CI: city UI evidence $GITHUB_RUN_ID / $PART [skip ci]"
+          for i in 1 2 3; do
+            git push origin HEAD:ci/audit-city-journeys && exit 0
+            git pull --rebase origin ci/audit-city-journeys
+          done
+          exit 1
