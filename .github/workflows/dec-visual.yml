@@ -1,0 +1,67 @@
+name: December launcher screenshot pairs
+on:
+  push:
+    branches: [ci/dec-launcher-alarms]
+    paths: ['.github/workflows/dec-visual.yml','tools/dec-visual/**']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  isolated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 48
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Fetch test build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p fixtures
+          test "$(gh run view 50540974833 --json headSha --jq .headSha)" = "8ae4232e515ee4ca1f0265c23835c327af719bfd"
+          for i in $(seq 1 36); do
+            result=$(gh run view 50540974833 --json status,conclusion --jq '.status+":"+.conclusion')
+            echo "Debug APK CI $result"
+            if [ "$result" = 'completed:success' ]; then break; fi
+            if [[ "$result" = completed:* ]]; then exit 1; fi
+            sleep 20
+          done
+          gh run download 50540974833 -n Android-58-debug -D android-out
+          cp "$(find android-out -name '*.apk' -print -quit)" fixtures/current.apk
+          keytool -genkeypair -keystore fixtures/test.jks -storepass android -keypass android -alias test -dname 'CN=Disposable Widget Test' -keyalg RSA -keysize 2048 -validity 2
+      - name: Build non-idle UI snapshot fixture
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0' >/dev/null
+          bash tools/ci/build_widget_ui.sh
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm-widgets.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - run: python3 -m pip install 'Pillow>=11,<13'
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          ram-size: 3072M
+          cores: 2
+          arch: x86_64
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: bash tools/dec-visual/check.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dec-visual
+          path: ci-out/
+          retention-days: 30
+      - name: Display synthetic test results
+        if: always()
+        run: |
+          find ci-out -type f | sort
+          cat ci-out/*checks*.json || true
