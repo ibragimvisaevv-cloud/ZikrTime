@@ -37,8 +37,12 @@ object FajrAlarm {
     private const val EXTRA_SNOOZE = "snooze_delivery"
     private const val EXTRA_SUNRISE = "sunrise_time"
     private const val NEXT_ALARM = "next_alarm"
+    private const val NEXT_PLACE = "next_place"
     private const val NEXT_TEST = "next_test"
     private const val LAST_FAJR = "last_fajr"
+    private const val LAST_PLACE = "last_place"
+
+    private fun placeKey(): String = com.zikrtime.app.data.PrayerAdjustments.place(Store.location)
 
     private fun deliveryPrefs(context: Context) = context.getSharedPreferences("fajr_delivery", Context.MODE_PRIVATE)
 
@@ -91,7 +95,8 @@ object FajrAlarm {
         val now = ZonedDateTime.now()
         val next = nextTrigger(now)
         val snooze = Store.alarmSnoozeAt.takeIf {
-            next != null && Store.alarmSnoozeAllowed && it > now.toInstant().toEpochMilli()
+            next != null && Store.alarmSnoozeAllowed && it > now.toInstant().toEpochMilli() &&
+                prefs.getString(LAST_PLACE, null) == placeKey()
         }
         if (snooze == null && Store.alarmSnoozeAt != 0L) Store.alarmSnoozeAt = 0L
         if (next == null) {
@@ -111,7 +116,7 @@ object FajrAlarm {
         } else 0L
         val pi = firePendingIntent(context, RC_ALARM, false, trigger, fajr, snooze != null, sunrise)
         setAlarm(context, am, trigger, pi)
-        prefs.edit().putLong(NEXT_ALARM, trigger).apply()
+        prefs.edit().putLong(NEXT_ALARM, trigger).putString(NEXT_PLACE, placeKey()).apply()
     }
 
     /** Проверочный будильник через несколько секунд. */
@@ -164,12 +169,19 @@ object FajrAlarm {
         val key = if (test) NEXT_TEST else NEXT_ALARM
         val due = intent.getLongExtra(EXTRA_DUE, 0L)
         val snooze = intent.getBooleanExtra(EXTRA_SNOOZE, false)
-        val allowed = Store.alarmEnabled && (test || Store.alarmDays.isNotEmpty()) &&
-            (!snooze || (Store.alarmSnoozeAllowed && Store.alarmSnoozeAt == due))
+        val allowed = Store.alarmEnabled && (test || (Store.alarmDays.isNotEmpty() &&
+            prefs.getString(NEXT_PLACE, null) == placeKey())) &&
+            (!snooze || (Store.alarmSnoozeAllowed && Store.alarmSnoozeAt == due &&
+                prefs.getString(LAST_PLACE, null) == placeKey()))
         val dailyFajr = if (!test && !snooze) intent.getLongExtra(EXTRA_FAJR, 0L) else 0L
         if (!validFajrDelivery(allowed, due, prefs.getLong(key, 0L), System.currentTimeMillis(),
                 dailyFajr, intent.getLongExtra(EXTRA_SUNRISE, 0L))) return false
-        prefs.edit().remove(key).putLong(LAST_FAJR, intent.getLongExtra(EXTRA_FAJR, 0L)).apply()
+        val edit = prefs.edit().remove(key)
+        if (!test) {
+            edit.putLong(LAST_FAJR, intent.getLongExtra(EXTRA_FAJR, 0L))
+            edit.putString(LAST_PLACE, placeKey())
+        }
+        edit.apply()
         if (!test) Store.alarmSnoozeAt = 0L
         return true
     }
@@ -197,8 +209,7 @@ class AlarmReceiver : BroadcastReceiver() {
         val test = intent.getBooleanExtra(FajrAlarm.EXTRA_TEST, false)
         if (FajrAlarm.consume(context, intent, test) && !AlarmState.ringing) {
             try {
-                AlarmService.start(context, test = test, fajrMillis = intent.getLongExtra(FajrAlarm.EXTRA_FAJR, 0L))
-                FajrAlarm.recordSignal(context, intent, test)
+                AlarmService.start(context, intent)
             } catch (e: IllegalStateException) {
                 android.util.Log.w("FajrAlarm", "Alarm service start was restricted", e)
             } catch (e: SecurityException) {

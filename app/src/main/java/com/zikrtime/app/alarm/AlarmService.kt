@@ -61,7 +61,7 @@ class AlarmService : Service() {
                     getSystemService(NotificationManager::class.java).getNotificationChannel(FajrAlarm.CHANNEL_ID)?.importance != NotificationManager.IMPORTANCE_NONE
                 if (Store.alarmEnabled && visible) {
                     testing = intent.getBooleanExtra(FajrAlarm.EXTRA_TEST, false)
-                    startAlarm(testing)
+                    startAlarm(testing, intent)
                 } else stopSelf()
             }
             else -> stopSelf()
@@ -69,7 +69,7 @@ class AlarmService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun startAlarm(test: Boolean) {
+    private fun startAlarm(test: Boolean, delivery: Intent) {
         val type = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
         try {
             ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(test), type)
@@ -77,6 +77,9 @@ class AlarmService : Service() {
             stopSelf()
             return
         }
+        // Receiving a broadcast is not a successful signal if the channel or foreground
+        // service was blocked. Only commit delivery after the notification was accepted.
+        FajrAlarm.recordSignal(this, delivery, test)
         AlarmState.ringing = true
         if (player == null) startSound()
         if (Store.alarmVibrate && vibrator == null) startVibration()
@@ -220,10 +223,9 @@ class AlarmService : Service() {
         const val SNOOZE_MINUTES = 5
         const val AUTO_STOP_MINUTES = 20
 
-        fun start(context: Context, test: Boolean, fajrMillis: Long) {
+        fun start(context: Context, delivery: Intent) {
             val intent = Intent(context, AlarmService::class.java).setAction(FajrAlarm.ACTION_FIRE)
-                .putExtra(FajrAlarm.EXTRA_TEST, test)
-                .putExtra(FajrAlarm.EXTRA_FAJR, fajrMillis)
+            delivery.extras?.let { intent.putExtras(it) }
             ContextCompat.startForegroundService(context, intent)
         }
 

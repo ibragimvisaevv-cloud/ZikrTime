@@ -21,7 +21,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.zikrtime.app.R
 import com.zikrtime.app.data.Store
 import com.zikrtime.app.i18n.Lang
-import com.zikrtime.app.ui.CityZones
+import com.zikrtime.app.prayer.PrayerSchedule
 import com.zikrtime.app.ui.theme.ZikrTheme
 import java.time.ZonedDateTime
 
@@ -54,7 +54,7 @@ class WidgetConfigActivity : ComponentActivity() {
                             AndroidView(factory={ c -> FrameLayout(c).apply {
                                 val systemDark = c.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
                                 val dark = when (if (theme == "app") Store.appearance else theme) { "light" -> false; "dark" -> true; else -> systemDark }
-                                addView(PrayerWidgetRenderer.render(c,id,previewWidth to previewHeight,ZonedDateTime.now(CityZones.forCity(Store.location.id)),dark,dates).apply(c,this))
+                                addView(PrayerWidgetRenderer.render(c,id,previewWidth to previewHeight,ZonedDateTime.now(PrayerSchedule.zone()),dark,dates).apply(c,this))
                             } },modifier=Modifier.widthIn(max=previewWidth.dp).fillMaxWidth().height(previewHeight.dp))
                             }
                         }

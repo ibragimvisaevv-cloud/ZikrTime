@@ -60,9 +60,8 @@ object PrayerCheckReminders {
         val handler = Handler(Looper.getMainLooper())
         val update = Runnable { reschedule(app) }
         val changes = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key in setOf(ENABLED, DELAY, "personal_progress_enabled", "onboarded", "city", "city_id", "lat", "lon",
-                    "method", "madhab", "online_times", "online_updated_at", "language", "dumrf_dated_day_v2") ||
-                listOf(PrayerJournal.PREFIX, "adj_", "regional_", "rt2_", "otimes2_", "ot_zone_", "manual_ot_zone_").any { key?.startsWith(it) == true }) {
+            if (PrayerAlarms.affectsSchedule(key) || key in setOf(ENABLED, DELAY, "personal_progress_enabled", "language") ||
+                key?.startsWith(PrayerJournal.PREFIX) == true) {
                 handler.removeCallbacks(update)
                 handler.postDelayed(update, 150)
             }

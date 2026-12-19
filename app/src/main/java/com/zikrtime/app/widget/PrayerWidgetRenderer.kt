@@ -17,7 +17,6 @@ import com.zikrtime.app.data.Store
 import com.zikrtime.app.i18n.Lang
 import com.zikrtime.app.prayer.Prayer
 import com.zikrtime.app.prayer.PrayerSchedule
-import com.zikrtime.app.ui.CityZones
 import com.zikrtime.app.ui.clockFormatter
 import com.zikrtime.app.ui.prayerName
 import java.time.ZonedDateTime
@@ -28,7 +27,7 @@ import java.time.temporal.ChronoField
 internal object PrayerWidgetRenderer {
     fun update(c: Context, manager: AppWidgetManager, id: Int, fallback: Pair<Int, Int>) {
         val options = manager.getAppWidgetOptions(id)
-        val now = ZonedDateTime.now(CityZones.forCity(Store.location.id))
+        val now = ZonedDateTime.now(PrayerSchedule.zone())
         @Suppress("DEPRECATION")
         val sizes = if (Build.VERSION.SDK_INT >= 31) options.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES) else null
         val views = if (Build.VERSION.SDK_INT >= 31 && !sizes.isNullOrEmpty()) {
@@ -62,10 +61,12 @@ internal object PrayerWidgetRenderer {
                 view.setColorInt(viewId, "setTextColor", pair.first, pair.second)
             } else view.setTextColor(viewId, color)
         }
-        val type = PrayerWidgetModel.layout(size.first, size.second, c.resources.configuration.fontScale)
+        val measured = PrayerWidgetModel.layout(size.first, size.second, c.resources.configuration.fontScale)
+        val short = size.second < 62 || (measured == PrayerWidgetModel.Layout.COMPACT && size.second < 80)
+        val type = if (short) PrayerWidgetModel.Layout.COMPACT else measured
         val hasData = Store.onboarded && Store.location.latitude.isFinite() && Store.location.longitude.isFinite()
         val layout = if (!hasData) R.layout.widget_prayer_empty else when (type) {
-            PrayerWidgetModel.Layout.COMPACT -> R.layout.widget_prayer_compact
+            PrayerWidgetModel.Layout.COMPACT -> if (short) R.layout.widget_prayer_short else R.layout.widget_prayer_compact
             PrayerWidgetModel.Layout.WIDE -> R.layout.widget_prayer_wide
             PrayerWidgetModel.Layout.SQUARE -> R.layout.widget_prayer_square
             PrayerWidgetModel.Layout.DAY -> R.layout.widget_prayer_day
@@ -80,7 +81,12 @@ internal object PrayerWidgetRenderer {
             v.setTextViewText(R.id.w_empty_action, res.getString(R.string.widget_setup_city))
             return v
         }
-        if (type == PrayerWidgetModel.Layout.COMPACT) {
+        if (short) {
+            // With a 48–64 dp host put the name and time on one line, keeping the timer visible.
+            v.setTextViewTextSize(R.id.w_name, android.util.TypedValue.COMPLEX_UNIT_DIP, 13f)
+            v.setTextViewTextSize(R.id.w_time, android.util.TypedValue.COMPLEX_UNIT_DIP, if (size.first < 160) 18f else 21f)
+            v.setTextViewTextSize(R.id.w_countdown, android.util.TypedValue.COMPLEX_UNIT_DIP, 12f)
+        } else if (type == PrayerWidgetModel.Layout.COMPACT) {
             // Fixed launcher cells cannot grow with font scaling. Keep all three essentials,
             // cap only at available space (never below the normal readable sizes).
             val textScale = minOf(c.resources.configuration.fontScale, (size.second - 16) / 71f, (size.first - 28) / 96f).coerceAtLeast(1f)
@@ -95,8 +101,10 @@ internal object PrayerWidgetRenderer {
                 .put("city",Store.location.id).put("date",now.toLocalDate().toString()).put("layout",type.name)
                 .put("width",size.first).put("height",size.second).put("dark",dark).toString())
         }
-        val name = prayerName(res, next) + if (at.toLocalDate() != now.toLocalDate())
-            " · " + at.format(DateTimeFormatter.ofPattern("d MMM", Lang.locale(local))) else ""
+        val baseName = prayerName(res, next)
+        val nextDate = if (at.toLocalDate() != now.toLocalDate())
+            at.format(DateTimeFormatter.ofPattern("d MMM", Lang.locale(local))) else null
+        val name = if (nextDate != null) "$baseName · $nextDate" else baseName
         val title = when (type) {
             PrayerWidgetModel.Layout.COMPACT -> R.string.widget_compact_name
             PrayerWidgetModel.Layout.WIDE -> R.string.widget_timeline_name
@@ -111,7 +119,7 @@ internal object PrayerWidgetRenderer {
             else -> title
         }
         v.setContentDescription(R.id.widget_root, res.getString(providerTitle) + ", " + name + ", " + at.format(clockFormatter(local)))
-        v.setTextViewText(R.id.w_name, name)
+        v.setTextViewText(R.id.w_name, if (short || type == PrayerWidgetModel.Layout.WIDE) baseName else name)
         paint(v, R.id.w_name, ink)
         v.setTextViewText(R.id.w_time, at.format(clockFormatter(local)))
         paint(v, R.id.w_time, ink)
@@ -139,7 +147,11 @@ internal object PrayerWidgetRenderer {
         if (type == PrayerWidgetModel.Layout.WIDE || type == PrayerWidgetModel.Layout.DAY) {
             v.setTextViewText(R.id.w_city, Cities.displayName(local, Store.location)); paint(v, R.id.w_city, secondary)
         }
-        if (type == PrayerWidgetModel.Layout.WIDE) { paint(v, R.id.w_until, secondary); v.setTextViewText(R.id.w_until, res.getString(R.string.widget_countdown_label)) }
+        if (type == PrayerWidgetModel.Layout.WIDE) {
+            // A date on the left used to clip the prayer itself at 4×1. Keep the date next to the timer.
+            paint(v, R.id.w_until, secondary)
+            v.setTextViewText(R.id.w_until, nextDate ?: res.getString(R.string.widget_countdown_label))
+        }
         if (type == PrayerWidgetModel.Layout.SQUARE || type == PrayerWidgetModel.Layout.DAY) {
             v.setTextViewText(R.id.w_date, if (type == PrayerWidgetModel.Layout.DAY && showDates) "$gregorian · $hijri" else gregorian)
             paint(v, R.id.w_date, secondary)
@@ -150,6 +162,8 @@ internal object PrayerWidgetRenderer {
             v.setViewVisibility(R.id.w_hijri, if (showDates) View.VISIBLE else View.GONE)
         }
         if (type == PrayerWidgetModel.Layout.DAY) {
+            // Keep the decorative horizon out of the last row of the timetable.
+            v.setViewVisibility(R.id.w_bg, View.GONE)
             val times = PrayerSchedule.forDate(date, now.zone)
             val prayed = Store.prayedOn(date)
             v.removeAllViews(R.id.w_schedule)

@@ -38,7 +38,17 @@ class WidgetProbeActivity : Activity() {
             }
             "pin" -> {
                 val callback=PendingIntent.getBroadcast(this,provider.hashCode(),Intent(this,WidgetProbeReceiver::class.java).putExtra("provider",provider),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
-                manager.requestPinAppWidget(component,null,callback)
+                // Android 15 checks process visibility at the time of this call. onCreate precedes
+                // the foreground transition after a cold start. Keep the fixture alive through it.
+                window.decorView.postDelayed({
+                    if (!isFinishing && !isDestroyed) {
+                        runCatching { manager.requestPinAppWidget(component, null, callback) }
+                            .onFailure { android.util.Log.e("ZikrWidgets", "System pin request failed", it) }
+                        dump(this)
+                        finish()
+                    }
+                }, 400L)
+                return
             }
             "theme" -> {
                 manager.getAppWidgetIds(component).forEach { WidgetPreferences.save(this,it,intent.getStringExtra("theme") ?: "app",true) }

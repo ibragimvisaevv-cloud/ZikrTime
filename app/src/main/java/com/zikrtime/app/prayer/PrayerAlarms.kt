@@ -75,6 +75,16 @@ object PrayerAlarms {
     /** Канал уведомлений для выбранной записи азана (первая запись — прежний канал, чтобы не терять настройки). */
     fun adhanChannel(voiceId: String): String = if (voiceId == "adhan") CHANNEL_ADHAN_ID else "${CHANNEL_ADHAN_ID}_$voiceId"
 
+    // Shared by widget, alarm and prayer-journal listeners. Include the current per-place
+    // namespace, offline publisher selection and timezone as well as pre-migration keys.
+    private val scheduleKeys = setOf("city", "city_id", "lat", "lon", "method", "madhab",
+        "online_times", "online_updated_at", "onboarded", "dumrf_dated_day_v2")
+    private val schedulePrefixes = listOf("adj_", "adj2_", "prayer_v1_", "publisher2_", "regional_",
+        "rt2_", "otimes2_", "ot_zone_", "manual_ot_zone_")
+
+    internal fun affectsSchedule(key: String?): Boolean =
+        key == null || key in scheduleKeys || schedulePrefixes.any { key.startsWith(it) }
+
     fun canScheduleExact(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
             context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
@@ -200,9 +210,12 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
 /** После перезагрузки, обновления приложения или смены времени — всё переставляем заново. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action !in setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED,
+        val exactGrant = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            intent.action == AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED
+        if (!exactGrant && intent.action !in setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED,
                 Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED)) return
         Store.init(context)
+        if (exactGrant && !PrayerAlarms.canScheduleExact(context)) return
         PrayerAlarms.scheduleNext(context)
         FajrAlarm.schedule(context)
         FridayReminders.schedule(context)

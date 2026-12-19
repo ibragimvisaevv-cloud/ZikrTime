@@ -29,6 +29,10 @@ import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
+/** A completed round remains visible until the next tap, just like in the full counter. */
+internal fun tasbihLap(count: Int, target: Int): Int =
+    if (target > 0 && count > 0) (count - 1) % target + 1 else count
+
 /** Виджеты на рабочий стол: следующий намаз, все намазы дня, остаток экранного времени. */
 object Widgets {
     private const val UPDATE_REQUEST = 4001
@@ -50,17 +54,17 @@ object Widgets {
             listOf(NextPrayerWidget::class.java to (160 to 180), CompactPrayerWidget::class.java to (160 to 84), TimelineWidget::class.java to (330 to 84), TodayWidget::class.java to (330 to 190)).forEach { (cls, fallback) ->
                 ids(context, manager, cls).forEach { id -> runCatching { PrayerWidgetRenderer.update(context, manager, id, fallback) }.onFailure { android.util.Log.e("ZikrWidgets", "Update failed: $id", it) } }
             }
+            scheduleNextUpdate(context)
             updateScreenTime(context, manager)
             updateTasbih(context, manager)
-            scheduleNextUpdate(context)
             updatePickerPreviews(context, manager)
-        }
+        }.onFailure { android.util.Log.e("ZikrWidgets", "Update failed", it) }
     }
 
     private fun updatePickerPreviews(context: Context, manager: AppWidgetManager) {
         if (android.os.Build.VERSION.SDK_INT < 35) return
         val prefs = context.getSharedPreferences("widget_previews", Context.MODE_PRIVATE)
-        val now = ZonedDateTime.now(com.zikrtime.app.ui.CityZones.forCity(Store.location.id))
+        val now = ZonedDateTime.now(PrayerSchedule.zone())
         val signature = "${com.zikrtime.app.BuildConfig.VERSION_CODE}:${Store.onboarded}:${Store.location.id}:${Store.appearance}:${Lang.content(context)}:${now.toLocalDate()}"
         listOf(CompactPrayerWidget::class.java to (160 to 90), TimelineWidget::class.java to (340 to 90), NextPrayerWidget::class.java to (160 to 190), TodayWidget::class.java to (340 to 190)).forEach { (cls, size) ->
             val last = prefs.getLong(cls.name, 0)
@@ -73,13 +77,19 @@ object Widgets {
 
     fun updateScreenTime(context: Context, manager: AppWidgetManager = AppWidgetManager.getInstance(context)) {
         val ids = ids(context, manager, ScreenTimeWidget::class.java)
-        ids.forEach { manager.updateAppWidget(it, screenTime(context, size(manager, it, 160, 160))) }
+        ids.forEach { id ->
+            runCatching { manager.updateAppWidget(id, screenTime(context, size(manager, id, 160, 160))) }
+                .onFailure { android.util.Log.e("ZikrWidgets", "Update failed: $id", it) }
+        }
     }
 
     /** Виджет тасбиха: счёт, зикр, чётки. Вызывается и из приложения после каждого нажатия. */
     fun updateTasbih(context: Context, manager: AppWidgetManager = AppWidgetManager.getInstance(context)) {
         val ids = ids(context, manager, TasbihWidget::class.java)
-        ids.forEach { runCatching { manager.updateAppWidget(it, tasbih(context, size(manager, it, 160, 160))) } }
+        ids.forEach { id ->
+            runCatching { manager.updateAppWidget(id, tasbih(context, size(manager, id, 160, 160))) }
+                .onFailure { android.util.Log.e("ZikrWidgets", "Update failed: $id", it) }
+        }
     }
 
     private val zikrNames = listOf(
@@ -95,7 +105,7 @@ object Widgets {
         views.setTextColor(R.id.w_reset, ink(context))
         val count = Store.tasbihCount
         val target = Store.tasbihTarget
-        views.setTextViewText(R.id.w_count, (if (target > 0) count % target else count).toString())
+        views.setTextViewText(R.id.w_count, tasbihLap(count, target).toString())
         views.setTextViewText(R.id.w_name, res.getString(zikrNames[Store.tasbihPhrase.coerceIn(zikrNames.indices)]))
         views.setContentDescription(R.id.widget_root, res.getString(zikrNames[Store.tasbihPhrase.coerceIn(zikrNames.indices)]) + " " + count)
         views.setContentDescription(R.id.w_reset, res.getString(R.string.action_reset))
@@ -165,9 +175,9 @@ object Widgets {
     private fun ids(context: Context, manager: AppWidgetManager, cls: Class<*>): IntArray =
         manager.getAppWidgetIds(ComponentName(context, cls))
 
-    private fun hasAny(context: Context): Boolean {
+    private fun hasPrayerWidgets(context: Context): Boolean {
         val m = AppWidgetManager.getInstance(context)
-        return listOf(NextPrayerWidget::class.java, CompactPrayerWidget::class.java, TimelineWidget::class.java, TodayWidget::class.java, ScreenTimeWidget::class.java, TasbihWidget::class.java)
+        return listOf(NextPrayerWidget::class.java, CompactPrayerWidget::class.java, TimelineWidget::class.java, TodayWidget::class.java)
             .any { ids(context, m, it).isNotEmpty() }
     }
 
@@ -179,17 +189,23 @@ object Widgets {
             Intent(context, NextPrayerWidget::class.java).setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        if (!hasAny(context)) {
+        if (!Store.onboarded || !hasPrayerWidgets(context)) {
             am.cancel(pi)
             return
         }
-        val now = ZonedDateTime.now(com.zikrtime.app.ui.CityZones.forCity(Store.location.id))
+        val now = ZonedDateTime.now(PrayerSchedule.zone())
         val nextPrayer = PrayerSchedule.next(now).second
         val at = PrayerWidgetModel.nextRefresh(now, nextPrayer)
         // A single event alarm updates name, time and timer atomically. Chronometer ticks in the host.
-        if (android.os.Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms())
-            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-        else am.setAndAllowWhileIdle(AlarmManager.RTC, at, pi)
+        if (android.os.Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
+            try {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+                return
+            } catch (_: SecurityException) {
+                // App-op may have changed between the permission check and setExact.
+            }
+        }
+        am.setAndAllowWhileIdle(AlarmManager.RTC, at, pi)
 
     }
 
@@ -295,7 +311,7 @@ class TodayWidget : BaseWidget() {
         if (intent.action != ACTION_TOGGLE) return super.onReceive(context, intent)
         Store.init(context)
         val prayer = Prayer.entries.getOrNull(intent.getIntExtra(EXTRA_INDEX, -1)) ?: return
-        val now = ZonedDateTime.now(com.zikrtime.app.ui.CityZones.forCity(Store.location.id))
+        val now = ZonedDateTime.now(PrayerSchedule.zone())
         val today = now.toLocalDate()
         if (intent.hasExtra("date") && intent.getStringExtra("date") != today.toString()) { Widgets.updateAll(context); return }
         val times = PrayerSchedule.forDate(today, now.zone)

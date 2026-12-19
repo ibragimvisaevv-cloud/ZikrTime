@@ -372,7 +372,7 @@ object WidgetArt {
             p.color = alpha(beadInk, 0.14f)
             c.drawArc(rect, 0f, 360f, false, p)
             p.color = beadLit
-            val sweep = 360f * (count % target) / target
+            val sweep = 360f * tasbihLap(count, target) / target
             if (sweep > 0f) c.drawArc(rect, -90f, sweep, false, p)
         }
         return bmp
