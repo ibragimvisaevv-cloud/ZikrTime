@@ -150,19 +150,41 @@ def run():
     r=save('04-long-result')
     n=hit(r,'choose_city_petropavlovsk_kamchatsky')
     check('long-name-above-keyboard',bool(n),ime=hasime(),label=label(r,n),query=label(r,hit(r,'$input')))
-    sh('input','keyevent',66);time.sleep(1)
-    check('search-action',not hasime())
+    def screen(name):
+        time.sleep(1.0)
+        r=dump()
+        print('ZTSCREEN',name,latest.get('pkg'),[(x[1]or x[3],x[2],x[14]) for x in r if x[2]or x[14]][:22])
+        if latest.get('pkg')=='com.google.android.permissioncontroller':
+            sh('input','keyevent',4);time.sleep(.7)
+            r=dump()
+        assert latest.get('pkg')==P
+        r=save(name)
+        return r
+    sh('input','keyevent',66)
+    r=screen('05-after-search')
+    check('search-action',not hasime(),page=[x[1]for x in r if x[1]][:10])
     closeime()
-    r=save('05-after-search')
+
     sh('settings','put','system','user_rotation',1)
     time.sleep(2)
-    r=save('06-horizontal')
+    r=screen('06-horizontal')
+    for _ in range(5):
+        if hit(r,'$input'):break
+        sh('input','swipe',800,510,800,308,300);time.sleep(.5)
+        r=screen('06-horizontal-scroll')
     x=hit(r,'$input')
     check('rotation-query',x and 'Petropavlovsk' in x[2],size=r[0][7:11],query=label(r,x))
     sh('settings','put','system','user_rotation',0);time.sleep(2)
-    r=save('07-return')
+    r=screen('07-return')
+    for _ in range(4):
+        if hit(r,'$input'):break
+        swipe()
+        r=screen('07-portrait-scroll')
     x=hit(r,'$input')
     check('restore-query',x and 'Petropavlovsk' in x[2],size=r[0][7:11],query=label(r,x))
+    if hit(r,'$input')and 'Petropavlovsk' not in hit(r,'$input')[2]:
+        if hit(r,'$input')[2]:call('text',n=hit(r,'$input')[0],v='')
+        write('Petropavlovsk')
     r,n=waittag('choose_city_petropavlovsk_kamchatsky',5,.5)
     tapnode(n)
     waittag('onboarding_step_3')
