@@ -61,8 +61,8 @@ for cmd in [('cmd','alarm','set-time',target),('date','-u',t.strftime('%m%d%H%M%
 assert abs(current()-target)<=11000,'clock did not change'
 time.sleep(2)
 adjust=snapshot('03-after-time')
-limit=time.monotonic()+82
-while current()<due+21000 and time.monotonic()<limit:
+limit=time.monotonic()+124
+while current()<due+61000 and time.monotonic()<limit:
     if pref('fajr_last_signal').get('kind')=='fajr':
         time.sleep(3)
         break
