@@ -60,7 +60,8 @@ def observe(identifier, tries=8):
         if find_control(root, identifier) is not None:
             return root
         time.sleep(.4)
-    raise AssertionError("Screen not reached: " + identifier)
+    print([a.get('text') or a.get('resource-id') for a in root.iter('node') if (a.get('text') or a.get('resource-id'))][:35])
+    raise AssertionError('Screen not reached: '+identifier)
 
 
 def locate_control(identifier, attribute="resource-id"):
@@ -71,7 +72,7 @@ def locate_control(identifier, attribute="resource-id"):
         node = find_control(root, identifier, attribute)
         if node is not None:
             l, t, r, b = visible_bounds(root, node)
-            if r - l >= 24 and b - t >= 48:
+            if r - l >= 24 and b - t >= 48 and (identifier!="settings_guide" or t<1450 and b-t>=110):
                 node.set("bounds", f"[{l},{t}][{r},{b}]")
                 return node
             # Already known above the viewport: search upwards, not repeatedly
@@ -92,7 +93,8 @@ def locate_control(identifier, attribute="resource-id"):
         start, end = (t + (b-t)*.82, t + (b-t)*.2)
         if direction < 0:
             start, end = end, start
-        shell("input", "swipe", l + min(24, (r-l)//4), int(start), l + min(24, (r-l)//4), int(end), 320)
+        if identifier=='settings_guide':start,end=t+(b-t)*.65,t+(b-t)*.37
+        shell('input', 'swipe', l + min(24, (r-l)//4), int(start), l + min(24, (r-l)//4), int(end), 480)
     raise AssertionError("Control not reachable: " + identifier)
 
 

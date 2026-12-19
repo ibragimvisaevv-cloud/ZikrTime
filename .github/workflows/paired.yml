@@ -21,12 +21,12 @@ jobs:
           python3 -c 'from PIL import Image' || python3 -m pip install Pillow
           mkdir images
           for attempt in $(seq 1 36); do
-            state=$(gh run view 50550593015 --json status,conclusion --jq '[.status,.conclusion] | join("/")')
+            state=$(gh run view 50551478702 --json status,conclusion --jq '[.status,.conclusion] | join("/")')
             if [[ "$state" == completed/success ]]; then break; fi
             if [[ "$state" == completed/* ]]; then echo "$state"; exit 1; fi
             sleep 7
           done
-          gh run download 50550593015 -n Android-58-debug -D next
+          gh run download 50551478702 -n Android-58-debug -D next
           cp "$(find next -name app-debug.apk -print -quit)" images/58.apk
           sha256sum images/*.apk
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
