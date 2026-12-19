@@ -11,37 +11,41 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      RUN: 50544369468
-      LABEL: after-58
+      RUN: 50546144352
+      LABEL: gps-city-58
     steps:
       - uses: actions/checkout@v4
       - name: Fetch synthetic UI evidence only
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download 50545216180 --repo "$GITHUB_REPOSITORY" -n observed-standard -D input/normal
-          gh run download 50545017200 --repo "$GITHUB_REPOSITORY" -n observed-gps -D input/gps
-          gh run download "$RUN" --repo "$GITHUB_REPOSITORY" -n observed-absent -D input/absent
-          gh run download "$RUN" --repo "$GITHUB_REPOSITORY" -n observed-country -D input/country
+          for sample in grozny gudermes village; do
+            gh run download "$RUN" --repo "$GITHUB_REPOSITORY" -n "observed-$sample" -D "input/$sample"
+          done
+          for sample in coarse manualzone; do
+            gh run download 50546535623 --repo "$GITHUB_REPOSITORY" -n "observed-$sample" -D "input/$sample"
+          done
+          gh run download 50547310768 --repo "$GITHUB_REPOSITORY" -n observed-grozny -D input/grozny19
+          gh run download 50547310768 --repo "$GITHUB_REPOSITORY" -n observed-diagnostic -D input/diagnostic
+          for sample in before after; do
+            gh run download 50548082897 --repo "$GITHUB_REPOSITORY" -n "observed-$sample" -D "input/$sample"
+          done
       - name: Prepare compact preview and muted motion evidence
         run: |
-          command -v convert && command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends imagemagick ffmpeg)
+          command -v convert || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends imagemagick)
           mkdir -p selected
-          for sample in normal/{denied-search-visible,compass-start,view-portrait,preview,after-drag,reviews,clarity-map-panned,denied,preview-pull-body,preview-pull-collapse} absent/{compass-start,small-compass,view-portrait,view-landscape,clarity-compact-light-preview,clarity-landscape-preview,clarity-landscape-reviews} gps/{permission-granted-gps-off,permission-accepted-position} country/{atagi-reference,atagi-source,street-directory,source-action,linked-place,room-filter}; do
+          for sample in grozny19/{grozny-first,grozny-again,grozny-reopened} grozny/{grozny-first,grozny-again,grozny-reopened} gudermes/gudermes-first village/{city-denied,permission-granted-city-gps-off,berkat-neighbor} coarse/grozny-coarse manualzone/{village-with-zone,village-zone-reopened} before/{permission-accepted-position,retry-off} after/{permission-accepted-position,retry-off}; do
             folder="${sample%%/*}"; name="${sample#*/}"
             src="input/$folder/screens/$name.png"
             if [ -f "$src" ]; then
               convert "$src" -strip -resize '620x1102>' -quality 83 "selected/$folder-$name.jpg"
             fi
           done
-          for p in normal absent country gps; do
+          for p in grozny gudermes village coarse manualzone before after grozny19 diagnostic; do
             cp "input/$p/checks.json" "selected/$p-checks.json"
             cp "input/$p/debug.sha256" "selected/$p-debug.sha256"
+            if [ -f "input/$p/offline/isolation.jsonl" ]; then cp "input/$p/offline/isolation.jsonl" "selected/$p-isolation.log"; fi
           done
-          if [ -s input/normal/expand-sheet.mp4 ]; then
-            ffmpeg -hide_banner -loglevel error -i input/normal/expand-sheet.mp4 -an -vf 'fps=12,scale=404:-2' -c:v libx264 -preset fast -crf 26 -movflags +faststart selected/panel.mp4
-          fi
-          if [ -s input/normal/probe.log ]; then cp input/normal/probe.log selected/; fi
           (cd selected; sha256sum * > ../index.sha256)
           mv index.sha256 selected/
           (cd selected; zip -q "../$LABEL.zip" *)
@@ -51,14 +55,30 @@ jobs:
         with:
           name: compact-${{ env.LABEL }}
           path: selected/
-      - name: Transfer archive of exclusively synthetic debug screenshots
+      - name: Join previously verified synthetic evidence without collecting project files
         run: |
-          test "$(stat -c%s "$LABEL.zip")" -lt 2500000
+          set -eu
           test "$GITHUB_REF_NAME" = ci/dec-qiblamap
-          mkdir -p "samples/$LABEL"
-          sha256sum "$LABEL.zip" > "samples/$LABEL/checksum.txt"
-          base64 -w 0 "$LABEL.zip" | split -b 75000 -d - "samples/$LABEL/part"
-          git add -- "samples/$LABEL"
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Save compact synthetic evidence $LABEL"
+          tgt=audit-evidence/qiblamap
+          mkdir -p "$tgt/ui/$LABEL"
+          cp selected/* "$tgt/ui/$LABEL/"
+          for part in before-57 after-58; do
+            cat samples/"$part"/part* | base64 -d > "$part.zip"
+            sha256sum -c samples/"$part"/checksum.txt
+            mkdir -p "$tgt/ui/$part"
+            unzip -q "$part.zip" -d "$tgt/ui/$part"
+            (cd "$tgt/ui/$part"; sha256sum -c index.sha256)
+          done
+          test -f "$tgt/ui/gps-city-58/grozny19-grozny-first.jpg"
+          test -f "$tgt/ui/gps-city-58/after-retry-off.jpg"
+          test -f "$tgt/ui/gps-city-58/before-retry-off.jpg"
+          (cd "$tgt"; find . -type f ! -name sha256.txt -print0 | sort -z | xargs -0 sha256sum > sha256.txt)
+          du -sh "$tgt"
+          git add -- "$tgt/ui" "$tgt/sha256.txt"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Save only redacted synthetic screenshots, muted screen recordings and checksums from test AVDs"
           git push origin HEAD:refs/heads/ci/dec-qiblamap
           echo "EVIDENCE_SHA=$(git rev-parse HEAD)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qiblamap-58
+          path: audit-evidence/qiblamap/
