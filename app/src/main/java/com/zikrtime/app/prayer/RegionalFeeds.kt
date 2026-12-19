@@ -76,6 +76,9 @@ object RegionalFeeds {
         "amsterdam" to ("13976" to "Europe/Amsterdam"), "paris" to ("13382" to "Europe/Paris"),
     )
 
+    private val farEast = setOf("birobidzhan", "blagoveshchensk", "yuzhno_sakhalinsk")
+    private val tajikistan = setOf("bokhtar", "dushanbe", "istaravshan", "khorog", "khujand", "kulob")
+
     internal fun hanafiDefault(id: String?, group: String?) =
         id in bashkortostan || group == "kazakhstan" || group == "uzbekistan" ||
             group == "kyrgyzstan" || group == "tajikistan"
@@ -108,7 +111,10 @@ object RegionalFeeds {
         if (cityId in diyanet && date !in LocalDate.of(2026, 1, 1)..LocalDate.of(2027, 1, 18)) return null
         if (cityId == "london" && date.year !in 2026..2027) return null
         if (cityId == "new_york" && date.year !in 2026..2027) return null
-        if (cityId == "nalchik" && date.year != 2026) return null
+        if (cityId == "vladimir" && date.year !in 2026..2027) return null
+        if (cityId == "tyumen" && (date.year != 2026 || date.monthValue !in 11..12)) return null
+        if ((cityId == "nalchik" || cityId in tajikistan) && date.year != 2026) return null
+        if ((cityId == "kemerovo" || cityId in farEast) && YearMonth.from(date) != YearMonth.of(2026, 12)) return null
         return source(cityId)
     }
 
@@ -130,6 +136,17 @@ object RegionalFeeds {
         in cdum -> cdum.getValue(cityId).let { (path, zone) ->
             Source(cityId, "ЦДУМ России", "https://www.cdum.ru/time-namaz/" + path, ZoneId.of(zone))
         }
+        in tajikistan -> Source(cityId, "Маркази исломии Тоҷикистон", "https://shuroiulamo.tj/en/namaz", ZoneId.of("Asia/Dushanbe"))
+        in farEast -> Source(cityId, "ДУМ Дальнего Востока", "https://dumdv.ru/namaz.html",
+            ZoneId.of(when (cityId) {
+                "birobidzhan" -> "Asia/Vladivostok"
+                "blagoveshchensk" -> "Asia/Yakutsk"
+                else -> "Asia/Sakhalin"
+            }))
+        "kemerovo" -> Source(cityId, "ДУМ Кемеровской области", "https://www.42islam.ru/raspisanie.html",
+            ZoneId.of("Asia/Novokuznetsk"))
+        "vladimir" -> Source(cityId, "Соборная мечеть Владимира", "https://vladmuslim.ru/расписание-намазов", moscow)
+        "tyumen" -> Source(cityId, "ДУМ Тюменской области", "https://www.al-hakk.ru/namaz/", ZoneId.of("Asia/Yekaterinburg"))
         "nalchik" -> Source(cityId, "ДУМ Кабардино-Балкарии", "https://dinri-duneiri.ru/azan/2026.pdf", moscow)
         "nizhny_novgorod" -> Source(cityId, "ДУМ Нижегородской области", "https://islamnn.ru/namazy/2026/nn2026.pdf", moscow)
         "saratov" -> Source(cityId, "ДУМ Саратовской области", "https://dumso.ru/raspisanie", ZoneId.of("Europe/Saratov"))
