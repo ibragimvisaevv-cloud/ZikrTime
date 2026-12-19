@@ -1,0 +1,23 @@
+name: Public prayer tables for the WORLD sample
+on:
+  push:
+    branches: [ci/dec-world]
+    paths: ['tools/verification/public_world.py', '.github/workflows/compare-world.yml']
+permissions:
+  contents: read
+jobs:
+  collect:
+    timeout-minutes: 12
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install -q beautifulsoup4 requests
+      - run: python3 tools/verification/public_world.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: published-world
+          path: world/
+          retention-days: 10
