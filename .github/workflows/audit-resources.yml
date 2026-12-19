@@ -1,0 +1,25 @@
+name: Identify dated checks in the isolated audit branches
+on:
+  push:
+    branches: [ci/dec-evidence-index]
+permissions:
+  contents: read
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Locate checks for cross-build analysis
+        run: |
+          set -euo pipefail
+          mkdir manifest
+          for branch in ci/audit-city-journeys ci/audit-dec-baseline ci/dec-access-58 ci/dec-assets-guide ci/dec-audio-final ci/dec-audioengine ci/dec-azkar ci/dec-ca ci/dec-calendar-caption ci/dec-cities-58 ci/dec-eastru ci/dec-focus-offline ci/dec-focuslimits ci/dec-forms-58 ci/dec-forms-proof ci/dec-gallery-ui58 ci/dec-gps-choice ci/dec-grozny ci/dec-ios-audit ci/dec-journal-58 ci/dec-launcher-alarms ci/dec-localru ci/dec-mixed-58 ci/dec-northru ci/dec-paired ci/dec-printed-calendar ci/dec-qiblamap ci/dec-quiz-real-ui ci/dec-quiz-real-ui-languages ci/dec-quiz-real-ui-sources ci/dec-qurantext ci/dec-rb ci/dec-reader-58-final ci/dec-scenes ci/dec-screens-58 ci/dec-service-compare ci/dec-shop ci/dec-shop-api ci/dec-tasbih ci/dec-world; do
+            git fetch --no-tags --filter=blob:none --depth=1 --quiet origin "$branch"
+            echo "BRANCH $branch $(git rev-parse FETCH_HEAD)"
+            git ls-tree -r --name-only FETCH_HEAD | grep -E '^(.github/workflows/[^/]+\.yml$|audit-dec|reviews/|checks/|tools/|runs/|audit/|reports/|samples/|evidence/|qa/|results/)' | sort > "manifest/${branch#ci/}.txt"
+            comm -23 "manifest/${branch#ci/}.txt" <(git ls-tree -r --name-only HEAD | sort) | sed 's/^/ITEM /' | head -180 || true
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paths
+          path: manifest
