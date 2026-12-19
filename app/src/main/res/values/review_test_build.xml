@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_debug_disabled">Reviews cannot be sent from this test build.</string>
+</resources>

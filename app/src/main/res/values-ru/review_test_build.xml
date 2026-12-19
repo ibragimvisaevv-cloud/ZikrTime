@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_debug_disabled">В тестовой версии отправка отзывов отключена.</string>
+</resources>

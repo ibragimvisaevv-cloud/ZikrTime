@@ -15,6 +15,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.semantics.contentDescription
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -126,7 +132,9 @@ fun ShopScreen() {
             Text(stringResource(R.string.shop_search), style = MaterialTheme.typography.bodyLarge)
         }
         if (catalog.demo) StatusLine(stringResource(R.string.shop_demo_note))
-        if (Shop.offline && catalog.sellers.isNotEmpty()) StatusLine(stringResource(R.string.shop_offline))
+        if (Shop.refreshFailed && catalog.sellers.isNotEmpty()) {
+            CatalogRetry(refreshing) { refreshAttempt++ }
+        }
 
         if (partners.isNotEmpty()) PartnerGrid(partners, catalog, lang, openSeller)
         if (sellers.isNotEmpty()) {
@@ -185,6 +193,16 @@ fun ShopScreen() {
 }
 
 @Composable
+internal fun CatalogRetry(refreshing: Boolean, retry: () -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        StatusLine(stringResource(if (Shop.offline) R.string.shop_offline else R.string.store_unavailable))
+        TextButton(onClick = retry, enabled = !refreshing, modifier = Modifier.testTag("shop_retry")) {
+            Text(stringResource(R.string.store_retry))
+        }
+    }
+}
+
+@Composable
 internal fun SellerCard(seller: Shop.Seller, lang: String, modifier: Modifier, onClick: (Shop.Seller) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(16.dp)
@@ -219,7 +237,7 @@ internal fun SellerLogo(seller: Shop.Seller, size: androidx.compose.ui.unit.Dp) 
         if (!logoFailed) {
             AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, onError = { logoFailed = true }, modifier = Modifier.fillMaxSize())
         } else {
-            Text(seller.name.trim().take(1).uppercase(), color = Cream, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.42f).sp)
+            Text(seller.name.trim().let { if (it.isEmpty()) "" else String(Character.toChars(it.codePointAt(0))).uppercase() }, color = Cream, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.42f).sp)
         }
     }
 }
@@ -299,7 +317,11 @@ private fun SellerOffers(seller: Shop.Seller, lang: String) {
 }
 
 @Composable
-private fun ProductImage(product: Shop.Product, catalog: Shop.Catalog, modifier: Modifier, iconSize: androidx.compose.ui.unit.Dp = 48.dp, fit: Boolean = false) {
+private fun ProductImage(
+    product: Shop.Product, catalog: Shop.Catalog, modifier: Modifier,
+    iconSize: androidx.compose.ui.unit.Dp = 48.dp, fit: Boolean = false,
+    index: Int = 0, allowRetry: Boolean = false,
+) {
     val seller = catalog.seller(product.seller)
     val accent = accentOf(seller)
     val dark = LocalDarkTheme.current
@@ -311,18 +333,55 @@ private fun ProductImage(product: Shop.Product, catalog: Shop.Catalog, modifier:
         ),
         contentAlignment = Alignment.Center,
     ) {
-        val url = product.images.firstOrNull()?.let { Shop.imageUrl(it) }
-        var failed by remember(url) { mutableStateOf(url == null) }
-        if (!failed) {
-            AsyncImage(model = url, contentDescription = null, contentScale = if (fit) ContentScale.Fit else ContentScale.Crop,
-                onError = { failed = true }, modifier = Modifier.fillMaxSize())
+        val url = product.images.getOrNull(index)?.let { Shop.imageUrl(it) }
+        var failed by remember(url) { mutableStateOf(false) }
+        var attempt by remember(url) { mutableStateOf(0) }
+        if (url != null && !failed) {
+            key(url, attempt) {
+                AsyncImage(model = url, contentDescription = null,
+                    contentScale = if (fit) ContentScale.Fit else ContentScale.Crop,
+                    onError = { failed = true }, modifier = Modifier.fillMaxSize())
+            }
         } else {
-            Icon(
-                painterResource(shopIcon(catalog.category(product.category)?.icon ?: "store")),
-                contentDescription = null,
-                tint = if (dark) Gold else accent,
-                modifier = Modifier.size(iconSize),
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(painterResource(shopIcon(catalog.category(product.category)?.icon ?: "store")),
+                    contentDescription = null, tint = if (dark) Gold else accent, modifier = Modifier.size(iconSize))
+                if (allowRetry && failed) {
+                    Text(stringResource(R.string.photo_unavailable), style = MaterialTheme.typography.bodyMedium)
+                    TextButton(onClick = { attempt++; failed = false }, modifier = Modifier.testTag("shop_photo_retry")) {
+                        Text(stringResource(R.string.store_retry))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProductGallery(product: Shop.Product, catalog: Shop.Catalog, lang: String) {
+    val count = product.images.size.coerceAtLeast(1)
+    val title = product.title.get(lang)
+    val pager = rememberPagerState(pageCount = { count })
+    val scope = rememberCoroutineScope()
+    val scheme = MaterialTheme.colorScheme
+    HorizontalPager(pager, Modifier.fillMaxWidth().aspectRatio(1.2f).clip(RoundedCornerShape(24.dp)),
+        userScrollEnabled = count > 1) { page ->
+        ProductImage(product, catalog, Modifier.fillMaxSize().testTag("shop_image_full_$page")
+            .semantics { contentDescription = "$title, ${page + 1} / $count" },
+            iconSize = 60.dp, fit = true, index = page, allowRetry = true)
+    }
+    if (count > 1) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (page in 0 until count) {
+                val selected = pager.currentPage == page
+                val shape = RoundedCornerShape(12.dp)
+                ProductImage(product, catalog, Modifier.size(72.dp).clip(shape)
+                    .border(if (selected) 2.dp else 1.dp, if (selected) scheme.primary else scheme.outlineVariant, shape)
+                    .testTag("shop_image_$page").semantics { contentDescription = "$title, ${page + 1} / $count" }
+                    .selectable(selected = selected, role = Role.Tab) {
+                        scope.launch { pager.scrollToPage(page) }
+                    }, iconSize = 28.dp, fit = true, index = page)
+            }
         }
     }
 }
@@ -389,31 +448,33 @@ fun SellerScreen(sellerId: String? = null) {
             return@ScreenScaffold
         }
         val accent = accentOf(seller)
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(160.dp)
-                .clip(RoundedCornerShape(28.dp))
-                .background(Brush.linearGradient(listOf(accent, accent.copy(alpha = 0.8f), EmeraldDeep))),
-        ) {
-            val coverUrl = Shop.imageUrl(seller.cover)
-            if (coverUrl != null) {
-                AsyncImage(model = coverUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            } else {
-                StarPattern(Modifier.fillMaxSize(), color = Gold.copy(alpha = 0.18f), cell = 56f)
+        Box(Modifier.fillMaxWidth().heightIn(min = 160.dp).clip(RoundedCornerShape(28.dp))
+            .background(Brush.linearGradient(listOf(accent, EmeraldDeep)))) {
+            StarPattern(Modifier.matchParentSize(), color = Gold.copy(alpha = 0.18f), cell = 56f)
+            Shop.imageUrl(seller.cover)?.let { coverUrl ->
+                AsyncImage(model = coverUrl, contentDescription = null, contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize())
             }
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xDD171B18)))))
-            Row(Modifier.align(Alignment.BottomStart).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                SellerLogo(seller, 60.dp)
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(seller.name, style = MaterialTheme.typography.titleMedium, color = Cream)
-                    Text(seller.city.get(lang), style = MaterialTheme.typography.bodyMedium, color = Cream.copy(alpha = 0.85f))
+            Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+                listOf(Color.Black.copy(alpha = .23f), Color(0xE8171B18)))))
+            // Height follows the seller name and user-selected font size. The
+            // status badges reserve their own line instead of covering text.
+            Column(Modifier.fillMaxWidth().heightIn(min = 160.dp).padding(16.dp),
+                verticalArrangement = Arrangement.SpaceBetween) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (seller.partner) CategoryChip(stringResource(R.string.shop_partner))
+                    if (seller.promoted) AdLabel(Modifier.testTag("shop_ad_${seller.id}"))
                 }
-            }
-            Row(Modifier.align(Alignment.TopStart).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (seller.partner) CategoryChip(stringResource(R.string.shop_partner))
-                if (seller.promoted) AdLabel(Modifier.testTag("shop_ad_${seller.id}"))
+                Spacer(Modifier.height(18.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SellerLogo(seller, 56.dp)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(seller.name, style = MaterialTheme.typography.titleMedium, color = Cream)
+                        val city = seller.city.get(lang)
+                        if (city.isNotBlank()) Text(city, style = MaterialTheme.typography.bodyMedium, color = Cream.copy(alpha = .9f))
+                    }
+                }
             }
         }
         val (discounts, products) = remember(catalog, seller.id) {
@@ -463,11 +524,17 @@ private fun ContactButtons(seller: Shop.Seller) {
     val items = buildList<Triple<Int, Int, () -> Unit>> {
         if (seller.telegram.isNotBlank()) add(Triple(R.drawable.ic_telegram, R.string.shop_contact_telegram) { openTelegram(context, seller.telegram) })
         if (seller.whatsapp.isNotBlank()) add(Triple(R.drawable.ic_chat, R.string.shop_whatsapp) { open(context, "https://wa.me/" + seller.whatsapp.filter { it.isDigit() }) })
-        if (seller.phone.isNotBlank()) add(Triple(R.drawable.ic_phone, R.string.shop_call) { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + seller.phone)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) })
+        if (seller.phone.isNotBlank()) add(Triple(R.drawable.ic_phone, R.string.shop_call) {
+            open(context, "tel:" + Uri.encode(seller.phone), Intent.ACTION_DIAL)
+        })
         if (seller.instagram.isNotBlank()) add(Triple(R.drawable.ic_camera, R.string.shop_instagram) { open(context, "https://instagram.com/" + seller.instagram) })
-        if (seller.address.isNotBlank() || seller.lat != null) add(Triple(R.drawable.ic_pin, R.string.shop_route) { openMap(context, seller) })
+        if (seller.address.isNotBlank() || (seller.lat != null && seller.lon != null)) add(Triple(R.drawable.ic_pin, R.string.shop_route) { openMap(context, seller) })
+    }
+    seller.websiteHost?.let { host ->
+        TonalButton(host, onClick = { open(context, seller.website) }, modifier = Modifier.testTag("shop_website"))
     }
     if (items.isEmpty()) {
+        if (seller.websiteHost != null) return
         Text(stringResource(R.string.shop_contacts_soon), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         return
     }
@@ -520,19 +587,7 @@ fun ProductScreen(productId: String? = null) {
             return@ScreenScaffold
         }
         val seller = catalog.seller(product.seller)
-        ProductImage(product, catalog, Modifier.fillMaxWidth().aspectRatio(1.2f).clip(RoundedCornerShape(28.dp)), iconSize = 96.dp, fit = true)
-        if (product.images.size > 1) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                product.images.drop(1).forEach { img ->
-                    AsyncImage(
-                        model = Shop.imageUrl(img),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(96.dp).clip(RoundedCornerShape(16.dp)),
-                    )
-                }
-            }
-        }
+        key(product.id, product.images.size) { ProductGallery(product, catalog, lang) }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (seller?.promoted == true) AdLabel(Modifier.testTag("shop_ad_${product.id}"))
             Text(product.title.get(lang), style = MaterialTheme.typography.headlineSmall)
@@ -564,8 +619,9 @@ fun ProductScreen(productId: String? = null) {
 
 // ---------------- Переходы ----------------
 
-private fun open(context: Context, url: String) {
-    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+private fun open(context: Context, url: String, action: String = Intent.ACTION_VIEW) {
+    runCatching { context.startActivity(Intent(action, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        .onFailure { android.widget.Toast.makeText(context, R.string.adhan_link_failed, android.widget.Toast.LENGTH_SHORT).show() }
 }
 
 private fun openTelegram(context: Context, user: String) = open(context, "https://t.me/" + user.removePrefix("@"))

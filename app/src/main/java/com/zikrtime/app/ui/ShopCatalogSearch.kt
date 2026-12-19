@@ -121,7 +121,7 @@ fun ShopSearchScreen() {
                 item(key = "search") {
                     val label = stringResource(if (productsMode) R.string.store_search_products else R.string.store_search_companies)
                     OutlinedTextField(
-                        value = query, onValueChange = { query = it }, singleLine = true,
+                        value = query, onValueChange = { query = it.take(160) }, singleLine = true,
                         modifier = Modifier.fillMaxWidth().focusRequester(askFocus).testTag("shop_search")
                             .semantics { contentDescription = label },
                         placeholder = { Text(label) }, shape = RoundedCornerShape(16.dp),
@@ -151,8 +151,8 @@ fun ShopSearchScreen() {
                             text = { Text(stringResource(R.string.store_companies)) })
                     }
                 }
-                if (Shop.offline && catalog.sellers.isNotEmpty()) {
-                    item(key = "offline") { StatusLine(stringResource(R.string.shop_offline)) }
+                if (Shop.refreshFailed && catalog.sellers.isNotEmpty()) {
+                    item(key = "offline") { CatalogRetry(refreshing) { refreshAttempt++ } }
                 }
                 when {
                     !hasCriteria -> item(key = "prompt") {
@@ -224,7 +224,7 @@ private fun ShopFilterSheet(
         if (cities.isNotEmpty()) {
             val cityLabel = stringResource(R.string.settings_city)
             if (cities.size > 8) {
-                OutlinedTextField(value = cityQuery, onValueChange = { cityQuery = it }, singleLine = true,
+                OutlinedTextField(value = cityQuery, onValueChange = { cityQuery = it.take(100) }, singleLine = true,
                     label = { Text(cityLabel) }, modifier = Modifier.fillMaxWidth().testTag("shop_city_search"))
             } else SectionLabel(cityLabel)
             val choices = if (cities.size <= 8) cities else
