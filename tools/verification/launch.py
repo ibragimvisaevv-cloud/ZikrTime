@@ -35,8 +35,8 @@ def node(tree,key):
    if b>x and d>y and d>0 and y<H and b>0 and x<W:return n
  return None
 def swipe(up=True):
- start,end=(.72,.38) if up else (.38,.72)
- sh('input','swipe',W//2,int(H*start),W//2,int(H*end),390)
+ start,end=(.66,.35) if up else (.35,.66)
+ sh('input','swipe',W//2,int(H*start),W//2,int(H*end),520)
 def find(key,scroll=0,attempt=2):
  for i in range(attempt+abs(scroll)):
   tree=ui()
@@ -66,6 +66,7 @@ def run():
  global W,H
  W,H=map(int,sys.argv[1].split('x'))
  sh('wm','size',sys.argv[1]);sh('wm','density',sys.argv[2])
+ W,H=map(int,re.findall(r'(\d+)x(\d+)',sh('wm','size'))[-1])
  sh('settings','put','system','font_scale',sys.argv[3])
  sh('cmd','uimode','night',sys.argv[4])
  sh('settings','put','system','time_12_24','24')
