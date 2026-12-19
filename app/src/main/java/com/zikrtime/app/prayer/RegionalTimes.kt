@@ -254,7 +254,12 @@ object RegionalTimes {
         }
         if (source.cityId == "moscow" || RegionalFeeds.source(source.cityId, date) == null) return null
         val month = YearMonth.from(date)
-        val saved = if (RegionalFeeds.allowRemote(source.cityId, month)) cached(source, month)[date] else null
+        val candidate = if (RegionalFeeds.allowRemote(source.cityId, month)) cached(source, month)[date] else null
+        // A well-formed mirror may still publish an unrelated day's schedule. Prefer the
+        // dated print when they disagree, including on an upgrade with a complete old cache.
+        val saved = if (candidate == null) null else if (RegionalFeeds.republicCalendar(source.cityId, date)) {
+            candidate.takeIf { it == readBundled(source.cityId)[date] }
+        } else candidate
         val times = saved ?: readBundled(source.cityId)[date] ?: return null
         val updated = saved?.let { Store.getRaw(key(source, month) + "_updated")?.toLongOrNull() }
         return OnlineTimes.Day(source.zone, Prayer.entries.zip(times).toMap(), updated, bundled = saved == null)

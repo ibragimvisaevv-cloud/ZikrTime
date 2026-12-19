@@ -17,6 +17,8 @@ class BlockerService : AccessibilityService() {
     private val handler=Handler(Looper.getMainLooper())
     private var foregroundPackage: String?=null
     private var openedAt=0L
+    private data class PendingBlock(val pkg: String, val visit: Long)
+    private var pendingBlock: PendingBlock? = null
     private var keyboards: Set<String> = emptySet()
     private val check=object: Runnable {
         override fun run() {
@@ -63,17 +65,45 @@ class BlockerService : AccessibilityService() {
         val pkg=event.packageName?.toString() ?: return
         if(pkg in keyboards) return
         // System UI/settings/calls must dismiss overlays, not keep checking a stale social package.
-        if(pkg!=foregroundPackage) { foregroundPackage=pkg; openedAt=System.currentTimeMillis() }
+        if(pkg!=foregroundPackage) {
+            pendingBlock=null
+            foregroundPackage=pkg
+            openedAt=System.currentTimeMillis()
+        }
         if(pkg !in Store.blockedPackages || !ScreenTime.isSafeTarget(this,pkg)) PauseOverlay.hide(this)
         handler.removeCallbacks(check)
         if((Store.blockingEnabled || FocusPause.enabled(this)) && pkg in Store.blockedPackages) handler.post(check)
     }
     private fun block(pkg: String, reason: BlockReason) {
-        foregroundPackage=null; handler.removeCallbacks(check); PauseOverlay.hide(this)
-        performGlobalAction(GLOBAL_ACTION_HOME)
+        handler.removeCallbacks(check)
+        PauseOverlay.hide(this)
+        val attempt = PendingBlock(pkg, openedAt)
+        if (pendingBlock == attempt) return
+        pendingBlock = attempt
+        // HOME is asynchronous. Issuing it before the activity can hide the quiz
+        // behind the launcher. First show the activity as in the overlay mode.
         runCatching { startActivity(BlockActivity.intent(this, reason, pkg)) }
+        handler.postDelayed({
+            if (pendingBlock !== attempt) return@postDelayed
+            pendingBlock = null
+            if (BlockActivity.visible || foregroundPackage != pkg || openedAt != attempt.visit ||
+                !Store.blockingEnabled || pkg !in Store.blockedPackages ||
+                !getSystemService(PowerManager::class.java).isInteractive ||
+                getSystemService(KeyguardManager::class.java).isKeyguardLocked ||
+                ScreenTime.hasActiveCall(this) || !ScreenTime.isSafeTarget(this, pkg)) return@postDelayed
+            // Some OEMs silently deny background launches. Never send a later app,
+            // system settings or a call to HOME because of an earlier request.
+            val snapshot = ScreenTime.snapshot(this) ?: return@postDelayed
+            if (snapshot.openPackages.maxByOrNull { it.value }?.key != pkg) return@postDelayed
+            if (ScreenTime.evaluate(this, usedMillis = snapshot.usedMillis) !is BlockReason.None) {
+                performGlobalAction(GLOBAL_ACTION_HOME)
+            } else {
+                handler.post(check)
+            }
+        }, 1_500L)
     }
     override fun onInterrupt() {
+        pendingBlock=null
         foregroundPackage=null
         handler.removeCallbacks(check)
         PauseOverlay.hide(this)

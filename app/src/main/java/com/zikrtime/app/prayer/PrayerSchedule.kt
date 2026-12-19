@@ -29,7 +29,8 @@ object PrayerSchedule {
 
     fun publisher(date: LocalDate): String? {
         if (published(date) == null) return null
-        return RegionalTimes.source()?.name
+        val selected = RegionalTimes.source() ?: return null
+        return if (selected.alternate) selected.name else RegionalFeeds.source(selected.cityId, date)?.name
     }
 
     /** Exact source of this date. Never reuse the timestamp of another city, method or month. */

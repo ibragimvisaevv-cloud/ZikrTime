@@ -98,9 +98,20 @@ object RegionalFeeds {
         return Source(cityId, "ЦДУМ России", "https://www.cdum.ru/time-namaz/" + path, moscow, alternate = true)
     }
 
+    /** The heading in Zori Islama, 8 Jan 2026, no. 1 (593), page 4 explicitly covers
+     * the Chechen Republic. This is a shared published schedule, not a local solar estimate. */
+    internal fun republicCalendar(city: String, date: LocalDate): Boolean =
+        (city == "grozny" || city == "gudermes") && date.year == 2026
+
+    private fun chechenEdition(cityId: String) = Source(cityId,
+        "ДУМ ЧР · расписание республики, 2026",
+        "https://zori-islama.com/wp-content/uploads/2026/01/islam-1-2026aaa.pdf#page=4", moscow)
+
     /** A link to an expired document is not a local option for a new year.
      * API publishers may have a future endpoint but still need an exact row on the requested date. */
     fun source(cityId: String, date: LocalDate): Source? {
+        if (republicCalendar(cityId, date)) return chechenEdition(cityId)
+        if (cityId == "gudermes") return null
         if ((cityId in cdum || cityId == "mecca" || cityId == "medina" || cityId in dagestan || cityId == "nizhny_novgorod") && date.year != 2026) return null
         // Kazan.csv changes format in Jan 2027: column 5 tracks first-shadow Asr.
         // Never reinterpret the previous cache or apply the old layout to a future year.
@@ -130,6 +141,7 @@ object RegionalFeeds {
         "new_york" -> Source(cityId, "Islamic Cultural Center of New York", "https://www.icc-ny.us/monthlyprayer/",
             ZoneId.of("America/New_York"))
         "moscow" -> Source(cityId, "ДУМ РФ · Московская Соборная мечеть", "https://dumrf.ru/", moscow)
+        "gudermes" -> chechenEdition(cityId)
         "grozny" -> Source(cityId, "ДУМ ЧР · таблица через Assolat", "https://dumchr.ru/", moscow)
         "kazan" -> Source(cityId, "ДУМ Республики Татарстан", "https://dumrt.ru/ru/", moscow)
         in dagestan -> Source(cityId, "Муфтият Республики Дагестан", "https://muftiyatrd.ru/vremya-namaza", moscow)
@@ -162,7 +174,8 @@ object RegionalFeeds {
     /** Blocking. A missing or malformed month must never replace a cached verified month. */
     fun download(source: Source, month: YearMonth): Map<LocalDate, List<LocalTime>> {
         val city = source.cityId
-        if (!allowRemote(city, month) || source.alternate || source != RegionalFeeds.source(city, month.atDay(1))) return emptyMap()
+        if (!allowRemote(city, month) || source.alternate || source != RegionalFeeds.source(city) ||
+            RegionalFeeds.source(city, month.atDay(1)) == null) return emptyMap()
         val entries: List<Pair<LocalDate, List<String>>> = when (city) {
             "grozny" -> {
                 val response = json("https://assolat.ru/api/namaz/" + month.year + "/" + month.monthValue + "?city=grozny")

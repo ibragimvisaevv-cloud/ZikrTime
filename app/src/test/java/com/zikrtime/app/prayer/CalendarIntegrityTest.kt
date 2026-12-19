@@ -18,6 +18,24 @@ class CalendarIntegrityTest {
     private val leap = YearMonth.of(2028, 2)
     private val clock = "06:03,07:23,12:30,14:23,16:26,17:55"
 
+    @Test fun chechenEditionIsScopedByTerritoryAndYear() {
+        val date = LocalDate.of(2026, 5, 1)
+        for (cityId in listOf("grozny", "gudermes")) {
+            assertTrue(RegionalFeeds.republicCalendar(cityId, date))
+            assertTrue(RegionalFeeds.source(cityId, date)!!.url.endsWith("#page=4"))
+            assertFalse(RegionalFeeds.republicCalendar(cityId, date.plusYears(1)))
+        }
+        assertFalse(RegionalFeeds.republicCalendar("magas", date))
+        assertNull(RegionalFeeds.source("gudermes", date.plusYears(1)))
+        assertFalse(RegionalFeeds.allowRemote("gudermes", YearMonth.from(date)))
+        val file = java.io.File("src/main/assets/prayer/regional.tsv")
+        val times = file.useLines { it.filter { line -> line.startsWith("grozny\t") }.toList() }
+        assertEquals(365, times.size)
+        assertTrue(times.contains("grozny\t2026-05-01\t03:23\t04:46\t12:30\t16:02\t19:02\t20:35"))
+        val gudermes = java.io.File("src/main/assets/prayer/published-2026.tsv")
+        assertEquals(times.map { it.replaceFirst("grozny", "gudermes") }, gudermes.readLines().filter { it.startsWith("gudermes\t") })
+    }
+
     @Test fun brokenOrIncompleteMonthsCannotReplaceVerifiedCalendar() {
         val raw = (1..29).joinToString("\n") { "${leap.atDay(it)},$clock" }
         val good = RegionalTimes.decodeMonth(raw, leap)
