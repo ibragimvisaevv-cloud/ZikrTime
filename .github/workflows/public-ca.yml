@@ -1,0 +1,32 @@
+name: Public CA calendars
+on:
+  push:
+    branches: [ci/dec-ca]
+    paths: ['tools/public-ca/**', '.github/workflows/public-ca.yml']
+permissions:
+  contents: write
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 tools/public-ca/collect.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: CA-official-data
+          path: snapshots/
+      - if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add review/ca/
+          git commit -m "Archive normalized public CA calendars, collection records and source locations"
+          gh auth setup-git
+          git push origin HEAD:refs/heads/ci/dec-ca
