@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="azkar_marked">Белгіленді %1$d / %2$d</string>
+    <string name="azkar_missing">Алғашқы белгіленбеген зікірге өту</string>
+    <string name="azkar_day_change">Бұл зікірлерді басқа күні оқи бастадыңыз. Сақталған жерден жалғастыруға немесе осы бөлімдегі санақты нөлге түсіріп, қайта бастауға болады.</string>
+    <string name="azkar_resume_day">Оқуды жалғастыру</string>
+    <string name="azkar_restart_day">Қайта бастау</string>
+    <string name="azkar_meaning_note">Бұл мағыналық аударма. Транскрипция оқуға көмектеседі, бірақ араб тіліндегі дыбысталуын толық жеткізбейді.</string>
+</resources>
