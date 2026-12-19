@@ -394,13 +394,17 @@ object Store {
         }
     }
 
-    /** A new phrase starts its own count. Daily totals and the selected goal are kept. */
-    fun selectTasbihPhrase(index: Int) {
-        if (index == tasbihPhrase) return
-        prefs.edit().putInt(K_TASBIH_PHRASE, index).putInt(K_TASBIH_COUNT, 0).apply()
+    /** The chooser writes only on confirmation. Changing just the goal keeps all repetitions. */
+    fun selectTasbihPhrase(index: Int, goal: Int) {
+        val reset = index != tasbihPhrase
+        if (!reset && goal == tasbihTarget) return
+        val editor = prefs.edit().putInt(K_TASBIH_PHRASE, index).putInt(K_TASBIH_TARGET, goal)
+        if (reset) editor.putInt(K_TASBIH_COUNT, 0)
+        editor.apply()
         androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot {
             cache[K_TASBIH_PHRASE] = index
-            cache[K_TASBIH_COUNT] = 0
+            cache[K_TASBIH_TARGET] = goal
+            if (reset) cache[K_TASBIH_COUNT] = 0
         }
     }
 

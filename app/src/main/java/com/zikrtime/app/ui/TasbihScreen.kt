@@ -171,19 +171,26 @@ fun TasbihScreen(entered: Boolean) {
             }
         }
         TasbihPanel.PHRASES -> HorizonSheet(stringResource(R.string.tb_choose_phrase), { panel = null }) {
+            // Preview the selection until Done. Back, dismissing the sheet or
+            // trying another phrase and returning must not erase a saved count.
+            var pendingPhrase by rememberSaveable(phrase) { mutableStateOf(phrase) }
+            var pendingGoal by rememberSaveable(goal) { mutableStateOf(goal) }
             Text(stringResource(R.string.tb_phrase_change_hint), style = MaterialTheme.typography.bodySmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TASBIH_NAMES.forEachIndexed { index, (name, meaningId) ->
                     val label = stringResource(name)
                     val description = "$label. " + stringResource(meaningId)
-                    FilterChip(selected = index == phrase, onClick = {
-                        Store.selectTasbihPhrase(index)
+                    FilterChip(selected = index == pendingPhrase, onClick = {
+                        pendingPhrase = index
                     }, label = { Text(label) }, modifier = Modifier.testTag("tasbih_phrase_$index")
                         .semantics { contentDescription = description })
                 }
             }
-            TasbihGoalChoices(goal)
-            PrimaryButton(stringResource(R.string.action_done), onClick = { panel = null },
+            TasbihGoalChoices(pendingGoal) { pendingGoal = it }
+            PrimaryButton(stringResource(R.string.action_done), onClick = {
+                Store.selectTasbihPhrase(pendingPhrase, pendingGoal)
+                panel = null
+            },
                 modifier = Modifier.fillMaxWidth().testTag("tasbih_quick_done"))
         }
         TasbihPanel.RESET -> HorizonDialog(onDismissRequest = { panel = null },
@@ -207,12 +214,12 @@ fun TasbihScreen(entered: Boolean) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TasbihGoalChoices(goal: Int) {
+private fun TasbihGoalChoices(goal: Int, onSelect: (Int) -> Unit = { Store.tasbihTarget = it }) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.tasbih_target), style = MaterialTheme.typography.titleMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(33, 99, 100, 0).forEach { value ->
-                FilterChip(selected = value == goal, onClick = { Store.tasbihTarget = value },
+                FilterChip(selected = value == goal, onClick = { onSelect(value) },
                     label = { Text(if (value == 0) stringResource(R.string.tb_unlimited) else value.toString()) },
                     modifier = Modifier.testTag("tasbih_target_$value"))
             }

@@ -221,6 +221,7 @@ def mixed():
  tap('tasbih_quick_done',2)
  time.sleep(.65)
  check('dial_opens_no_count',before,value())
+ if 'preview' in sys.argv:preview_cancel()
  reset(True)
  check('reset_cancelled',before,value())
  reset()
@@ -428,6 +429,66 @@ def avsync():
    if enabled and len(hits)==len(changes)==4:
     check(name+'_sync',True,all(-.15<q-p<.35 for p,q in zip(changes,hits)))
 
+
+def preview_cancel():
+ expected=(value(),prefs().get('tasbih_phrase','0'),prefs().get('tasbih_target','33'))
+ choose('count')
+ tap('tasbih_phrase_2',3)
+ tap('tasbih_target_99',3)
+ snap('12-pending',ui())
+ back()
+ time.sleep(.8)
+ after=(value(),prefs().get('tasbih_phrase','0'),prefs().get('tasbih_target','33'))
+ check('changing_mind_keeps_progress',expected,after)
+ check('closed_without_reset',expected[0],counter())
+
+def layouts():
+ global page,W,H
+ def view(lang,name,n):
+  xml=Path('app/src/main/res')/('values' if lang=='en' else 'values-'+lang)/'strings.xml'
+  data={e.get('name'):e.text.replace("\\'","'") for e in ET.parse(xml).getroot().findall("string") if e.get('name','').startswith('zikr_')}
+  info=read_js(page,"""(()=>{
+   function box(id){
+    const e=document.getElementById(id),r=e.getBoundingClientRect();
+    let x=r.left+r.width/2,y=r.top+r.height/2;
+    return {text:e.textContent.trim(),x:r.x,y:r.y,w:r.width,h:r.height,end:r.bottom,right:r.right,hit:document.elementFromPoint(x,y)?.id};
+   }
+   return {word:box('arabic'),name:box('transcription'),meaning:box('translation'),dial:box('count'),
+    goal:box('goal'),dialBounds:box('dial'),width:document.body.clientWidth,height:document.body.clientHeight,
+    lang:document.documentElement.lang};
+  })()""")
+  entry=dict(requested=lang,phrase=n+1,kind=name,actual=info)
+  layouts_data.append(entry)
+  (folder/'geometry.json').write_text(json.dumps(layouts_data,indent=2,ensure_ascii=False))
+  ah=info['height'];aw=info['width']
+  check(name+'_locale',lang,info['lang'].split('-')[0])
+  for k,key in [('name','name'),('meaning','meaning')]:
+   check(name+'_'+k,data['zikr_'+str(n+1)+'_'+key],info[k]['text'])
+  for k in ['word','name','meaning','dial','goal']:
+   hit='dial-control' if k in ['dial','goal'] else 'phrase-control'
+   check(name+'_hit_'+k,hit,info[k]['hit'])
+   check(name+'_bounds_'+k,True,info[k]['x']>=-1 and info[k]['right']<=aw+1 and info[k]['y']>0 and info[k]['end']<ah)
+  check(name+'_caption_above_beads',True,info['meaning']['end']<=ah*.48)
+  check(name+'_digits',True,info['dial']['w']<info['dialBounds']['w']*.93)
+  snap(name)
+ layouts_data=[]
+ for n in range(6):
+  choose('count')
+  tap('tasbih_phrase_'+str(n),4)
+  tap('tasbih_quick_done',4)
+  time.sleep(1)
+  view('ru','20-ru-'+str(n+1),n)
+ for code in ('en','az','tr','uz','kk','tg','ky','ru'):
+  page.close()
+  sh('am','start','-S','-W','-n',P+'/.MainActivity','--es','qa_screen','tasbih','--es','qa_lang',code,'--ez','qa_onboarded','true')
+  time.sleep(1)
+  page=connect_scene()
+  for _ in range(60):
+   if read_js(page,"document.body.dataset.entry")=='ready':break
+   time.sleep(.2)
+  time.sleep(.65)
+  view(code,'21-'+code+'-6',5)
+
 init=time.monotonic()
 failures=[]
 try:
@@ -437,7 +498,10 @@ try:
  burst()
  if 'stress' in sys.argv:
   thousand()
-  avsync()
+  try: avsync()
+  except Exception as media_error:
+   event('media_error',why=str(media_error)[:1100]);failures.append('audio_capture')
+ if 'layouts' in sys.argv:layouts()
  if failures:raise AssertionError(str(failures))
 except Exception as e:
  traceback.print_exc()
