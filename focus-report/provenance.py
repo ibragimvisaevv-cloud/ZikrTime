@@ -8,7 +8,7 @@ html0=['''<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewp
 <style>body{margin:auto;padding:3vw;background:#f8f6f1;max-width:1120px;color:#143233;font:16px/1.5 system-ui,sans-serif}h1{font-size:clamp(28px,5vw,62px);letter-spacing:-.04em;margin-bottom:8px}article{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:18px}article a{background:#fff;padding:6px;border-radius:12px;overflow-wrap:anywhere;font-size:13px}a{color:#0a7068;text-underline-offset:3px}img{width:100%;height:auto;border-radius:9px}hr{border:none;border-top:1px solid #c0cccc}nav{display:flex;flex-wrap:wrap;gap:14px;padding-block:16px}summary{cursor:pointer;color:#0a7068;margin-block:12px}code{overflow-wrap:anywhere}table{width:100%;border-collapse:collapse;font-size:14px}td{padding:10px;border-bottom:1px solid #d5dad6}.warning{color:#8f2f28}.success{color:#006852}</style><h1>ZikrTime · Лимиты</h1>
 <p>Android 15 · подписанная версия 0.8.28 (58) · одноразовые профили Грозного без доступа к сети.</p>
 <p>Два выбранных приложения Fixture blue и Fixture green делят лимит. Fixture control не выбрано. Для просмотра откройте нужный фрагмент и нажмите на кадр. Подробные результаты с фактическим временем доступны в журнале каждого устройства.</p>
-<nav><a href="checks.csv">Реестр проверок CSV</a><a href="events.csv">Журнал событий CSV</a><a href="runs.csv">Версии и задания GitHub</a><a href="frames.csv">Размеры кадров</a></nav>
+<nav><a href="checks.csv">Реестр проверок CSV</a><a href="events.csv">Журнал событий CSV</a><a href="runs.csv">Версии и задания GitHub</a><a href="frames.csv">Размеры кадров</a><a href="timings.csv">Замеры времени</a></nav>
 <p>Все устройства созданы с пустым хранилищем. Профиль «Разрешения через настройки Android» проверяет нажатия в системных окнах. Для остальных сценариев права выдаются средствами Android на эмуляторе. Устройство принимает команды по ADB, у приложения нет выхода в интернет. Проверки работают без доступа к хранилищу ZikrTime. Подпись проверена до установки. Хэш установленного файла сверен с исходным.</p>
 <p>Один режим использует службу специальных возможностей, другой работает с разрешением на показ поверх окон. Во время выгрузки дерева UI Automator Android может временно отсоединить службу. Для проверки показаны отдельные кадры до, во время и после выгрузки.</p>''']
 esc=html.escape
@@ -16,6 +16,7 @@ csvrows=[]
 coverage=[]
 verifyjob=[]
 frames=[]
+timings=[]
 hashes=set()
 known='fc1c65dec3d69679f89a8a351f3c7ce95bb09407bda861cd1e9c1adcb9b69bc5'
 for folder in groups:
@@ -61,6 +62,14 @@ for folder in groups:
  pic('Минимальный дневной лимит 10 минут','03-minimum')
  check('Слайдер показывает десять минут',any(e['action']=='limit-controls' and any(re.match(r'^10\s*мин',s) for s in e['texts']) for e in events),'events.json · limit-controls',complete)
  if tag.startswith('signed-focus-'):
+  # These intervals are measured independently, not inferred from the Android label.
+  elapsed=yt('segment','all')
+  if elapsed and len(elapsed[-1])==3:
+   segments=elapsed[-1]
+   validation.append('Основной интервал до первой блокировки. Fixture blue — '+str(segments[0][1])+' с, контроль — '+str(segments[1][1])+' с, Fixture green — '+str(segments[2][1])+' с. Первичные открытия приложений до начала измерения также входят в системную статистику.')
+   for pkg,amount in segments:timings.append([tag,'До первого лимита',pkg,amount])
+  for sec in yt('second-limit','elapsed'):
+   timings.append([tag,'Последний непрерывный интервал до повторной блокировки после проверки доступа и перезапуска','dev.zikraudit.green',sec])
   pic('Пробная блокировка и обычная кнопка завершения','06-demo')
   pic('Третье приложение вне лимита','07-unselected')
   pic('Суммарный лимит исчерпан','08-exhausted')
@@ -154,6 +163,8 @@ for folder in groups:
   import subprocess as sp, base64
   data=sp.check_output(['java','-Djava.awt.headless=true','-cp','focus-report','Thumb',str(file)])
   print('PAIR',tag,name,base64.b64encode(data).decode())
+with (root/'timings.csv').open('w',encoding='utf-8-sig',newline='') as f:
+ w=csv.writer(f);w.writerow(['Профиль','Интервал','Пакет','Секунды']);w.writerows(timings)
 with (root/'frames.csv').open('w',encoding='utf-8-sig',newline='') as f:
  w=csv.writer(f);w.writerow(['Профиль','Кадр','Секунды','Ширина','Высота','Байты']);w.writerows(frames)
 print('SIZES',collections.Counter((x[0],x[3],x[4]) for x in frames))
