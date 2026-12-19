@@ -1,9 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
+if [ "$PROFILE" = rotation ]; then
+  exec bash tools/focus/run.sh
+fi
 mkdir -p evidence
 test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1 || adb shell getprop ro.boot.qemu | grep -qw 1
-adb root
-adb wait-for-device
+for n in 1 2 3; do
+  adb wait-for-device
+  adb root || true
+  sleep 2
+  adb wait-for-device
+  if [ "$(adb shell id -u | tr -d '\r')" = 0 ]; then break; fi
+done
+test "$(adb shell id -u | tr -d '\r')" = 0
 adb shell iptables -P OUTPUT DROP
 adb shell iptables -A OUTPUT -o lo -j ACCEPT
 adb shell ip6tables -P OUTPUT DROP

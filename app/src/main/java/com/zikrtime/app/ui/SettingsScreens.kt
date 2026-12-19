@@ -28,7 +28,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -298,6 +300,7 @@ fun CityPicker(onPicked: (City) -> Unit) {
     val noPermission = stringResource(R.string.city_locate_denied)
     val myLocation = stringResource(R.string.city_my_location)
     val focusManager = LocalFocusManager.current
+    val searchKeyboard = LocalSoftwareKeyboardController.current
     val firstResult = remember { BringIntoViewRequester() }
     var editing by remember { mutableStateOf(false) }
     val keyboardHeight = WindowInsets.ime.getBottom(LocalDensity.current)
@@ -344,9 +347,20 @@ fun CityPicker(onPicked: (City) -> Unit) {
         label = { Text(stringResource(R.string.city_search)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+        // Keep the search field focused until Enter is released. Transferring focus on
+        // key-down can route the key-up click to the geolocation permission button.
+        keyboardActions = KeyboardActions(onSearch = { searchKeyboard?.hide() }),
         shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth().testTag("city_search").onFocusChanged { editing = it.isFocused },
+        modifier = Modifier.fillMaxWidth().testTag("city_search")
+            .onFocusChanged { editing = it.isFocused }
+            .onPreviewKeyEvent { event ->
+                val key = event.nativeKeyEvent
+                if (key.keyCode == android.view.KeyEvent.KEYCODE_ENTER ||
+                    key.keyCode == android.view.KeyEvent.KEYCODE_NUMPAD_ENTER) {
+                    if (key.action == android.view.KeyEvent.ACTION_UP) searchKeyboard?.hide()
+                    true
+                } else false
+            },
     )
 
     val q = query.trim()
