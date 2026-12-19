@@ -1,0 +1,61 @@
+name: Re-export immutable Android calendars and verify the matching Swift digests
+on:
+  push:
+    branches: [ci/dec-calendar-backup]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  calculate:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { version: 57, sha: d9605b6e9209776ccafd8632244efcdce30ed782 }
+          - { version: 58, sha: f25238fd106ff179afc6f06f7112f6c745418af7 }
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: scripts
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: app-source
+          ref: ${{ matrix.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run actual calculator on both snapshots
+        working-directory: app-source
+        run: |
+          set -euo pipefail
+          cp ../scripts/settings.gradle.kts settings.gradle.kts
+          mkdir -p app/src/test/java/com/zikrtime/app/prayer
+          cp ../scripts/audit-proof/test-${{ matrix.version }}.kt app/src/test/java/com/zikrtime/app/prayer/AuditCalendarExport.kt
+          bash gradlew --console=plain :app:testDebugUnitTest --tests '*AuditCalendarExport'
+          cat app/build/audit/counts.txt
+          git rev-parse HEAD > app/build/audit/version.txt
+          head -2 app/build/audit/daily.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: calendar-${{ matrix.version }}
+          path: app-source/app/build/audit/
+          if-no-files-found: error
+      - name: Compare 58 to original Android and iPhone simulator hashes including offsets and day shifts
+        if: matrix.version == 58
+        run: |
+          cd scripts
+          python3 - <<'PY'
+          import sys,pathlib
+          sys.path.insert(0,"audit-proof")
+          from compare_calendar import digest
+          hashes=digest("../app-source/app/build/audit/daily.csv")
+          expected=dict(line.strip().split() for line in pathlib.Path('audit-proof/android-expected.txt').read_text().splitlines())
+          bad=[i for i in sorted(set(hashes)|set(expected)) if expected.get(i)!=hashes.get(i)]
+          print('exact',146-len(bad),'different',bad)
+          assert not bad
+          PY
