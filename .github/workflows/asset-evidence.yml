@@ -18,14 +18,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          for variant in refresh; do
-            gh run download 50547926729 -n "asset-$variant" -D "snapshots/$variant"
+          for variant in reader recheck; do
+            gh run download 50548885917 -n "asset-$variant" -D "snapshots/$variant"
           done
       - run: |
           set -euo pipefail
           sudo apt-get -qq update
           sudo apt-get -qq install webp >/dev/null
-          for variant in refresh; do
+          for variant in reader recheck; do
             root=snapshots/$variant
             dest=evidence/$variant
             mkdir -p "$dest"
