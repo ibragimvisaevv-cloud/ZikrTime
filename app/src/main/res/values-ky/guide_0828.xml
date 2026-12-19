@@ -16,6 +16,6 @@
     <string name="guide_visual_quran_control2">Аятты кайталоо</string>
     <string name="guide_visual_quran_control3">Кыстармалар жана эскертмелер</string>
     <string name="guide_visual_quran_step1">«Куран» бөлүмүндө «Окуу» же «Угуу» тандаңыз. Окуу үчүн керектүү сүрөнү басыңыз.</string>
-    <string name="guide_visual_quran_step2">Аятты басып, «Бул аятты угуу» тандаңыз. Панелде ылдамдык менен кайталоо санын белгилеңиз.</string>
-    <string name="guide_visual_quran_step3">Ушул аят панелин ылдый жылдырыңыз: ордун сактап же эскертме жаза аласыз. Аят текстте белгиленип калат.</string>
+    <string name="guide_visual_quran_step2">Аятты басыңыз. Ойноткучтагы угуу жөндөөлөрүн ачып, кайталоо санын тандаңыз.</string>
+    <string name="guide_visual_quran_step3">Аятты кыстармаларга кошуу же эскертме жазуу үчүн аны басып туруңуз.</string>
 </resources>

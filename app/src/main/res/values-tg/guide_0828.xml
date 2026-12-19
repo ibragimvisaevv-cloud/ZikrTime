@@ -16,6 +16,6 @@
     <string name="guide_visual_quran_control2">Такрори оят</string>
     <string name="guide_visual_quran_control3">Хатчӯбҳо ва қайдҳо</string>
     <string name="guide_visual_quran_step1">Дар бахши «Қуръон» хондан ё шуниданро интихоб кунед. Барои хондан сураи лозимиро пахш кунед.</string>
-    <string name="guide_visual_quran_step2">Оятро пахш карда, «Шунидани ин оят»-ро интихоб кунед. Дар панел суръат ва шумораи такрорро интихоб кунед.</string>
-    <string name="guide_visual_quran_step3">Дар ҳамин панели оят поён ҳаракат кунед: ҷойро сабт ё қайд нависед. Оят дар матн ишорашуда мемонад.</string>
+    <string name="guide_visual_quran_step2">Оятро ламс кунед. Дар плеер танзимоти шуниданро кушоед ва шумораи такрорҳоро интихоб кунед.</string>
+    <string name="guide_visual_quran_step3">Барои гузоштани хатчӯб ё навиштани ёддошт оятро пахш карда нигоҳ доред.</string>
 </resources>

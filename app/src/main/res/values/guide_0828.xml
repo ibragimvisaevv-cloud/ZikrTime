@@ -16,6 +16,6 @@
     <string name="guide_visual_quran_control2">Repeat a verse</string>
     <string name="guide_visual_quran_control3">Bookmarks and notes</string>
     <string name="guide_visual_quran_step1">In Quran, choose Read or Listen. To read, tap the surah you want.</string>
-    <string name="guide_visual_quran_step2">Tap a verse, then Listen to this verse. Choose the speed and number of repeats in the panel.</string>
-    <string name="guide_visual_quran_step3">In the same verse panel, scroll down to save a bookmark or write a note. Saved verses are marked in the text.</string>
+    <string name="guide_visual_quran_step2">Tap a verse. Open the playback settings in the player and choose how many times to repeat it.</string>
+    <string name="guide_visual_quran_step3">Touch and hold a verse to bookmark it or add a note.</string>
 </resources>

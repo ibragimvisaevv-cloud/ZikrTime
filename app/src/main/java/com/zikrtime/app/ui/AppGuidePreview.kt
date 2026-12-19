@@ -60,13 +60,14 @@ internal fun AppGuidePreview(topic: GuideTopic, step: Int, modifier: Modifier = 
         }
     }
     val frame = frames?.get(topic.key)?.getOrNull(step)
+    var unavailable by remember(frame?.image) { mutableStateOf(false) }
     var zoom by rememberSaveable(topic.key, step) { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.guide_visual_example), style = MaterialTheme.typography.labelMedium,
                 color = colors.onSurfaceVariant, modifier = Modifier.weight(1f))
-            TextButton(onClick = { zoom = true }, enabled = frame != null,
+            TextButton(onClick = { zoom = true }, enabled = frame != null && !unavailable,
                 modifier = Modifier.testTag("guide_zoom")) {
                 Text(stringResource(R.string.guide_visual_enlarge))
             }
@@ -76,11 +77,12 @@ internal fun AppGuidePreview(topic: GuideTopic, step: Int, modifier: Modifier = 
                 // A full phone screenshot stays visible as a map of the screen.
                 // Enlargement is explicit; the user need not hunt for a marker below a giant image.
                 val width = minOf(maxWidth, imageHeight * frame.aspectRatio)
-                Surface(onClick = { zoom = true }, shape = RoundedCornerShape(16.dp),
+                Surface(onClick = { zoom = true }, enabled = !unavailable, shape = RoundedCornerShape(16.dp),
                     border = BorderStroke(1.dp, colors.outlineVariant),
                     modifier = Modifier.width(width).height(width / frame.aspectRatio).testTag("guide_screenshot")) {
                     ScreenshotWithTarget(frame, step + 1, topic.key,
-                        Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)))
+                        Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)),
+                        onUnavailable = { unavailable = it })
                 }
             }
         } else {
@@ -92,13 +94,16 @@ internal fun AppGuidePreview(topic: GuideTopic, step: Int, modifier: Modifier = 
             }
         }
     }
-    if (zoom && frame != null) {
+    if (zoom && frame != null && !unavailable) {
         GuideImageZoom(frame, step + 1, topic, onClose = { zoom = false })
     }
 }
 
 @Composable
-private fun ScreenshotWithTarget(frame: GuideScreenshot, number: Int, topic: String, modifier: Modifier) {
+private fun ScreenshotWithTarget(
+    frame: GuideScreenshot, number: Int, topic: String, modifier: Modifier,
+    onUnavailable: (Boolean) -> Unit = {},
+) {
     var loaded by remember(frame.image) { mutableStateOf(false) }
     var failed by remember(frame.image) { mutableStateOf(false) }
     val description = stringResource(R.string.guide_visual_highlight, number)
@@ -106,25 +111,41 @@ private fun ScreenshotWithTarget(frame: GuideScreenshot, number: Int, topic: Str
     BoxWithConstraints(modifier.background(Color(0xFF151913))) {
         AsyncImage(model = "file:///android_asset/${frame.assetPath}", contentDescription = null,
             contentScale = ContentScale.FillBounds,
-            onSuccess = { loaded = true; failed = false }, onError = { failed = true },
+            onSuccess = { loaded = true; failed = false; onUnavailable(false) },
+            onError = { loaded = false; failed = true; onUnavailable(true) },
             modifier = Modifier.fillMaxSize().then(if (loaded) Modifier.testTag("guide_image_${topic}_$number") else Modifier))
         if (loaded) {
             val target = frame.target
             Canvas(Modifier.fillMaxSize().testTag("guide_hotspot").semantics { contentDescription = description }) {
-                val l = target.left * size.width
-                val t = target.top * size.height
-                val r = target.right * size.width
-                val b = target.bottom * size.height
+                // The measured bounds may enclose just the glyphs. Draw outside them.
+                val margin = 3.dp.toPx()
+                val l = (target.left * size.width - margin).coerceAtLeast(0f)
+                val t = (target.top * size.height - margin).coerceAtLeast(0f)
+                val r = (target.right * size.width + margin).coerceAtMost(size.width)
+                val b = (target.bottom * size.height + margin).coerceAtMost(size.height)
                 drawRoundRect(Color.Black.copy(alpha = .7f), Offset(l, t), Size(r - l, b - t),
                     cornerRadius = CornerRadius(8.dp.toPx()), style = Stroke(5.dp.toPx()))
                 drawRoundRect(accent, Offset(l, t), Size(r - l, b - t),
                     cornerRadius = CornerRadius(8.dp.toPx()), style = Stroke(2.5.dp.toPx()))
             }
-            val badge = 28.dp
-            val x = (maxWidth * target.left).coerceIn(2.dp, (maxWidth - badge - 2.dp).coerceAtLeast(2.dp))
-            val y = (maxHeight * target.top - badge / 2).coerceIn(2.dp, (maxHeight - badge - 2.dp).coerceAtLeast(2.dp))
-            Box(Modifier.offset(x, y).size(badge).background(accent, CircleShape), contentAlignment = Alignment.Center) {
-                Text(number.toString(), style = MaterialTheme.typography.labelLarge, color = Color(0xFF191A13))
+            // The marker must never cover the action it explains, even in a thumbnail.
+            // Coordinates belong to the capture, regardless of the guide's UI direction.
+            val badge = 26.dp
+            val gap = 7.dp
+            val upper = maxHeight * target.top - badge - gap
+            val lower = maxHeight * target.bottom + gap
+            val y = when {
+                upper >= 3.dp -> upper
+                lower + badge <= maxHeight - 3.dp -> lower
+                else -> null // A tall control still has its outline and numbered caption.
+            }
+            if (y != null && maxWidth >= badge + 8.dp) {
+                val x = (maxWidth * target.left).coerceIn(4.dp, maxWidth - badge - 4.dp)
+                Box(Modifier.absoluteOffset(x, y).size(badge).background(accent, CircleShape),
+                    contentAlignment = Alignment.Center) {
+                    Text(number.toString(), style = MaterialTheme.typography.labelLarge,
+                        color = Color(0xFF191A13), maxLines = 1)
+                }
             }
         } else if (failed) {
             Text(stringResource(R.string.guide_visual_unavailable), color = Color.White,

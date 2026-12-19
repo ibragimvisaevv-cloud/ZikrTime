@@ -16,6 +16,6 @@
     <string name="guide_visual_quran_control2">Ayəni təkrarlamaq</string>
     <string name="guide_visual_quran_control3">Əlfəcinlər və qeydlər</string>
     <string name="guide_visual_quran_step1">Quran bölməsində Oxu və ya Dinlə seçin. Oxumaq üçün istədiyiniz surəyə toxunun.</string>
-    <string name="guide_visual_quran_step2">Ayəyə toxunun, sonra Bu ayəni dinlə seçin. Paneldə sürəti və təkrar sayını seçin.</string>
-    <string name="guide_visual_quran_step3">Eyni ayə panelində aşağı sürüşdürün: burada əlfəcin və ya qeyd əlavə edə bilərsiniz. Ayə mətndə işarələnəcək.</string>
+    <string name="guide_visual_quran_step2">Ayəyə toxunun. Pleyerdə dinləmə ayarlarını açın və təkrar sayını seçin.</string>
+    <string name="guide_visual_quran_step3">Ayəni əlfəcinlərə əlavə etmək və ya qeyd yazmaq üçün üzərinə basıb saxlayın.</string>
 </resources>
