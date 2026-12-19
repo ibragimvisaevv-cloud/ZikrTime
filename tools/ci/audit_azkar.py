@@ -24,7 +24,16 @@ def fast_scroll(down=True):
     time.sleep(.95)
 def button(id,name=None):
     assert id in {'azkar_source','azkar_count','azkar_next','azkar_previous','azkar_morning_tab','azkar_evening_tab','reader_options','azkar_resume_day','azkar_restart_day'},id
-    ctl=locate_control(id)
+    # Android Compose Dialog is a separate root. Its resource IDs may be absent.
+    # Strict text lookup remains scoped to this package, with no external links.
+    dialog_labels={'azkar_resume_day':'Продолжить чтение','azkar_restart_day':'Начать заново'}
+    if id in dialog_labels:
+        t=ui()
+        assert 'Утренние азкары' in texts(t)
+        assert all(label in texts(t) for label in dialog_labels.values())
+        ctl=locate_control(dialog_labels[id],'text')
+    else:
+        ctl=locate_control(id)
     assert ctl.get('package')==PKG and ctl.get('enabled')!='false',(id,ctl.attrib)
     x,y,r,b=bounds(ctl)
     if name:screenshot(name)
@@ -141,8 +150,16 @@ def languages_and_rotation():
     put_pref('appearance','string','dark')
     start_route()
     hit('reader_options')
-    t=capture('text-size',observe('reader_scale'))
-    l,u,r,b=visible_bounds(t,find_control(t,'reader_scale'))
+    t=capture('text-size')
+    assert '85%' in texts(t) and '150%' in texts(t),texts(t)[:8]
+    slider=find_control(t,'reader_scale')
+    if slider is None:
+        candidates=[n for n in t.iter('node') if n.get('class')=='android.widget.SeekBar' and n.get('package')==PKG]
+        assert len(candidates)==1,'Expected unique slider'
+        slider=candidates[0]
+    assert slider.get('package')==PKG
+    l,u,r,b=visible_bounds(t,slider)
+    assert r-l>80 and b>u
     shell('input','tap',r-10,(b+u)//2)
     time.sleep(.8)
     capture('maximum')
