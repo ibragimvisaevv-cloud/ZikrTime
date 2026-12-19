@@ -62,7 +62,7 @@ fun HorizonSection(title: String, subtitle: String? = null, image: Int, heroHeig
                 Image(painterResource(image), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             }
             Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(
-                Color(0xA1171B18), Color(0x18171B18), Color(0xD9171B18)))))
+                Color(0xAB0A1F25), Color(0x920B1B1F), Color(0xC4171B18)))))
         }
         Column(Modifier.fillMaxSize().drawWithContent {
             // Only the landscape reaches behind system icons; scrolling labels stop below them.
@@ -77,7 +77,7 @@ fun HorizonSection(title: String, subtitle: String? = null, image: Int, heroHeig
                             modifier = Modifier.weight(1f), color = Porcelain)
                         ThemeQuickButton(compact = true, onLandscape = true)
                     }
-                    if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Porcelain.copy(alpha = .88f))
+                    if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Porcelain)
                     hero()
                 }
             }

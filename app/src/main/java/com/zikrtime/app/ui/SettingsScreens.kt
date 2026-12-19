@@ -97,7 +97,6 @@ fun MoreScreen() {
         heroHeight = 220.dp,
         hero = {
             Spacer(Modifier.height(8.dp))
-            Text(sectionCopy(SectionClarity.Appearance), style = MaterialTheme.typography.labelLarge, color = Porcelain)
             AppearanceSegments()
         }) {
         ZCard(padding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
@@ -149,7 +148,8 @@ fun MoreScreen() {
                 onClick = { nav.open(Screen.LANGUAGE) },
             )
         }
-        ZCard {
+        ZCard(onClick = { nav.open(Screen.PROGRESS) },
+            modifier = Modifier.testTag("settings_personal_progress").semantics { testTagsAsResourceId = true }) {
             PersonalProgressSetting()
             TextButton(onClick = { nav.open(Screen.PROGRESS) }) {
                 Text(stringResource(R.string.progress_settings))
@@ -163,7 +163,6 @@ fun MoreScreen() {
             Triple(R.string.places_title, R.drawable.ic_mosque, Screen.PLACES),
             Triple(R.string.ramadan_title, R.drawable.ic_prayer_isha, Screen.RAMADAN),
             Triple(R.string.zakat_title, R.drawable.ic_calc, Screen.ZAKAT),
-            Triple(R.string.progress_title, R.drawable.ic_nav_knowledge, Screen.PROGRESS),
         )
         ZCard(padding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
             destinations.forEach { (title, icon, screen) ->

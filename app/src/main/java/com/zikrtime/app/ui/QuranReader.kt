@@ -419,8 +419,9 @@ internal fun QuranReader(book: QuranBook, surahId: Int, firstAyah: Int, scale: F
         }
     }, passage = {
         QuranPageFrame(Modifier.fillMaxWidth().weight(1f)) {
-            Column(Modifier.fillMaxSize().padding(horizontal = if (compact) 12.dp else 18.dp)) {
-                if (!compact) QuranSurahHeading(surah, Modifier.fillMaxWidth())
+            Column(Modifier.fillMaxSize().padding(horizontal = if (compact) 12.dp else 18.dp, vertical = 11.dp)) {
+                if (!compact) QuranSurahHeading(surah, Modifier.fillMaxWidth(),
+                    compact = startAyah > 1 || configuration.screenHeightDp < 800)
                 if (wholeSurah) {
                     // Source text and offsets stay exact. The frame has no fake Mushaf page numbers.
                     LazyColumn(

@@ -182,7 +182,7 @@ fun FocusScreen() {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f)) {
                     Text(sectionCopy(SectionClarity.DailyTime), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(durationText(Store.dailyLimitMinutes.toLong()), style = MaterialTheme.typography.headlineSmall)
+                    Text(durationText(allowed.toLong()), style = MaterialTheme.typography.headlineSmall)
                 }
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.focus_today), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

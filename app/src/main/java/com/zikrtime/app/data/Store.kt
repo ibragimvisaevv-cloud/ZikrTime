@@ -500,6 +500,16 @@ object Store {
 
     fun putRaw(key: String, value: String) = put(key, value)
 
+    /** Commit a downloaded payload and its timestamp as one SharedPreferences edit.
+     * Like putRaw, this must be called on the main thread. */
+    fun putRawBatch(items: Map<String, String>) {
+        if (items.isEmpty() || items.all { (key, value) -> cache[key] == value }) return
+        val editor = prefs.edit()
+        items.forEach { (key, value) -> editor.putString(key, value) }
+        editor.apply()
+        cache.putAll(items)
+    }
+
     /** Удаляет сохранённые ключи с этим префиксом, кроме перечисленных. */
     fun removeRawExcept(prefix: String, keep: Set<String>) {
         val editor = prefs.edit()

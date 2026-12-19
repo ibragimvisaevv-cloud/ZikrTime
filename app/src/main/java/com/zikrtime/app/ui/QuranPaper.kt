@@ -53,8 +53,11 @@ private val NightPaper = QuranPaperColors(
     selection = Color(0xFF4C4534),
 )
 
+private val LocalReadingPaper = compositionLocalOf<QuranPaperColors?> { null }
+
 @Composable
-internal fun quranPaperColors(): QuranPaperColors = if (LocalDarkTheme.current) NightPaper else DayPaper
+internal fun quranPaperColors(): QuranPaperColors =
+    LocalReadingPaper.current ?: if (LocalDarkTheme.current) NightPaper else DayPaper
 
 private val LocalPaperMode = compositionLocalOf { "app" }
 private val LocalPaperChange = compositionLocalOf<(String) -> Unit> { {} }
@@ -64,10 +67,11 @@ internal fun QuranReadingTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val prefs = remember(context) { QuranProgress(context) }
     val mode = remember(prefs) { mutableStateOf(prefs.paperTheme) }
+    val appDark = LocalDarkTheme.current
     val dark = when (mode.value) {
         "light" -> false
         "dark" -> true
-        else -> LocalDarkTheme.current
+        else -> appDark
     }
     val p = if (dark) NightPaper else DayPaper
     val scheme = MaterialTheme.colorScheme.copy(
@@ -87,11 +91,17 @@ internal fun QuranReadingTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = scheme) {
         CompositionLocalProvider(
             LocalContentColor provides p.ink,
-            LocalDarkTheme provides dark,
+            LocalReadingPaper provides p,
             LocalPaperMode provides mode.value,
             LocalPaperChange provides { value: String -> prefs.paperTheme = value; mode.value = value },
-            content = content,
-        )
+        ) {
+            // A recreated Activity can paint system bars with the app background. Match its
+            // icon contrast and reserve system insets, even if the chosen page is darker.
+            Box(Modifier.fillMaxSize().background(if (appDark) NightPaper.canvas else DayPaper.canvas)
+                .windowInsetsPadding(WindowInsets.systemBars)) {
+                Box(Modifier.fillMaxSize().background(p.canvas)) { content() }
+            }
+        }
     }
 }
 

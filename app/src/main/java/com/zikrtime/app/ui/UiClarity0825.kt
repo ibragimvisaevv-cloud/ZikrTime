@@ -25,7 +25,7 @@ enum class UiClarity0825(vararg val translations: String) {
     AlarmOffHint("Выключен · Нажмите, чтобы настроить", "Off · Tap to set up", "O‘chirilgan · Sozlash uchun bosing", "Хомӯш · Барои танзим пахш кунед", "Өшірулі · Баптау үшін басыңыз", "Өчүк · Жөндөө үчүн басыңыз", "Sönülüdür · Qurmaq üçün toxun", "Kapalı · Ayarlamak için dokunun"),
     AppLimits("Блокировка соцсетей", "Social media limits", "Ijtimoiy tarmoqlar limiti", "Маҳдудияти шабакаҳои иҷтимоӣ", "Әлеуметтік желілерге шектеу", "Социалдык тармактарга чектөө", "Sosial şəbəkələr üçün limit", "Sosyal medya sınırı"),
     AppLimitsHint(
-        "Когда дневной лимит закончится, выбранные приложения заблокируются. %d верных ответа об исламе дадут ещё %d минут.",
+        "Задайте время для соцсетей. После блокировки %d верных ответа об исламе дадут ещё %d минут.",
         "When your daily time runs out, the apps you chose are blocked. Answer %d questions about Islam correctly to get %d more minutes.",
         "Kunlik vaqt tugaganda tanlangan ilovalar bloklanadi. Islom haqida %d ta savolga to‘g‘ri javob berib, yana %d daqiqa oling.",
         "Вақте ки вақти рӯзона тамом шуд, барномаҳои интихобшуда баста мешаванд. Ба %d савол дар бораи ислом дуруст ҷавоб диҳед ва боз %d дақиқа гиред.",

@@ -290,8 +290,7 @@ object RegionalTimes {
             val encoded = days.entries.sortedBy { it.key }.joinToString("\n") { (date, row) ->
                 date.toString() + "," + row.joinToString(",")
             }
-            Store.putRaw(k, encoded)
-            Store.putRaw(k + "_updated", clock.millis().toString())
+            Store.putRawBatch(mapOf(k to encoded, k + "_updated" to clock.millis().toString()))
             synchronized(this) { downloaded[k] = CachedMonth(encoded, days) }
         }
         if (!active()) return false

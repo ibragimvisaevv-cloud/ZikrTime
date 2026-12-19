@@ -168,14 +168,6 @@ fun HomeScreen() {
         }
 
         Column {
-            Box(Modifier.testTag("home_quran_open")) {
-                DestinationRow(clarityCopy(UiClarity0825.ReadQuran), R.drawable.ic_nav_knowledge,
-                    clarityCopy(UiClarity0825.QuranHint)) { nav.open(Screen.QURAN) }
-            }
-            Box(Modifier.testTag("home_quran_listen")) {
-                DestinationRow(stringResource(R.string.qaudio_title), R.drawable.ic_nav_knowledge,
-                    stringResource(R.string.ql_listen_detail)) { nav.openQuranAudio() }
-            }
             DestinationRow(clarityCopy(UiClarity0825.ReadingMoments), R.drawable.ic_shop_book,
                 clarityCopy(UiClarity0825.ReadingHint)) { nav.open(Screen.READING_REMINDERS) }
         }

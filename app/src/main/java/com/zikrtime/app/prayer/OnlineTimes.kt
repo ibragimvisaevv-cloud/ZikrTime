@@ -161,8 +161,7 @@ object OnlineTimes {
             }
             if (!active() || LocalDate.now(clock.withZone(zone)) != today) return false
             if (encoded == null) continue
-            Store.putRaw(key, encoded)
-            Store.putRaw(zoneKey(city), JSONObject(encoded).getString("tz"))
+            Store.putRawBatch(mapOf(key to encoded, zoneKey(city) to JSONObject(encoded).getString("tz")))
             memory.remove(key)
             Store.onlineUpdatedAt = clock.millis()
             changed = true

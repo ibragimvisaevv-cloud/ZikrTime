@@ -3,6 +3,11 @@
 package com.zikrtime.app.ui
 
 import android.provider.Settings
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -76,15 +81,23 @@ fun HorizonHome(now: ZonedDateTime, prayer: Prayer, at: ZonedDateTime, times: Pr
         }
 
         val topScrim = remember { Brush.verticalGradient(0f to Color(0xB309242D), .44f to Color(0x2409242D), .66f to Color.Transparent) }
-        val sideScrim = remember { Brush.horizontalGradient(listOf(Color(0x4807242B), Color.Transparent)) }
-        val imageId = if (period == NaturalPeriod.NIGHT) R.drawable.horizon_portrait_night else R.drawable.horizon_portrait_day
+        val sideScrim = remember { Brush.horizontalGradient(listOf(Color(0xCD071D24), Color(0x89072126), Color.Transparent)) }
+        val artHeight = maxOf(revealHeight, with(density) { measuredHero.toDp() }) + 24.dp
+        // Crop around the mosque in the part of the window above the sheet, not behind it.
+        val wideArt = maxWidth > artHeight * 1.16f
+        val imageId = when {
+            wideArt && period == NaturalPeriod.NIGHT -> R.drawable.horizon_night
+            wideArt -> R.drawable.horizon_dawn
+            period == NaturalPeriod.NIGHT -> R.drawable.horizon_portrait_night
+            else -> R.drawable.horizon_portrait_day
+        }
         Box(Modifier.matchParentSize().background(Color(0xFF353E36))) {
             if (!(com.zikrtime.app.BuildConfig.DEBUG && com.zikrtime.app.QaHooks.hideScene)) {
-                Image(painterResource(imageId), null, Modifier.fillMaxSize().graphicsLayer {
+                Image(painterResource(imageId), null, Modifier.fillMaxWidth().height(artHeight).graphicsLayer {
                     // Image overfill keeps the frame covered throughout its small parallax travel.
-                    scaleX = 1.08f; scaleY = 1.08f
+                    scaleX = 1.04f; scaleY = 1.04f
                     translationY = if (motion) -scroll.value.coerceAtMost(collapsePx.toInt()) * .055f else 0f
-                }, contentScale = ContentScale.Crop, alignment = Alignment.Center)
+                }, contentScale = ContentScale.Crop, alignment = if (wideArt) Alignment.Center else BiasAlignment(0f, .34f))
             }
             Box(Modifier.matchParentSize().drawBehind {
                 val p = (scroll.value / collapsePx).coerceIn(0f, 1f)
@@ -111,14 +124,13 @@ fun HorizonHome(now: ZonedDateTime, prayer: Prayer, at: ZonedDateTime, times: Pr
                 }
                 .then(if (compact) Modifier.clearAndSetSemantics {} else Modifier),
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.app_name), color = Porcelain, style = MaterialTheme.typography.titleLarge)
-                        TextButton(onClick = { nav.open(Screen.READING_REMINDERS) },
-                            contentPadding = PaddingValues(end = 8.dp),
-                            modifier = Modifier.testTag("home_reading_reminders")) {
-                            Text(clarityCopy(UiClarity0825.Reading), color = Porcelain)
-                        }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.app_name), color = Porcelain, modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleLarge)
+                    IconButton(onClick = { nav.open(Screen.READING_REMINDERS) },
+                        modifier = Modifier.testTag("home_reading_reminders")) {
+                        Icon(Icons.Default.Notifications, clarityCopy(UiClarity0825.Reading),
+                            tint = Porcelain, modifier = Modifier.size(22.dp))
                     }
                     ThemeQuickButton(compact = true, onLandscape = true)
                 }
@@ -145,7 +157,10 @@ fun HorizonHome(now: ZonedDateTime, prayer: Prayer, at: ZonedDateTime, times: Pr
                 Text(countdown, color = Sand, style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xB319211D))
                         .padding(horizontal = 12.dp, vertical = 7.dp))
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.weight(1f))
+                // One direct path to each mode. Spoken labels remain complete in large-text layouts.
+                QuranShortcuts(large || maxWidth < 345.dp, nav)
+                Spacer(Modifier.height(10.dp))
             }
             Column(Modifier.fillMaxWidth().testTag("horizon_panel").semantics { testTagsAsResourceId = true }
                 .clip(RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
@@ -179,5 +194,39 @@ fun HorizonHome(now: ZonedDateTime, prayer: Prayer, at: ZonedDateTime, times: Pr
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun QuranShortcuts(stacked: Boolean, nav: Nav) {
+    val read = stringResource(R.string.ql_read_title)
+    val listen = stringResource(R.string.qaudio_title)
+    @Composable fun ReadingAction(text: String, audio: Boolean, modifier: Modifier) {
+        Row(modifier
+            .heightIn(min = 50.dp)
+            .testTag(if (audio) "home_quran_listen" else "home_quran_open")
+            .semantics { testTagsAsResourceId = true }
+            .clickable(role = Role.Button) { if (audio) nav.openQuranAudio() else nav.open(Screen.QURAN) }
+            .padding(vertical = 9.dp, horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center) {
+            if (audio) Icon(Icons.Default.PlayArrow, null, tint = Sand, modifier = Modifier.size(21.dp))
+            else Icon(painterResource(R.drawable.ic_nav_knowledge), null, tint = Sand, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(text, style = MaterialTheme.typography.labelLarge, color = Porcelain)
+        }
+    }
+    val rail = Modifier.widthIn(max = 488.dp).fillMaxWidth()
+        .clip(RoundedCornerShape(18.dp)).background(Color(0xDD092931))
+    if (stacked) {
+        Column(rail) {
+            ReadingAction(read, false, Modifier.fillMaxWidth())
+            HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = Sand.copy(alpha = .25f))
+            ReadingAction(listen, true, Modifier.fillMaxWidth())
+        }
+    } else Row(rail, verticalAlignment = Alignment.CenterVertically) {
+        ReadingAction(read, false, Modifier.weight(1f))
+        Box(Modifier.width(1.dp).height(24.dp).background(Sand.copy(alpha = .35f)))
+        ReadingAction(listen, true, Modifier.weight(1f))
     }
 }
