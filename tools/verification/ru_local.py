@@ -46,11 +46,6 @@ def snapshot(k,u,kind,transform=None):
             elif k=='moscow':
                 result['rows']=[clean(x) for x in root.xpath('//tr') if re.search(r'Фаджр|Магриб|Зухр|Аср|Восход|Иша|закат',clean(x),re.I) and len(clean(x))<290]
                 result['snippets']=list(dict.fromkeys(' '.join(re.sub('<[^>]+>',' ',y[0]).split()) for y in re.finditer(r'.{0,14}(?:Фаджр|Магриб|Зухр|Аср|Восход|Иша|закат).{1,110}',body.decode('utf-8-sig',errors='replace'),re.I|re.S)))[:22]
-        print(k,result['bytes'],len(result.get('rows',[])),str(result.get('title',''))[:100],flush=True)
-    except Exception as e:
-        result['error']=str(e)[:140]
-        print(k,result['error'],flush=True)
-
             elif k.startswith("dumrt"):
                 result['links']={clean(x):x.get('href') for x in root.xpath('//a[@href]') if re.search(r'namaz|namas|time|намаз|вакыт|csv|pdf',str(x.get('href'))+clean(x),re.I)}
                 result['scripts']=[e.get('src') for e in root.xpath('//script[@src]')][:35]
@@ -59,6 +54,11 @@ def snapshot(k,u,kind,transform=None):
             elif k.startswith("dag"):
                 result['towns']=[(x.get("value"),clean(x)) for x in root.xpath('//option') if re.search(r'дербент|махачкала|хасавюрт',clean(x),re.I)]
                 result['links']=[x.get("src") for x in root.xpath('//script') if x.get('src') and not x.get('src').startswith('http')][:26]
+        print(k,result['bytes'],len(result.get('rows',[])),str(result.get('title',''))[:100],flush=True)
+    except Exception as e:
+        result['error']=str(e)[:140]
+        print(k,result['error'],flush=True)
+
 snapshot('cdum_kazan','https://www.cdum.ru/time-namaz/Kazan/Kazan.php','html')
 snapshot('dumrt_ru','https://dumrt.ru/ru/','html')
 snapshot('dumrt_tt','https://dumrt.ru/tt/','html')
