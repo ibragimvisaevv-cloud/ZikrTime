@@ -18,6 +18,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
+          python3 -c 'from PIL import Image' || python3 -m pip install Pillow
           mkdir images
           gh run download 50533722652 -n isolated-debug -D base
           for attempt in $(seq 1 32); do
