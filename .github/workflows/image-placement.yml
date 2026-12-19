@@ -1,0 +1,111 @@
+name: Verify resource references and additional placements
+on:
+  push:
+    branches: ['ci/dec-assets-placements']
+    paths: ['tools/verification/assetplacement*', '.github/workflows/image-placement.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  inspect:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [after]
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    env:
+      GUIDE_APK_SOURCE_SHA: ${{ github.sha }}
+      GUIDE_APK_SOURCE_RUN: ${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build the diagnostic debug app
+        run: |
+          bash gradlew :app:assembleDebug --console=plain
+      - name: Prepare offline image inspection
+        run: |
+          python3 -m py_compile tools/verification/assetplacement.py
+          mkdir -p apk
+          cp app/build/outputs/apk/debug/app-debug.apk apk/app-debug.apk
+          sha256sum apk/app-debug.apk
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo apt-get -qq update
+          sudo apt-get -qq install webp
+          python3 -m pip install -q Pillow
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          ram-size: 3072M
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash tools/verification/assetplacement.sh ${{ matrix.mode }}
+      - name: Export lossless captures and measured controls
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: image-104-placements
+          path: ci-out/
+          retention-days: 14
+      - name: Cross-check live references in production code and Android resource files
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p placements
+          git grep -n -o -E '([.@/](widget_next|widget_today|widget_today_large|widget_star|widget_pill|widget_pill_gold|widget_bg|widget_progress|sky_dawn|sky_day|sky_night|sky_sunset|stone_bead)|[Ss]ky_|ic_telegram|skyBitmap\(|[.]sky\(|JournalHomeActions\(|ic_prayer_rug|R[.]drawable[.]ic_notification|\.photo[^a-zA-Z])' -- 'app/src/main/**.kt' 'app/src/main/**.html' 'app/src/main/**.js' 'app/src/main/**.xml' > placements/refs.txt
+          cat placements/refs.txt | head -90
+          grep -Eo 'name="(ic_launcher|ic_launcher_round)"|int mipmap ic_launcher(_round)? 0x[a-f0-9]+' app/build/intermediates/runtime_symbol_list/debug/processDebugResources/R.txt || true
+      - name: Collect already tested widgets and image fallback states
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 50541056872 -n dec-visual -D old-widgets
+          gh run download 50544588918 -n synthetic-store -D old-shop
+          gh run download 50540251469 -n dec-signals -D old-signals
+          find old-signals -name '*.png' | sort | xargs echo
+          for shot in old-widgets/screens/{NextPrayerWidget,ScreenTimeWidget,TasbihWidget,CompactPrayerWidget,TodayWidget,TimelineWidget}-{light,dark}.png old-shop/ci-out/catalog/{00-empty,00-retry,01-single,05-gallery,06-partial,06-recovered,17-load}.png; do
+            name=$(basename "$shot" .png)
+            cwebp -quiet -q 91 "$shot" -o "placements/$name.webp"
+          done
+          find old-signals -name '*.png' | grep -Ei 'notif|shade|tray|panel|status' | while read shot ; do
+            name=$(basename "$shot" .png)
+            [[ "$name" =~ ^[[:alnum:]_-]+$ ]] || continue
+            cwebp -quiet -q 91 "$shot" -o "placements/reminder-$name.webp"
+          done || true
+      - name: Preserve only test placements
+        if: always() && hashFiles('ci-out/screens/*.png') != ''
+        run: |
+          set -euo pipefail
+          cp ci-out/net-default.txt placements/
+          for shot in ci-out/screens/*.png; do
+            name=$(basename "$shot" .png)
+            case "$name" in
+              room*|counter*|icon|wide-home-*) ;;
+              *) exit 1 ;;
+            esac
+            cwebp -quiet -q 91 "$shot" -o "placements/$name.webp"
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f placements
+          git commit -m "Save offline place card, app screens and representative Android widget captures"
+      - name: Push only synthetic proof files
+        if: always() && hashFiles('placements/*.webp') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git push origin HEAD:refs/heads/ci/dec-assets-placements
