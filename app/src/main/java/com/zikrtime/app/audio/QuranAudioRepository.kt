@@ -12,6 +12,7 @@ import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.CacheSpan
+import androidx.media3.datasource.cache.CacheKeyFactory
 import androidx.media3.datasource.cache.ContentMetadata
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.NoOpCacheEvictor
@@ -23,6 +24,9 @@ import androidx.media3.exoplayer.offline.DownloadService
 import androidx.media3.exoplayer.scheduler.Requirements
 import java.io.File
 import java.util.concurrent.Executor
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -80,6 +84,9 @@ object QuranAudioRepository {
     private val records = mutableMapOf<String, Download>()
     private val preparing = mutableSetOf<String>()
     private val failures = mutableMapOf<String, QuranAudioStorageError>()
+    private val integrity = ConcurrentHashMap<String, Boolean>()
+    private val verifying = mutableMapOf<String, Any>()
+    private val verifyLock = Mutex()
     private val publishLater = Runnable { publish() }
     private var ayahTimings: QuranAyahTimingCatalog? = null
     private var ayahTimingsAttempted = false
@@ -143,6 +150,10 @@ object QuranAudioRepository {
                 override fun onDownloadChanged(downloadManager: DownloadManager, download: Download,
                     finalException: Exception?) {
                     val id = idOf(download) ?: return
+                    if (download.state != Download.STATE_COMPLETED || records[id]?.state != Download.STATE_COMPLETED) {
+                        verifying.remove(id)
+                        integrity.remove(id)
+                    }
                     records[id] = download
                     preparing.remove(id)
                     if (download.state == Download.STATE_FAILED) {
@@ -159,6 +170,9 @@ object QuranAudioRepository {
                 override fun onDownloadRemoved(downloadManager: DownloadManager, download: Download) {
                     val id = idOf(download) ?: return
                     records.remove(id)
+                    verifying.remove(id)
+                    integrity.remove(id)
+                    preferences.edit().remove("verified_" + id).apply()
                     failures.remove(id)
                     preparing.remove(id)
                     preferences.edit().remove(failureKey(id)).apply()
@@ -228,6 +242,11 @@ object QuranAudioRepository {
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
         return CacheDataSource.Factory()
             .setCache(checkNotNull(offline))
+            // A damaged saved copy remains available for explicit retry/removal, never for playback.
+            .setCacheKeyFactory { spec ->
+                val key = CacheKeyFactory.DEFAULT.buildCacheKey(spec)
+                if (integrity[key] == false) "stream-repair-" + key else key
+            }
             .setCacheWriteDataSinkFactory(null)
             .setUpstreamDataSourceFactory(streamFactory)
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
@@ -243,7 +262,7 @@ object QuranAudioRepository {
         val context = app ?: return@onMain
         val item = track(surahId) ?: return@onMain
         val existing = state.value.downloads[surahId]
-        if (existing?.status == QuranAudioDownloadStatus.COMPLETED ||
+        if (existing?.status == QuranAudioDownloadStatus.COMPLETED || existing?.status == QuranAudioDownloadStatus.VERIFYING ||
             existing?.status in setOf(QuranAudioDownloadStatus.DOWNLOADING, QuranAudioDownloadStatus.QUEUED,
                 QuranAudioDownloadStatus.WAITING_FOR_WIFI, QuranAudioDownloadStatus.WAITING_FOR_NETWORK,
                 QuranAudioDownloadStatus.REMOVING) || !preparing.add(item.cacheKey)) return@onMain
@@ -342,6 +361,35 @@ object QuranAudioRepository {
     // Preserve the error preference used by existing Alafasy downloads.
     private fun failureKey(key: String): String = "error_" + key.removePrefix("alafasy-v1-")
 
+    /** Read no MP3 data on the UI thread. Recheck newly downloaded or changed spans one at a time. */
+    private fun verifyDownload(item: QuranAudioTrack, saved: Cache) {
+        val key = item.cacheKey
+        if (integrity.containsKey(key) || key in verifying) return
+        val context = app ?: return
+        val request = Any()
+        verifying[key] = request
+        scope.launch {
+            val preferences = context.getSharedPreferences("quran_audio", Context.MODE_PRIVATE)
+            val preference = "verified_" + key
+            val stamp = withContext(Dispatchers.IO) {
+                verifyLock.withLock {
+                    runCatching {
+                        val parts = saved.getCachedSpans(key).map { span ->
+                            QuranOfflinePart(span.position, span.length, checkNotNull(span.file))
+                        }
+                        QuranOfflineIntegrity.verifiedStamp(item, parts, preferences.getString(preference, null))
+                    }.getOrNull()
+                }
+            }
+            if (verifying[key] !== request) return@launch
+            verifying.remove(key)
+            if (records[key]?.state != Download.STATE_COMPLETED) return@launch
+            integrity[key] = stamp != null
+            preferences.edit().putString(preference, stamp).apply()
+            publish()
+        }
+    }
+
     private fun publish() {
         val downloads = manager ?: return
         val saved = offline ?: return
@@ -352,9 +400,15 @@ object QuranAudioRepository {
                 ?: 0L
             val length = actualLength.takeIf { it > 0 } ?: item.sizeBytes
             val cached = saved.getCachedBytes(item.cacheKey, 0, length)
-            val completed = QuranAudioPolicy.isOfflineReady(download.state == Download.STATE_COMPLETED, actualLength, cached, item.sizeBytes)
+            val allBytes = QuranAudioPolicy.isOfflineReady(download.state == Download.STATE_COMPLETED, actualLength, cached, item.sizeBytes)
+            if (allBytes) verifyDownload(item, saved)
+            else if (download.state == Download.STATE_COMPLETED) {
+                verifying.remove(id)
+                integrity[id] = false
+            }
             val status = when {
-                completed -> QuranAudioDownloadStatus.COMPLETED
+                allBytes && integrity[id] == true -> QuranAudioDownloadStatus.COMPLETED
+                allBytes && id in verifying -> QuranAudioDownloadStatus.VERIFYING
                 download.state == Download.STATE_COMPLETED -> QuranAudioDownloadStatus.FAILED
                 download.state == Download.STATE_FAILED -> QuranAudioDownloadStatus.FAILED
                 download.state == Download.STATE_REMOVING || download.state == Download.STATE_RESTARTING -> QuranAudioDownloadStatus.REMOVING

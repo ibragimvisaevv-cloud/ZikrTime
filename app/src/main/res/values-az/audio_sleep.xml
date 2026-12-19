@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qaudio_sleep_timer">Yuxu taymeri</string>
+    <string name="qaudio_sleep_hint">Ekran sönülü olsa belə, seçilmiş vaxtdan sonra səsləndirmə dayanır.</string>
+    <string name="qaudio_verifying">Səs yazısı yoxlanılır…</string>
+</resources>

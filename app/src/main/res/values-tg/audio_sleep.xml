@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qaudio_sleep_timer">Вақтсанҷи хоб</string>
+    <string name="qaudio_sleep_hint">Пас аз вақти интихобшуда садо ҳатто ҳангоми хомӯш будани экран қатъ мешавад.</string>
+    <string name="qaudio_verifying">Сабт санҷида мешавад…</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qaudio_sleep_timer">Уйку таймери</string>
+    <string name="qaudio_sleep_hint">Экран өчүк болсо да, тандалган убакыттан кийин ойнотуу токтойт.</string>
+    <string name="qaudio_verifying">Жазуу текшерилүүдө…</string>
+</resources>

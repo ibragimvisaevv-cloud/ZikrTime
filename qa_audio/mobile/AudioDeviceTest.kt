@@ -66,7 +66,15 @@ class AudioDeviceTest {
         kit.startActivitySync(i)
     }
     private fun hit(tag: String) {
-        val item = device.wait(Until.findObject(By.res(tag)), 6500L) ?: error("tag missing $tag")
+        val item = device.wait(Until.findObject(By.res(tag)), if (tag=="audio_play_pause") 24000L else 5000L)
+        if (item == null) {
+            val stream=java.io.ByteArrayOutputStream()
+            device.dumpWindowHierarchy(stream)
+            val xml=stream.toString("UTF-8")
+            print("TREE|$tag|"+ Regex("resource-id=\\\"([^\\\"]+)").findAll(xml).take(35).map { it.groupValues[1] }.joinToString(","))
+            capture("missing-$tag")
+            error("tag missing $tag")
+        }
         check(item.isEnabled) { "$tag disabled" }
         item.click()
     }
@@ -102,6 +110,7 @@ class AudioDeviceTest {
             waitFor(24000) { player.state.value.connected && repository.state.value.ready }
             check(!snap().isPlaying)
             device.waitForIdle(3000L)
+            device.wait(Until.hasObject(By.res("audio_play_pause")),19500L)
             capture("01-online")
         })
         runStep("UI-stream") {
@@ -153,23 +162,30 @@ class AudioDeviceTest {
             check(download(1)?.status == QuranAudioDownloadStatus.COMPLETED)
         }
         try {
+            command("svc data disable")
+            command("svc wifi disable")
             command("cmd connectivity airplane-mode enable")
-            Thread.sleep(1600)
-            print("FLIGHT|"+command("cmd connectivity airplane-mode"))
+            val cm=context.getSystemService(android.net.ConnectivityManager::class.java)
+            val isolated=runStep("no-active-network") { waitFor(14000) { cm.activeNetwork==null } }
+            print("FLIGHT|"+command("cmd connectivity airplane-mode")+"|"+cm.activeNetwork)
+            Thread.sleep(1200)
             runStep("offline-queue") {
                 ui { repository.download(114) }
+                Thread.sleep(1500)
+                print("QUEUE|"+download(114))
                 waitFor(12000) { download(114)?.status == QuranAudioDownloadStatus.WAITING_FOR_NETWORK }
                 print("CACHE|offline|"+download(114))
             }
             for (voice in QuranReciter.entries) runStep("offline-" + voice.id) {
                 ui { player.selectReciter(voice) }
+                check(isolated && cm.activeNetwork==null)
                 play1()
                 expect { it.positionMs > 300 && it.reciterId == voice.id }
                 verse(3,3,.75f)
                 check(ui { service.currentRecordingUrl() } == repository.track(1)?.url)
                 ui { player.pause() }
             }
-        } finally { command("cmd connectivity airplane-mode disable") }
+        } finally { command("cmd connectivity airplane-mode disable"); command("svc wifi enable"); command("svc data enable") }
         runStep("download-recover") {
             ui { player.selectReciter(QuranReciter.ALAFASY) }
             waitFor(35000) { download(114)?.status == QuranAudioDownloadStatus.COMPLETED }
@@ -246,9 +262,18 @@ class AudioDeviceTest {
         runStep("call-focus") { play1();focus(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT) }
         runStep("noisy") {
             play1()
-            context.sendBroadcast(Intent(AudioManager.ACTION_AUDIO_BECOMING_NOISY).setPackage(context.packageName))
-            expect { !it.playWhenReady && !it.isPlaying }
+            print("SIGNAL_HEADSET")
+            expect(9500) { !it.playWhenReady && !it.isPlaying }
         }
+        runStep("emulated-ring") {
+            play1()
+            print("SIGNAL_RING")
+            expect(10000) { !it.isPlaying || !it.playWhenReady }
+            Thread.sleep(3500L)
+            print("RING|"+snap())
+        }
+        command("am start -n com.zikrtime.app/.MainActivity --activity-single-top")
+        waitFor(13000) { player.state.value.connected }
         runStep("background") {
             play1()
             device.pressHome()
@@ -261,9 +286,9 @@ class AudioDeviceTest {
                 device.sleep()
                 Thread.sleep(1000)
                 check(!device.isScreenOn && snap().isPlaying)
-                command("input keyevent KEYCODE_MEDIA_PAUSE")
+                print("LOCK|"+command("cmd media_session dispatch pause"))
                 expect { !it.playWhenReady }
-                command("input keyevent KEYCODE_MEDIA_PLAY")
+                print("LOCK|"+command("cmd media_session dispatch play"))
                 expect { it.isPlaying }
             }
         } finally {
@@ -284,7 +309,115 @@ class AudioDeviceTest {
                 print("CYCLE|$i|$pos|"+(now()-start))
             }
         }
-        ui { player.stop();AdhanSound.stopPreview() }
+        runStep("sleep-replace-cancel") {
+            ui {
+                QuranSleepTimer.schedule(1)
+                val first = checkNotNull(QuranSleepTimer.deadline.value)
+                QuranSleepTimer.schedule(15)
+                check(checkNotNull(QuranSleepTimer.deadline.value) - first >= 14 * 60_000L)
+                QuranSleepTimer.cancel()
+                check(QuranSleepTimer.deadline.value==null)
+            }
+        }
+        runStep("UI-previous-next") {
+            play1()
+            ui { player.seekTo(14000L) }
+            expect { it.isPlaying && it.positionAyah==2 }
+            ui { player.pause() }
+            expect { !it.isPlaying && it.positionAyah==2 }
+            device.swipe(440,1350,440,440,15)
+            Thread.sleep(650)
+            capture("04-steps")
+            hit("audio_next_ayah")
+            expect { !it.isPlaying && it.positionAyah==3 }
+            hit("audio_previous_ayah")
+            expect { !it.isPlaying && it.positionAyah==2 }
+        }
+        runStep("UI-sleep") {
+            hit("audio_sleep_timer")
+            Thread.sleep(420)
+            device.swipe(430,1370,430,900,15)
+            Thread.sleep(550)
+            capture("05-sleep")
+            hit("audio_sleep_min_15")
+            waitFor { QuranSleepTimer.deadline.value != null }
+            hit("audio_sleep_timer")
+            hit("audio_sleep_cancel")
+            waitFor { QuranSleepTimer.deadline.value == null }
+        }
+        runStep("sleep-minute-background") {
+            verse(3,0,1.5f)
+            ui { QuranSleepTimer.schedule(1) }
+            val due=checkNotNull(QuranSleepTimer.deadline.value)
+            val started=now()
+            device.pressHome()
+            val voices = mutableSetOf<Int>()
+            waitFor(66000) {
+                val s=snap()
+                if (s.isPlaying) voices+=s.repeatIteration
+                QuranSleepTimer.deadline.value==null && !s.playWhenReady && !s.isPlaying
+            }
+            print("TIMER|actual="+(now()-started)+"|late="+(now()-due)+"|iterations="+voices)
+            check(now()-due in 0L..3000L)
+            check(voices.size>=6)
+            Thread.sleep(1700L)
+            check(!snap().playWhenReady)
+        }
+        command("am start -n com.zikrtime.app/.MainActivity --activity-single-top")
+        waitFor(15000) { player.state.value.connected }
+        runStep("timer-stop-cancel") {
+            ui { QuranSleepTimer.schedule(1);player.stop() }
+            waitFor { QuranSleepTimer.deadline.value == null }
+        }
+        runStep("force-stop-fixture") {
+            ui { player.selectReciter(QuranReciter.ALAFASY) }
+            verse(7,3,.75f)
+            ui { player.pause() }
+            expect { !it.playWhenReady && !it.isPlaying }
+            ui { player.seekTo(1800) }
+            expect { it.positionMs in 1700L..1950L && it.ayah==7 }
+            Thread.sleep(850)
+            check(command("getprop ro.kernel.qemu").trim()=="1" || command("getprop ro.boot.qemu").trim()=="1")
+            val cache = File(context.noBackupFilesDir,"quran-audio-downloads-v1")
+            val candidates=cache.walkTopDown().filter { it.isFile && it.name.endsWith(".exo") }.toList()
+            print("OFFLINEFILES|"+candidates.map { it.length() })
+            val file=candidates.single { it.length()==repository.track(1)?.sizeBytes }
+            java.io.RandomAccessFile(file,"rw").use { raf ->
+                raf.seek(8193)
+                val value=raf.read()
+                raf.seek(8193)
+                raf.write(value xor 1)
+            }
+            file.setLastModified(System.currentTimeMillis() + 5000L)
+            Thread.sleep(400)
+        }
         print("END-OF-PROBE")
+    }
+
+    @Test fun restore() {
+        open("quran_audio")
+        check(runStep("restore") {
+            waitFor(30000) { player.state.value.connected && repository.state.value.ready }
+            expect { !it.isPlaying && !it.playWhenReady && it.ayah==7 && it.surahId==1 && it.repeatCount==3 && it.speed==.75f && it.positionMs in 1690L..1990L }
+        })
+        runStep("corruption-detected") {
+            waitFor(12000) { download(1)?.status==QuranAudioDownloadStatus.FAILED }
+            check(download(1)?.error==QuranAudioStorageError.STORAGE)
+            print("CACHE|corrupt|"+download(1))
+        }
+        runStep("corruption-repaired") {
+            ui { repository.download(1) }
+            waitFor(45000) { download(1)?.status==QuranAudioDownloadStatus.COMPLETED }
+            print("CACHE|new|"+download(1))
+            try {
+                command("svc data disable")
+                command("svc wifi disable")
+                command("cmd connectivity airplane-mode enable")
+                waitFor(14000) { context.getSystemService(android.net.ConnectivityManager::class.java).activeNetwork==null }
+                verse(7)
+            } finally { command("cmd connectivity airplane-mode disable"); command("svc wifi enable"); command("svc data enable") }
+        }
+        ui { player.stop() }
+        print("END-OF-RESTORE")
     }
 }

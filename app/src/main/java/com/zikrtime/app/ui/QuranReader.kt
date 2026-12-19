@@ -452,7 +452,7 @@ internal fun QuranReader(book: QuranBook, surahId: Int, firstAyah: Int, scale: F
             options = { openSheet("audioOptions") }, close = closePlayer)
     }, dialogs = {
         when (sheet) {
-            "audioOptions" -> QuranInlineOptions(actualRepeats, actualSpeed, actualContinue, ::configure) { sheet = "" }
+            "audioOptions" -> QuranInlineOptions(actualRepeats, actualSpeed, actualContinue, surahId, target, ::configure) { sheet = "" }
             "tools" -> HorizonSheet(stringResource(R.string.qf_tools), { sheet = "" }) {
                 ReaderAction(R.string.qf_jump, "quran_jump_open") { sheet = "jump" }
                 ReaderAction(R.string.qm_saved_here, "quran_saved_tools") { sheet = "saved" }

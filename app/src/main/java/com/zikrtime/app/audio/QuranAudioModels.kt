@@ -22,12 +22,13 @@ enum class QuranReciter(val id: String, val russian: String, val english: String
 }
 
 data class QuranAudioTrack(val surahId: Int, val url: String, val sizeBytes: Long,
-                          val reciter: QuranReciter = QuranReciter.ALAFASY) {
+                          val reciter: QuranReciter = QuranReciter.ALAFASY,
+                          val sha256: String = "") {
     val cacheKey: String get() = reciter.cacheKey(surahId)
 }
 
 enum class QuranAudioDownloadStatus {
-    QUEUED, WAITING_FOR_WIFI, WAITING_FOR_NETWORK, DOWNLOADING, PAUSED, COMPLETED, FAILED, REMOVING,
+    QUEUED, WAITING_FOR_WIFI, WAITING_FOR_NETWORK, DOWNLOADING, PAUSED, VERIFYING, COMPLETED, FAILED, REMOVING,
 }
 
 enum class QuranAudioStorageError { CATALOG, STORAGE, NOT_ENOUGH_SPACE, NETWORK, START_FAILED }
@@ -73,7 +74,9 @@ internal data class QuranAudioCatalog(
                 val expected = voice.url(id)
                 require(url == expected && uri.scheme == "https" && uri.userInfo == null &&
                     uri.port == -1 && uri.query == null && uri.fragment == null) { "Untrusted audio URL" }
-                QuranAudioTrack(id, url, size, voice)
+                val digest = item.getString("sha256")
+                require(digest.length == 64 && digest.all { it in '0'..'9' || it in 'a'..'f' }) { "Invalid audio fingerprint" }
+                QuranAudioTrack(id, url, size, voice, digest)
             }
             require(tracks.map { it.surahId }.toSet() == (1..114).toSet()) { "Duplicate or missing surah" }
             return QuranAudioCatalog(root.getString("reciter"), root.getString("source"),

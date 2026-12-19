@@ -80,7 +80,7 @@ internal fun QuranReciterPicker(player: QuranAudioPlayer) {
                         player.selectReciter(voice)
                     }
                     Row(Modifier.fillMaxWidth().selectable(voice == current, role = Role.RadioButton, onClick = selectVoice)
-                        .testTag("quran_reciter_${voice.id}").padding(vertical = 10.dp),
+                        .testTag("quran_reciter_${voice.id}").heightIn(min = 48.dp).padding(vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         RadioButton(selected = voice == current, onClick = null)
                         Text(voice.displayName(context), style = MaterialTheme.typography.bodyLarge)
@@ -195,6 +195,8 @@ private fun QuranAudioContent(initialSurah: Int) {
                                 Text(stringResource(if (playback.error != null) R.string.qaudio_retry else if (playback.playWhenReady && !playback.ended)
                                     R.string.qaudio_pause else if (playback.ended) R.string.ql_listen_ayah else R.string.qaudio_resume))
                             }
+                            QuranVerseNavigation(playback.surahId!!, playback.ayah!!)
+                            QuranSleepControl()
                             if (playingVerse != null) showPlayingVerse()
                             else OutlinedButton(onClick = { nav.openQuran(playback.surahId!!, playback.ayah!!) },
                                 modifier = Modifier.fillMaxWidth().testTag("audio_current_ayah_open")) {
@@ -381,7 +383,6 @@ private fun QuranAudioPlayerCard(surah: QuranSurah, ru: Boolean, playback: Quran
                     else -> R.string.qaudio_listen
                 }))
             }
-            playingVerse()
             if (active) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { QuranAudioPlayer.skipBy(-15_000L) }, enabled = playback.connected && duration > 0,
                     modifier = Modifier.testTag("audio_seek_back")) { Text(stringResource(R.string.qaudio_back_15)) }
@@ -390,7 +391,12 @@ private fun QuranAudioPlayerCard(surah: QuranSurah, ru: Boolean, playback: Quran
                 TextButton(onClick = { QuranAudioPlayer.stop() }, enabled = playback.connected,
                     modifier = Modifier.testTag("audio_stop")) { Text(stringResource(R.string.qaudio_stop)) }
             }
-            if (active) QuranSpeedControls(playback.speed, "audio") { QuranAudioPlayer.setSpeed(it) }
+            if (active) {
+                QuranSpeedControls(playback.speed, "audio") { QuranAudioPlayer.setSpeed(it) }
+                playback.positionAyah?.let { QuranVerseNavigation(surah.id, it) }
+                QuranSleepControl()
+            }
+            playingVerse()
             HorizontalDivider(color = colors.rule)
             QuranAudioDownloadActions(surah.id, storage, onDelete, tagSuffix = "player")
         }
@@ -476,7 +482,7 @@ private fun QuranAudioDownloadActions(surahId: Int, storage: QuranAudioStorageSt
                 Text(stringResource(if (download == null) R.string.qaudio_download else R.string.qaudio_retry))
             }
         }
-        if (download != null && download.status !in setOf(QuranAudioDownloadStatus.COMPLETED, QuranAudioDownloadStatus.REMOVING)) {
+        if (download != null && download.status !in setOf(QuranAudioDownloadStatus.COMPLETED, QuranAudioDownloadStatus.VERIFYING, QuranAudioDownloadStatus.REMOVING)) {
             TextButton(onClick = { QuranAudioRepository.cancel(surahId) }, modifier = Modifier.testTag("audio_cancel_$tagSuffix")) {
                 Text(stringResource(R.string.qaudio_cancel))
             }
@@ -516,6 +522,7 @@ private fun audioDownloadStatusText(status: QuranAudioDownloadStatus): Int = whe
     QuranAudioDownloadStatus.WAITING_FOR_NETWORK -> R.string.qaudio_wait_network
     QuranAudioDownloadStatus.DOWNLOADING -> R.string.qaudio_downloading
     QuranAudioDownloadStatus.PAUSED -> R.string.qaudio_download_paused
+    QuranAudioDownloadStatus.VERIFYING -> R.string.qaudio_verifying
     QuranAudioDownloadStatus.COMPLETED -> R.string.qaudio_offline
     QuranAudioDownloadStatus.FAILED -> R.string.qaudio_download_failed
     QuranAudioDownloadStatus.REMOVING -> R.string.qaudio_removing
