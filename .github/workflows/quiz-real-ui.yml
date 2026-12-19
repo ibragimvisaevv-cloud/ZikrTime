@@ -1,0 +1,62 @@
+name: Quiz on isolated Android 12
+on:
+  push:
+    branches: [ci/dec-quiz-real-ui]
+    paths: ['app/**','.github/workflows/quiz-real-ui.yml','tools/verification/quiz-*']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Create isolated Android and test APKs
+        run: |
+          set -euxo pipefail
+          mkdir -p evidence
+          bash gradlew :app:assembleDebug :app:assembleDebugAndroidTest --console=plain 2>&1 | tee evidence/build.txt
+          bash gradlew --stop
+          aapt=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)
+          for apk in app/build/outputs/apk/{debug/app-debug,androidTest/debug/app-debug-androidTest}.apk; do
+            test -s "$apk"
+            "$aapt" dump permissions "$apk" > "evidence/$(basename "$apk").txt"
+            if grep -F 'android.permission.INTERNET' "evidence/$(basename "$apk").txt"; then exit 67; fi
+            sha256sum "$apk" | tee -a evidence/sha256.txt
+          done
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Isolate emulator before installation and use the real learning screens
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          target: default
+          arch: x86_64
+          profile: pixel_5
+          ram-size: 3072M
+          disable-animations: true
+          emulator-options: -no-window -no-snapshot -no-boot-anim -no-audio -no-metrics -gpu swiftshader_indirect -camera-back none -camera-front none
+          script: bash tools/verification/quiz-device.sh
+      - name: Read compact report
+        if: always()
+        run: |
+          for f in evidence/quizproof/*.tsv evidence/{route-proof*,sha256*,*.apk.txt}; do
+            if test -f "$f"; then
+              echo "QUIZ_FILE $(basename "$f") $(stat -c %s "$f")"
+              gzip -n -c "$f" | base64 -w 1800 | sed 's/^/QUIZ_PART /'
+            fi
+          done
+          if test -f evidence/instrument.txt; then tail -50 evidence/instrument.txt; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quiz-ui-diagnostics
+          path: evidence/
