@@ -192,6 +192,14 @@ class MainActivity : ComponentActivity() {
         outState.putLong("last_reading_delivery", lastReadingDelivery)
         nav.save(outState)
         super.onSaveInstanceState(outState)
+        if (BuildConfig.DEBUG) {
+            // Diagnostics contain only aggregate size and depth. Never log the saved content.
+            val parcel = android.os.Parcel.obtain()
+            try {
+                parcel.writeBundle(outState)
+                android.util.Log.d("ZikrSavedState", "bytes=${parcel.dataSize()} depth=${nav.stack.size}")
+            } finally { parcel.recycle() }
+        }
     }
 
     override fun onResume() {
@@ -247,6 +255,18 @@ private fun AppRoot() {
 
     val motion = com.zikrtime.app.ui.motionEnabled()
     val screensState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    fun stateKey(entry: com.zikrtime.app.ui.NavEntry?): String = when {
+        entry == null -> "tabs"
+        entry.screen == Screen.QUIZ || entry.screen == Screen.REVIEW -> "${entry.id}-${nav.quizRound}"
+        else -> entry.id.toString()
+    }
+    // A holder remembers even dismissed screens. Evict after a committed stack change.
+    // Keep parent screens for Back and rotations, plus the single persistent tab host.
+    val liveKeys = nav.stack.mapTo(linkedSetOf("tabs")) { stateKey(it) }
+    val routeStates = remember { com.zikrtime.app.ui.RouteStates() }
+    androidx.compose.runtime.SideEffect {
+        routeStates.reconcile(liveKeys) { screensState.removeState(it) }
+    }
     BackHandler(enabled = nav.stack.isNotEmpty()) { nav.back() }
     AnimatedContent(
         targetState = nav.stack.lastOrNull(),
@@ -261,7 +281,7 @@ private fun AppRoot() {
         label = "screens",
     ) { entry ->
         val screen = entry?.screen
-        screensState.SaveableStateProvider(if (screen == Screen.QUIZ || screen == Screen.REVIEW) "${entry?.id}-${nav.quizRound}" else entry?.id?.toString() ?: "tabs") {
+        screensState.SaveableStateProvider(stateKey(entry)) {
         when (screen) {
             null -> Tabs()
             Screen.LANGUAGE -> LanguageScreen()

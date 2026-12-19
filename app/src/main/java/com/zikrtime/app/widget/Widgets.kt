@@ -103,13 +103,23 @@ object Widgets {
         views.setTextColor(R.id.w_count, ink(context))
         views.setTextColor(R.id.w_name, muted(context))
         views.setTextColor(R.id.w_reset, ink(context))
+        views.setTextViewTextSize(R.id.w_reset, android.util.TypedValue.COMPLEX_UNIT_DIP, 19f)
         val count = Store.tasbihCount
         val target = Store.tasbihTarget
-        views.setTextViewText(R.id.w_count, tasbihLap(count, target).toString())
+        val number = tasbihLap(count, target).toString()
+        views.setTextViewText(R.id.w_count, number)
+        val countSize = minOf(
+            40f * context.resources.configuration.fontScale,
+            (size.first - 42).coerceAtLeast(32) / (number.length * .62f),
+            (size.second - 40).coerceAtLeast(32) / 1.6f,
+        ).coerceIn(14f, 54f)
+        views.setTextViewTextSize(R.id.w_count, android.util.TypedValue.COMPLEX_UNIT_DIP, countSize)
         views.setTextViewText(R.id.w_name, res.getString(zikrNames[Store.tasbihPhrase.coerceIn(zikrNames.indices)]))
         views.setContentDescription(R.id.widget_root, res.getString(zikrNames[Store.tasbihPhrase.coerceIn(zikrNames.indices)]) + " " + count)
         views.setContentDescription(R.id.w_reset, res.getString(R.string.action_reset))
-        if (context.resources.configuration.fontScale > 1.3f && size.first < 200) views.setViewVisibility(R.id.w_name, android.view.View.GONE)
+        val hidePhrase = size.second < 136 || size.first < 134 ||
+            (context.resources.configuration.fontScale > 1.3f && size.first < 200)
+        views.setViewVisibility(R.id.w_name, if (hidePhrase) android.view.View.GONE else android.view.View.VISIBLE)
         runCatching {
             views.setInt(R.id.widget_root, "setBackgroundResource", if (dark(context)) R.drawable.widget_surface_dark else R.drawable.widget_surface_light)
             views.setImageViewResource(R.id.w_bg, if (dark(context)) R.drawable.widget_horizon_dark else R.drawable.widget_horizon_light)
@@ -250,6 +260,18 @@ object Widgets {
         views.setTextColor(R.id.w_label, muted(context))
         views.setTextColor(R.id.w_value, ink(context))
         views.setTextColor(R.id.w_hint, muted(context))
+        // The launcher cannot expand a fixed cell at 200% fonts. Keep the text, making
+        // space by dropping the decorative ring before it can collide with the title.
+        val requestedScale = context.resources.configuration.fontScale
+        val scale = minOf(requestedScale, (size.first - 24) / 93f, (size.second - 24) / 82f)
+            .coerceIn(1f, 1.8f)
+        val unit = android.util.TypedValue.COMPLEX_UNIT_DIP
+        views.setTextViewTextSize(R.id.w_label, unit, 12f * scale)
+        views.setTextViewTextSize(R.id.w_hint, unit, 12f * scale)
+        val valueSize = minOf(27f * scale, (size.first - 24) / 5.2f).coerceAtLeast(15f)
+        views.setTextViewTextSize(R.id.w_value, unit, valueSize)
+        val showRing = size.second >= 86f * scale + 86f && (requestedScale <= 1.3f || size.first >= 200)
+        views.setViewVisibility(R.id.w_ring, if (showRing) android.view.View.VISIBLE else android.view.View.GONE)
         val used = if (Store.blockingEnabled) ScreenTime.usedTodayMillis(context) else null
         var fraction = 0f
         if (used == null) {

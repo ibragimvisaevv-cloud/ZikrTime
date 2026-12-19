@@ -86,6 +86,10 @@ internal object PrayerWidgetRenderer {
             v.setTextViewTextSize(R.id.w_name, android.util.TypedValue.COMPLEX_UNIT_DIP, 13f)
             v.setTextViewTextSize(R.id.w_time, android.util.TypedValue.COMPLEX_UNIT_DIP, if (size.first < 160) 18f else 21f)
             v.setTextViewTextSize(R.id.w_countdown, android.util.TypedValue.COMPLEX_UNIT_DIP, 12f)
+        } else if (type == PrayerWidgetModel.Layout.SQUARE && size.second < 174) {
+            v.setTextViewTextSize(R.id.w_time, android.util.TypedValue.COMPLEX_UNIT_DIP, 32f)
+            v.setTextViewTextSize(R.id.w_name, android.util.TypedValue.COMPLEX_UNIT_DIP, 14f)
+            v.setTextViewTextSize(R.id.w_countdown, android.util.TypedValue.COMPLEX_UNIT_DIP, 13f)
         } else if (type == PrayerWidgetModel.Layout.COMPACT) {
             // Fixed launcher cells cannot grow with font scaling. Keep all three essentials,
             // cap only at available space (never below the normal readable sizes).
