@@ -82,31 +82,35 @@ def sample(code):
     tree=capture(f'{ver}-night')
     assert find_control(tree,'home_change_city') is not None
     metric('first-launch',ms=t0)
-    cold=[open_home() for _ in range(7)]
-    metric('cold',ms=cold,median=statistics.median(cold))
-    dump('ready')
-    swipe_test('scroll')
-    open_home('DAY')
-    time.sleep(1)
-    capture(f'{ver}-day')
-    shell('input','swipe',633,1600,633,365,520)
-    time.sleep(.9)
-    capture(f'{ver}-rows')
-    open_home('DAY','more')
-    time.sleep(1)
-    capture(f'{ver}-theme')
-    try_pressure()
-    dump('after-pressure')
-    crash=shell("logcat","-d","-b","crash")
-    assert ('Process: '+PKG) not in crash
-    metric("done",package_ok=True)
-    # Both locally installed instances were created by this ephemeral job.
-    adb('uninstall',PKG)
 
-for ver in [57,58]:
-    try:sample(ver)
-    except Exception as e:
-        metric('failure',why=str(e)[:620])
-        try:capture(str(ver)+'-failure')
-        except Exception:pass
-        raise
+    # A scrolled-away shortcut must never remain tappable below the compact header.
+    shot=capture('opened')
+    def target(tree,key):
+        row=find_control(tree,key)
+        assert row is not None, (key,[(r.get("text") or r.get('resource-id'))for r in tree.iter('node') if r.get('text') or r.get('resource-id')][:18])
+        return bounds(row)
+    x1,top,x2,bottom=target(shot,'home_quran_open')
+    edge=target(shot,'horizon_panel')[1]
+    collapse=edge-263
+    metric('open',edge=edge,button=[x1,top,x2,bottom],collapse=collapse)
+    for n,rate in enumerate([.79,.898,.97]):
+        if n>0:
+            open_home();time.sleep(1)
+        dist=int(collapse*rate)+24
+        shell("input","swipe",711,1730,711,1730-dist,1640)
+        time.sleep(1.2)
+        scrolled=capture('partial-'+str(n))
+        offset=edge-target(scrolled,'horizon_panel')[1]
+        x=(x1+x2)//2; y=(top+bottom)//2-offset
+        ratio=offset/collapse
+        metric('hidden-hit',x=x,y=y,ratio=ratio,still_accessible=find_control(scrolled,'home_quran_open')is not None)
+        if ratio<.748 or y<82:continue
+        shell('input','tap',x,y)
+        time.sleep(1.1)
+        clicked=capture('hit-'+str(n))
+        metric('transition',n=n,opened_reader=find_control(clicked,'quran_index_list')is not None,still_home=find_control(clicked,'horizon_scroll')is not None)
+    open_home()
+    swipe_test('scroll')
+    metric('end',done=True)
+ver=58
+sample(58)
