@@ -20,6 +20,8 @@ def read(url,query=None):
  return BeautifulSoup(r.content,'html.parser')
 
 def uqat(p,name,yr):
+ decline=p.get_by_role('button',name="Decline",exact=True)
+ if decline.count() and decline.first.is_visible():decline.first.click(timeout=5500);p.wait_for_timeout(700)
  options=p.get_by_text("Change Location and View Options",exact=True).first
  options.wait_for(state='visible',timeout=20000)
  options.click(timeout=6500)
@@ -38,13 +40,18 @@ def uqat(p,name,yr):
    p.wait_for_timeout(500)
    p.get_by_text('2027',exact=True).last.click(timeout=5000)
   else:return
- p.get_by_text('Show prayer times',exact=True).last.click(timeout=6000)
- p.wait_for_timeout(6600)
+ submit=p.get_by_role('button',name='Show prayer times',exact=True)
+ if submit.count() and submit.first.is_visible(): submit.first.click(timeout=6500)
+ else:
+  link=p.get_by_text('Show prayer times',exact=True).last
+  link.scroll_into_view_if_needed()
+  link.click(timeout=6500)
+ p.wait_for_timeout(7800)
  txt=p.locator('body').inner_text(timeout=5000)
  print("qa annual",name,yr,len(txt),txt[415:740].replace('\n',' | '))
  rows=table(BeautifulSoup(p.content(),'html.parser'))
  print("qa annual rows",name,yr,len(rows),rows[:1])
- save('annual_'+name+str(yr),rows if len(rows)>=300 else txt[:45000])
+ save('annual_'+name+str(yr),rows if len(rows)>=300 else txt[:75000])
  return True
 with sync_playwright() as pw:
  b=pw.chromium.launch(headless=True,executable_path=shutil.which("google-chrome"))
@@ -55,6 +62,6 @@ with sync_playwright() as pw:
    if resp.status>=400:print("qa status",name,resp.status);continue
    p.wait_for_timeout(6800)
    if uqat(p,name,2026):uqat(p,name,2027)
-  except Exception as e:print("qa",name,type(e).__name__,str(e).replace('\n',' ')[:200])
+  except Exception as e:print("qa",name,type(e).__name__,str(e).replace('\n',' ')[:600])
   finally:p.close()
  b.close()
