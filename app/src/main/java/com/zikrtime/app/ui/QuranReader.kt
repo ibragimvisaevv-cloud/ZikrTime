@@ -70,6 +70,9 @@ internal fun QuranReader(book: QuranBook, surahId: Int, firstAyah: Int, scale: F
     val wholeList = rememberLazyListState(QuranReading.blockIndex(blocks, startAyah))
     val list = if (wholeSurah) wholeList else verseList
     var visibleAyah by rememberSaveable { mutableIntStateOf(startAyah) }
+    // A short final verse may be laid out below several earlier ones. Until the reader
+    // moves, keep Play and Bookmark on the exact link, note or saved place used to enter.
+    var keepOpeningPlace by rememberSaveable { mutableStateOf(startAyah > 1) }
     var selectedAyah by rememberSaveable(surahId) { mutableIntStateOf(0) }
     var selectedWord by rememberSaveable(surahId) { mutableStateOf<Int?>(null) }
     // A sheet owns an immutable target. Scrolling, layout and rotation cannot retarget a note/copy.
@@ -164,7 +167,7 @@ internal fun QuranReader(book: QuranBook, surahId: Int, firstAyah: Int, scale: F
     var orientation by rememberSaveable { mutableIntStateOf(-100) }
     val followingPlayback = playback.playing && activeHere
     val session = rememberQuranSession(progress, sheet.isEmpty() && !followingPlayback && !list.isScrollInProgress) { elapsed ->
-        geometry.firstAyah()?.let { visibleAyah = it }
+        if (!keepOpeningPlace) geometry.firstAyah()?.let { visibleAyah = it }
         if (elapsed > 0 && !list.isScrollInProgress && Store.personalProgressEnabled) {
             val observed = tracker.observe(elapsed, geometry.visibleText())
             QuranStatistics.observe(LocalDate.now(), surahId, observed, surah.ayahCount)
@@ -293,8 +296,9 @@ internal fun QuranReader(book: QuranBook, surahId: Int, firstAyah: Int, scale: F
         var moved = false
         snapshotFlow { list.isScrollInProgress to list.layoutInfo.visibleItemsInfo.map { it.index to it.offset } }
             .distinctUntilChanged().collect { (scrolling, _) ->
-            geometry.firstAyah()?.let { visibleAyah = it }
+            if (!keepOpeningPlace) geometry.firstAyah()?.let { visibleAyah = it }
             if (scrolling) {
+                keepOpeningPlace = false
                 if (!moved) session.tick(false)
                 moved = true
                 tracker.pause()
@@ -318,6 +322,7 @@ internal fun QuranReader(book: QuranBook, surahId: Int, firstAyah: Int, scale: F
         scope.launch {
             focus.clearFocus()
             tracker.pause()
+            keepOpeningPlace = false
             selectedAyah = number
             selectedWord = null
             followAudio = false
@@ -505,7 +510,7 @@ internal fun QuranReader(book: QuranBook, surahId: Int, firstAyah: Int, scale: F
         }
     }, dialogs = {
         when (sheet) {
-            "audioOptions" -> QuranInlineOptions(actualRepeats, actualSpeed, actualContinue, ::configure) { sheet = "" }
+            "audioOptions" -> QuranInlineOptions(actualRepeats, actualSpeed, actualContinue, surahId, target, ::configure) { sheet = "" }
             "tools" -> HorizonSheet(stringResource(R.string.qf_tools), { sheet = "" }) {
                 ReaderAction(R.string.qf_jump, "quran_jump_open") { sheet = "jump" }
                 ReaderAction(R.string.qm_saved_here, "quran_saved_tools") { sheet = "saved" }
@@ -516,7 +521,7 @@ internal fun QuranReader(book: QuranBook, surahId: Int, firstAyah: Int, scale: F
                         ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
                     sheet = ""
                 }
-                ReaderAction(R.string.reader_text_size, "reader_options") { sheet = "size" }
+                ReaderAction(R.string.appearance_title, "reader_options") { sheet = "size" }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.qf_keep_awake), Modifier.weight(1f))
                     Switch(keepAwake, { keepAwake = it; progress.keepAwake = it }, Modifier.testTag("quran_keep_awake"))
@@ -560,8 +565,9 @@ internal fun QuranReader(book: QuranBook, surahId: Int, firstAyah: Int, scale: F
                 QuranStatisticsCard(book, showTitle = false)
                 PersonalProgressSetting()
             }
-            "size" -> HorizonSheet(stringResource(R.string.reader_text_size), { sheet = "" }) {
+            "size" -> HorizonSheet(stringResource(R.string.appearance_title), { sheet = "" }) {
                 QuranPaperPicker()
+                Text(stringResource(R.string.reader_text_size), style = MaterialTheme.typography.titleMedium)
                 Text(book.verses(1).first().arabic, style = ArabicStyle.copy(fontSize = (30 * scale).sp,
                     textDirection = TextDirection.Rtl))
                 Slider(scale, onScale, valueRange = .85f..1.5f, steps = 12, modifier = Modifier.testTag("reader_scale"))

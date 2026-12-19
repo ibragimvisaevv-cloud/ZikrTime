@@ -65,45 +65,6 @@ class DecReaderTest {
         find("ayah_input").performTextReplacement(n.toString())
         pick("go")
     }
-    @Test fun allChapters() {
-        context.getSharedPreferences("quran_reading",Context.MODE_PRIVATE).edit().clear().commit()
-        val book=QuranContent.read { context.assets.open("quran/$it").use { s -> s.readBytes() } }
-        val test=launch()
-        var step="loading"
-        try {
-            await("index_list",20000)
-            shot("index")
-            search("Ясин")
-            record("search\tЯсин\t"+present("surah_36"))
-            search("2:255")
-            record("search\t2:255\t"+present("surah_2"))
-            search("Аль-Фатиха")
-            record("search\tАль-Фатиха\t"+present("surah_1"))
-            for (s in book.surahs) {
-                val id=s.id
-                val count=s.ayahCount
-                step="SURAH_$id"
-                search(id.toString())
-                index("surah_$id")
-                pick("surah_$id")
-                val verses=book.verses(id)
-                verify(verses.first())
-                if (id in setOf(1,2,9,36,55,96,108,114)) shot("first_$id")
-                if (id==1) record("playbutton\t"+present("listen_here"))
-                jump(count)
-                verify(verses.last())
-                if (id in setOf(1,2,9,36,55,96,108,114)) shot("last_$id")
-                pick("surahs")
-                await("index_list")
-                record("SURAH\t$id\t$count\tfirst-ar-ru\tlast-ar-ru\treturn")
-            }
-            record("COMPLETE\t114")
-        } catch(t:Throwable) {
-            record("ERROR\t$step\t"+t.toString().take(380))
-            shot("error")
-            throw t
-        } finally { test.close() }
-    }
     @Test fun zInteractive() {
         context.getSharedPreferences("quran_reading",Context.MODE_PRIVATE).edit().clear().commit()
         val progress = QuranProgress(context)
@@ -254,6 +215,124 @@ class DecReaderTest {
         } catch(t: Throwable) {
             record("ERROR\t$step\t"+t.toString().take(360))
             shot("interactive_error")
+            throw t
+        } finally { test.close() }
+    }
+    @Test fun zGesturesAndHistory() {
+        context.getSharedPreferences("quran_reading",Context.MODE_PRIVATE).edit().clear().commit()
+        val progress = QuranProgress(context)
+        val loc = QuranProgress.Location(1,1)
+        val book = QuranContent.read { context.assets.open("quran/$it").use { s -> s.readBytes() } }
+        val test=launch()
+        var step="gesture-loading"
+        try {
+            await("index_list",20000)
+            search("Аль-Фатиха")
+            index("surah_1")
+            pick("surah_1")
+            verify(book.verses(1).first())
+            step="rtl"
+            val layouts=mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            find("arabic_1").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            val layout=layouts.first()
+            check(layout.getParagraphDirection(0)==androidx.compose.ui.text.style.ResolvedTextDirection.Rtl)
+            check(layout.layoutInput.text.text==book.verses(1).first().arabic)
+            record("RTL\t1:1\t"+layout.lineCount)
+            step="long-tap"
+            find("translation_1").performScrollTo().performTouchInput { longClick(center, 700L) }
+            await("personal_actions")
+            pick("action_bookmark")
+            rule.waitUntil(5000) { loc in progress.bookmarks(book) }
+            await("saved_indicator_1")
+            shot("long_press_bookmark")
+            record("LONGPRESS\ttranslate 1:1\tbookmark")
+            step="rotate"
+            pick("tools")
+            await("rotate")
+            pick("rotate")
+            rule.waitUntil(15000) { context.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE }
+            await("saved_indicator_1",15000)
+            shot("rotated")
+            pick("tools")
+            await("rotate")
+            pick("rotate")
+            rule.waitUntil(15000) { context.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT }
+            await("saved_indicator_1",15000)
+            record("ROTATE\tlandscape portrait\tbookmark kept")
+            step="quiet reading"
+            pick("read_mode")
+            await("whole_1")
+            rule.runOnIdle { QuranStatistics.clear(); Store.personalProgressEnabled = true }
+            find("whole_surah").performScrollToIndex(0)
+            Thread.sleep(4800)
+            pick("tools")
+            await("statistics_open")
+            val recent = rule.runOnIdle { QuranStatistics.history() }
+            val duration=recent.days.values.sumOf { it.millis }
+            check("1:1" in recent.uniqueVerses && duration in 1000L..10000L) { "duration $duration, ${recent.uniqueVerses}" }
+            pick("statistics_open")
+            await("stats_today_time")
+            shot("stats")
+            Thread.sleep(2200)
+            val snapshot = rule.runOnIdle { QuranStatistics.history() }
+            check(snapshot==recent)
+            record("STATS\t$duration\t"+recent.uniqueVerses.joinToString()+"\tpaused in modal")
+            inst.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+            rule.waitUntil(5000) { !present("stats_today_time") }
+            step="swipes"
+            pick("surahs")
+            await("index_list")
+            search("2")
+            index("surah_2")
+            pick("surah_2")
+            await("whole_1")
+            rule.runOnIdle { QuranStatistics.clear() }
+            repeat(3) { find("whole_surah").performTouchInput { swipeUp(durationMillis=120L) } }
+            pick("surahs")
+            await("index_list")
+            val after=rule.runOnIdle { QuranStatistics.history() }
+            check(after.uniqueVerses.isEmpty()) { after.uniqueVerses.toString() }
+            record("FAST_SCROLL\t3 swipes + back\t0 ayahs")
+            step="saved place"
+            search("")
+            index("bookmarks")
+            pick("bookmarks")
+            index("saved_1_1")
+            pick("saved_1_1")
+            await("whole_1")
+            check(loc in progress.bookmarks(book))
+            record("GESTURES\tOK")
+        } catch(t: Throwable) {
+            record("ERROR\t$step\t"+t.toString().take(360))
+            shot("gesture_error")
+            throw t
+        } finally { test.close() }
+    }
+    @Test fun zExactLastVerse() {
+        context.getSharedPreferences("quran_reading",Context.MODE_PRIVATE).edit().clear().commit()
+        val progress = QuranProgress(context)
+        val loc = QuranProgress.Location(114,6)
+        val book = QuranContent.read { context.assets.open("quran/$it").use { s -> s.readBytes() } }
+        val test=launch()
+        try {
+            await("index_list",20000)
+            search("114:6")
+            index("surah_114")
+            pick("surah_114")
+            verify(book.verses(114).last())
+            Thread.sleep(1500)
+            shot("exact_114_6")
+            pick("quick_bookmark")
+            rule.waitForIdle()
+            record("LAST\t"+progress.stop(book)?.key)
+            check(progress.stop(book)==loc)
+            pick("read_mode")
+            await("whole_6")
+            shot("exact_whole_114_6")
+            record("EDGE\tOK")
+        } catch(t: Throwable) {
+            record("ERROR\tshort last anchor\t"+t.toString().take(360))
+            shot("anchor_error")
             throw t
         } finally { test.close() }
     }

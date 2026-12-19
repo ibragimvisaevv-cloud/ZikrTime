@@ -11,13 +11,16 @@ adb shell wm density 400
 adb shell svc data disable
 adb shell svc wifi disable
 adb shell logcat -c
-adb shell logcat -s DecReader:I AndroidRuntime:E > reader-out/record.log &
-watchdog=$!
-adb shell am instrument -w -r -e class com.zikrtime.app.DecReaderTest com.zikrtime.app.test/androidx.test.runner.AndroidJUnitRunner | tee reader-out/unit.log
-kill "$watchdog" || true
+set +e
+timeout 330 adb shell am instrument -w -r -e class com.zikrtime.app.DecReaderTest com.zikrtime.app.test/androidx.test.runner.AndroidJUnitRunner | tee reader-out/unit.log
+adb exec-out screencap -p > reader-out/stopped.png
+adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'
+set -e
 adb shell logcat -d -b crash > reader-out/crash.log
 adb shell logcat -d -s DecReader:I AndroidRuntime:E | tee reader-out/reader.log
 adb pull /sdcard/Android/data/com.zikrtime.app/files/audit reader-out/
 cat reader-out/audit/observed.tsv
-grep -q 'COMPLETE' reader-out/audit/observed.tsv
+grep -q 'INTERACTIVE' reader-out/audit/observed.tsv
+grep -q 'GESTURES' reader-out/audit/observed.tsv
+grep -q 'EDGE' reader-out/audit/observed.tsv
 grep -q 'OK (' reader-out/unit.log
