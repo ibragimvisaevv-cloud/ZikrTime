@@ -174,7 +174,7 @@ def sheet(label,explain,file,widths,height,freeze=2):
             else:ws.write(i,j,v,style)
     if len(entries)>1:ws.autofilter(1,0,len(entries),len(entries[0])-1)
 sheet('Сценарии','01    /    ZikrTime  ·  Проверки по сценариям',r/'scenarios.csv',[13,33,18,40,31,34,41,17,42,61,34,30,29,25],78)
-sheet('Экраны','02    /    Маршруты в сборке 58',idx/'routes.csv',[35,32,55,92,17],52)
+sheet('Экраны','02    /    Маршруты в сборке 58',r/'routes.csv',[35,29,60,67,30,44,80],72)
 sheet('Обработчики','03    /    Строки кода и найденные точные теги',r/'controls.csv',[42,36,33,32,33,36,85,40,74,63],81)
 sheet('Ресурсы','04    /    Файлы из поставки Android',idx/'images.csv',[65,15,15,35,100],48)
 sheet('Тесты','05    /    272 в сборке  ·  один запущен отдельно',r/'unit.csv',[60,54,37,15,75],42)
@@ -183,9 +183,11 @@ sheet('Время','07    /    Контрольные точки, Москва',
 sheet('Запуски','08    /    GitHub Actions  ·  исходы на момент выгрузки',r/'ci.csv',[26,26,26,63,38,19,53,24],44,1)
 sheet('Участники','09    /    Разделение работ',r/'team.csv',[32,120],41,1)
 sheet('Записи','10    /    Видеозаписи в полном архиве',r/'recordings.csv',[32,36,70,19,76],47,1)
+sheet('Теги','11    /    Уникальные теги. Совпадение по шаблону требует ручной сверки',r/'tags.csv',[42,30,14,54,67,67,66],64)
+sheet('Изображения','12    /    Проверка всех графических ресурсов',r/'asset-images-104.csv',[39,20,16,30,45,33,35,34,21,31,76,45,53,53,48],110)
 bk.close()
 wb=load_workbook(d/'Registry.xlsx',read_only=True)
-assert len(wb.worksheets)==10 and wb['Сценарии'].max_row==len(cases)+2
+assert len(wb.worksheets)==12 and wb['Сценарии'].max_row==len(cases)+2
 print('EXCEL',[(sheet.title,sheet.max_row)for sheet in wb.worksheets])
 page=(o/'index.html').read_text()
 for key,val in {'CASES':cases,'VIDEOS':links,'WIDGETS':raw,'TIME':checkpoints,'PEOPLE':agents,'NUMS':dict(C.Counter(x[2]for x in cases))}.items():page=page.replace('__'+key+'__',compact(val))

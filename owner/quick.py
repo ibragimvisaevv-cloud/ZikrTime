@@ -38,6 +38,18 @@ for key,name in [('##SUMMARY##','README.md'),('##INC##','INCIDENT.md')]:
     import markdown
     page=page.replace(key,markdown.markdown((q/name).read_text(),extensions=['extra']))
 (q/'index.html').write_text(page)
+for root in (d,q):
+    files=sorted(f for f in root.rglob('*')if f.is_file()and f!=root/'SHA256SUMS.txt')
+    if root==q:
+        with (root/'SHA256SUMS.txt').open('w')as stream:
+            for f in files:
+                stream.write(hashlib.sha256(f.read_bytes()).hexdigest()+'  '+f.relative_to(root).as_posix()+'\n')
+    sp.run(['sha256sum','--quiet','-c','SHA256SUMS.txt'],cwd=root,check=True)
+    names=[f.relative_to(root).as_posix()for f in files]
+    assert len(set(s.casefold() for s in names))==len(names)
+    print("VERIFY",root,len(names),sum(f.stat().st_size for f in files),max(map(len,names)))
+    assert max(map(len,names))<220
+
 with sync_playwright() as pw:
     chrome=pw.chromium.launch(executable_path=shutil.which("google-chrome"),args=['--disable-dev-shm-usage','--no-sandbox'])
     for width in [360,1280]:
@@ -58,14 +70,3 @@ with sync_playwright() as pw:
             assert len(win.locator('body').inner_text())>400 and not errors
         win.close()
     chrome.close()
-for root in (d,q):
-    files=sorted(f for f in root.rglob('*')if f.is_file()and f!=root/'SHA256SUMS.txt')
-    if root==q:
-        with (root/'SHA256SUMS.txt').open('w')as stream:
-            for f in files:
-                stream.write(hashlib.sha256(f.read_bytes()).hexdigest()+'  '+f.relative_to(root).as_posix()+'\n')
-    sp.run(['sha256sum','--quiet','-c','SHA256SUMS.txt'],cwd=root,check=True)
-    names=[f.relative_to(root).as_posix()for f in files]
-    assert len(set(s.casefold() for s in names))==len(names)
-    print("VERIFY",root,len(names),sum(f.stat().st_size for f in files),max(map(len,names)))
-    assert max(map(len,names))<220
