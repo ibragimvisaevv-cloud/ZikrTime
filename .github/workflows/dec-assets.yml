@@ -1,17 +1,17 @@
 name: Offline app image verification
 on:
   push:
-    branches: ['ci/dec-assets-guide']
+    branches: ['ci/dec-assets-correction']
     paths: ['tools/verification/asset*', '.github/workflows/dec-assets.yml']
 permissions:
-  contents: read
+  contents: write
   actions: read
 jobs:
   inspect:
     strategy:
       fail-fast: false
       matrix:
-        mode: [before]
+        mode: [missing]
     runs-on: ubuntu-latest
     timeout-minutes: 24
     env:
@@ -56,3 +56,21 @@ jobs:
           name: asset-${{ matrix.mode }}
           path: ci-out/
           retention-days: 7
+      - name: Save measured screens
+        if: always() && hashFiles('ci-out/guide-assets/ru/*.webp') != ''
+        run: |
+          set -eu
+          mkdir -p evidence/missing
+          cp ci-out/net-default.txt ci-out/guide-source-*.xml ci-out/guide-capture-provenance.json ci-out/guide-assets/ru/{*.webp,manifest.json} evidence/missing/
+          find evidence/missing -type f -print0 | sort -z | xargs -0 sha256sum > measured.sha256
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f evidence/missing measured.sha256
+          git commit -m "Save offline screen captures and complete Android element bounds"
+      - name: Save on disposable inspection branch
+        if: always() && hashFiles('evidence/missing/*.webp') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git push origin HEAD:refs/heads/ci/dec-assets-correction
