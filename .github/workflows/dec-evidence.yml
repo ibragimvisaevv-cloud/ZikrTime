@@ -1,0 +1,38 @@
+name: Export isolated user-interface evidence
+on:
+  push:
+    branches: [ci/dec-access-58]
+    paths: ['.github/workflows/dec-evidence.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { code: before-regular, run: 50546756065, artifact: accessibility-regular }
+          - { code: before-compact, run: 50546756065, artifact: accessibility-compact }
+          - { code: reader-before, run: 50546858707, artifact: accessibility-regular }
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          run-id: ${{ matrix.run }}
+          github-token: ${{ github.token }}
+          path: evidence
+      - name: Save XML-equivalent trees and selected app-only screenshots
+        run: |
+          set -euo pipefail
+          cd evidence
+          find . -maxdepth 2 -name '*.json' -print > ../files.list
+          find ./ru ./uz ./kk -maxdepth 1 -name '*.jpg' | grep -E '/(01-welcome|02-language|03-city|04-search|05-keyboard|06-typed|07-back|failure|01-return|02-swipe-2|03-shortcut-2|05-step-1|05-step-2)\.jpg' >> ../files.list || true
+          for i in network.txt talkback.txt routes.txt SHA256SUMS; do
+            if [ -f "$i" ]; then echo "$i" >> ../files.list; fi
+          done
+          zip -q -9 ../sample.zip -@ < ../files.list
+          sha256sum ../sample.zip
+          base64 -w 12000 ../sample.zip | sed 's/^/ZTA11YZIP /'
