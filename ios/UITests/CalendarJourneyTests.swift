@@ -17,22 +17,45 @@ private class CalendarScreen {
 
     func select(_ id: String) throws {
         XCTAssertTrue(search.waitForExistence(timeout: 25), String(app.debugDescription.prefix(3200)))
-        search.tap()
-        search.typeText(id)
         let button = field("city_" + id)
+        do {
+            // The previous view may still be resigning first responder after a picker return.
+            // Wait for the keyboard before entering search text. A hardware keyboard may be
+            // connected; in that case, reveal the original city row directly.
+            let keyboard = app.keyboards.firstMatch
+            search.tap()
+            if !keyboard.waitForExistence(timeout: 3) { search.tap() }
+            if keyboard.waitForExistence(timeout: 3) {
+                search.typeText(id)
+            } else {
+                for _ in 0..<18 {
+                    if button.isHittable { break }
+                    if button.frame.midY > app.frame.midY { app.swipeUp() } else { app.swipeDown() }
+                }
+            }
+        }
         XCTAssertTrue(button.waitForExistence(timeout: 20), id + String(app.debugDescription.prefix(2100)))
         let local = button.label
         button.tap()
         XCTAssertTrue(place.waitForExistence(timeout: 20), id + String(app.debugDescription.prefix(2100)))
-        XCTAssertTrue(local.contains(place.label) && !place.label.isEmpty, id + " " + place.label)
-        XCTAssertTrue(source.exists && !source.label.isEmpty, id)
+        // Take all six times and the source from the same frame.
+        var stack = [try app.snapshot()]
+        var fields: [String: String] = [:]
+        while let item = stack.popLast() {
+            if item.identifier.hasPrefix("schedule_") { fields[item.identifier] = item.label }
+            stack.append(contentsOf: item.children)
+        }
+        let name = try XCTUnwrap(fields["schedule_place"], id)
+        let origin = try XCTUnwrap(fields["schedule_source"], id)
+        XCTAssertTrue(local.contains(name) && !name.isEmpty, id + " " + name)
+        XCTAssertFalse(origin.isEmpty, id)
         let names = ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"]
-        let times = names.map { name -> String in
-            let label = field("schedule_prayer_" + name).label
-            XCTAssertTrue(label.contains(":"), id + " " + name + " " + label)
+        let times = try names.map { key -> String in
+            let label = try XCTUnwrap(fields["schedule_prayer_" + key], id)
+            XCTAssertTrue(label.contains(":"), id + " " + key + " " + label)
             return label
         }
-        print("IOS_CITY_OK|\(id)|\(place.label)|\(source.label)|\(times.joined(separator: ","))")
+        print("IOS_CITY_OK|\(id)|\(name)|\(origin)|\(times.joined(separator: ","))|\(ISO8601DateFormatter().string(from: Date()))")
     }
 
     func returnToPicker() {
@@ -114,6 +137,13 @@ final class CalendarJourneyTests: XCTestCase {
         ui.launch("home", seed: false)
         XCTAssertTrue(ui.home.waitForExistence(timeout: 10))
         XCTAssertTrue(ui.home.label.contains("Лондон"), ui.home.label)
+        let homeTimes = ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"].map {
+            ui.field("home_prayer_" + $0).label
+        }
+        XCTAssertTrue(homeTimes.allSatisfy { $0.contains(":") })
+        let source = ui.field("home_source").label
+        XCTAssertTrue(source.contains("Mithl 1"), source)
+        print("IOS_CITY_OK|london|\(ui.home.label)|\(source)|\(homeTimes.joined(separator: ","))|\(ISO8601DateFormatter().string(from: Date()))")
         shot("07_London_home")
         ui.home.tap()
         XCTAssertTrue(ui.search.waitForExistence(timeout: 25), String(ui.app.debugDescription.prefix(3200)))
@@ -134,6 +164,14 @@ final class CalendarCoverageTests: XCTestCase {
             ui.returnToPicker()
         }
     }
+
+    func testRemaining01() throws { try runCities(["abakan","andijan","arkhangelsk","baku","barnaul","belgorod","bryansk","bukhara","cairo"]) }
+    func testRemaining02() throws { try runCities(["cherkessk","chita","dubai","elista","fergana","ganja","gorno_altaysk","irkutsk","ivanovo"]) }
+    func testRemaining03() throws { try runCities(["kaliningrad","kaluga","khanty_mansiysk","kostroma","krasnodar","krasnoyarsk","kursk","kyzyl","lipetsk"]) }
+    func testRemaining04() throws { try runCities(["magadan","magas","maykop","namangan","nazran","novosibirsk","nukus","omsk","orel"]) }
+    func testRemaining05() throws { try runCities(["petropavlovsk_kamchatsky","petrozavodsk","pskov","qarshi","ryazan","samarkand","saransk","smolensk","stavropol"]) }
+    func testRemaining06() throws { try runCities(["sumgait","syktyvkar","tambov","tashkent","tomsk","tula","tver","ulan_ude","urgench"]) }
+    func testRemaining07() throws { try runCities(["velikiy_novgorod","vladikavkaz","vladivostok","vologda","voronezh","yakutsk","yaroslavl"]) }
 
     func testRegion01() throws { try runCities(["abakan","agidel","aktobe","almaty","amsterdam","anadyr","andijan","ankara","arkhangelsk","astana","astrakhan","atyrau","baku","barnaul","baymak"]) }
     func testRegion02() throws { try runCities(["belebey","belgorod","beloretsk","berlin","birobidzhan","birsk","bishkek","blagoveshchensk","blagoveshchensk_rb","bokhtar","bryansk","bukhara","bursa","cairo","cheboksary"]) }

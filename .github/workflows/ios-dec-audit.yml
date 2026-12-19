@@ -149,6 +149,25 @@ jobs:
             ci-out/*.txt
           retention-days: 14
 
+      - name: Check 61 remaining city schedules in the simulator
+        id: additional
+        if: "!cancelled() && steps.build.outcome == 'success' && !(inputs.all_cities == true || contains(github.event.head_commit.message, '[full-ui]'))"
+        timeout-minutes: 85
+        run: |
+          set -euo pipefail
+          xcodebuild -workspace ios/ZikrTime.xcworkspace -scheme ZikrTime -configuration Debug \
+            -destination "platform=iOS Simulator,id=$SIM_UDID,arch=arm64" -destination-timeout 45 \
+            -derivedDataPath ios/build -parallel-testing-enabled NO -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 540 -maximum-test-execution-time-allowance 540 \
+            -only-testing:ZikrTimeUITests/CalendarCoverageTests/testRemaining01 \
+            -only-testing:ZikrTimeUITests/CalendarCoverageTests/testRemaining02 \
+            -only-testing:ZikrTimeUITests/CalendarCoverageTests/testRemaining03 \
+            -only-testing:ZikrTimeUITests/CalendarCoverageTests/testRemaining04 \
+            -only-testing:ZikrTimeUITests/CalendarCoverageTests/testRemaining05 \
+            -only-testing:ZikrTimeUITests/CalendarCoverageTests/testRemaining06 \
+            -only-testing:ZikrTimeUITests/CalendarCoverageTests/testRemaining07 \
+            -resultBundlePath ci-out/Cities.xcresult test-without-building 2>&1 | tee ci-out/Cities.log
+
       - name: Open and capture each of the 146 cities
         id: coverage
         if: "!cancelled() && steps.build.outcome == 'success' && (inputs.all_cities == true || contains(github.event.head_commit.message, '[full-ui]'))"
@@ -159,7 +178,16 @@ jobs:
             -destination "platform=iOS Simulator,id=$SIM_UDID,arch=arm64" -destination-timeout 45 \
             -derivedDataPath ios/build -parallel-testing-enabled NO -test-timeouts-enabled YES \
             -default-test-execution-time-allowance 540 -maximum-test-execution-time-allowance 540 \
-            -only-testing:ZikrTimeUITests/CalendarCoverageTests \
+            -only-testing:ZikrTimeUITests/CalendarCoverageTests/testRegion01 \
+            -only-testing:ZikrTimeUITests/CalendarCoverageTests/testRegion02 \
+            -only-testing:ZikrTimeUITests/CalendarCoverageTests/testRegion03 \
+            -only-testing:ZikrTimeUITests/CalendarCoverageTests/testRegion04 \
+            -only-testing:ZikrTimeUITests/CalendarCoverageTests/testRegion05 \
+            -only-testing:ZikrTimeUITests/CalendarCoverageTests/testRegion06 \
+            -only-testing:ZikrTimeUITests/CalendarCoverageTests/testRegion07 \
+            -only-testing:ZikrTimeUITests/CalendarCoverageTests/testRegion08 \
+            -only-testing:ZikrTimeUITests/CalendarCoverageTests/testRegion09 \
+            -only-testing:ZikrTimeUITests/CalendarCoverageTests/testRegion10 \
             -resultBundlePath ci-out/Cities.xcresult test-without-building 2>&1 | tee ci-out/Cities.log
 
       - name: Check final calendar coverage
@@ -178,6 +206,10 @@ jobs:
           PY
           test "${{ steps.parity.outcome }}" = success
           test "${{ steps.calendar_runtime.outcome }}" = success
+
+      - name: Compare names and six visible times with the local date of each city
+        if: "!cancelled() && steps.build.outcome == 'success'"
+        run: python3 ios/Tests/check_calendar_screens.py
 
       - name: Collect XCTest results
         if: always()

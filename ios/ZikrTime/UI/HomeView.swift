@@ -21,7 +21,9 @@ struct HomeView: View {
                     .foregroundStyle(Brand.secondaryText)
             }
 
-            NavigationLink(value: Route.city) {
+            Button {
+                router.prayerPath.append(.city)
+            } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "mappin.and.ellipse").foregroundStyle(Brand.primary)
                     Text(CityCatalog.shared.displayName(store.city, lang: L10n.code))
@@ -30,6 +32,7 @@ struct HomeView: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
+                .frame(minHeight: 44)
                 .glass(cornerRadius: 20, shadow: 6)
                 .contentShape(Rectangle())
             }
@@ -141,6 +144,9 @@ private struct NextPrayerHero: View {
                         .accessibilityHidden(true)
                 }
             }
+            // The scaled photo extends outside the card. Clipping alone leaves
+            // its invisible part in the hit-test area above the city button.
+            .allowsHitTesting(false)
             LinearGradient(colors: [.black.opacity(0.05), .black.opacity(0.72)], startPoint: .top, endPoint: .bottom)
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .center) {
@@ -210,6 +216,7 @@ private struct PrayerRow: View {
             }
             Spacer()
             Text(time)
+                .accessibilityIdentifier("home_" + prayer.nameKey)
                 .font(.headline.monospacedDigit())
                 .foregroundStyle(prayer.isPrayer ? Color.primary : Brand.secondaryText)
             if prayer.isPrayer {
