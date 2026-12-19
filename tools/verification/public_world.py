@@ -41,12 +41,12 @@ def uqat(p,name,yr):
    p.get_by_text('2027',exact=True).last.click(timeout=5000)
   else:return
  submit=p.get_by_role('button',name='Show prayer times',exact=True)
- if submit.count() and submit.first.is_visible(): submit.first.click(timeout=6500)
+ if submit.count() and submit.first.is_visible(): submit.first.focus(timeout=4000); submit.first.press("Enter",timeout=5500)
  else:
   link=p.get_by_text('Show prayer times',exact=True).last
   link.scroll_into_view_if_needed()
   link.click(timeout=6500)
- p.wait_for_timeout(7800)
+ p.wait_for_timeout(8400)
  txt=p.locator('body').inner_text(timeout=5000)
  print("qa annual",name,yr,len(txt),txt[415:740].replace('\n',' | '))
  rows=table(BeautifulSoup(p.content(),'html.parser'))
