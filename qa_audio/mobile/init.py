@@ -1,11 +1,14 @@
 """Runner-only test fixtures. No optical or audio output, no release/signing action."""
 from pathlib import Path
-import urllib.request, json, hashlib, xml.etree.ElementTree as ET
+import zipfile, urllib.request, json, hashlib, xml.etree.ElementTree as ET
 test=Path("app/src/androidTest/assets")
 test.mkdir(parents=True,exist_ok=True)
 for voice in ["mishary-alafasy", "mahmoud-husary", "yasser-dosari", "muhammad-minshawi"]:
     catalog = Path("app/src/main/assets/quran_audio") / ("alafasy.json" if voice=="mishary-alafasy" else voice+"/catalog.json")
-    track=next(t for t in json.loads(catalog.read_text())['tracks'] if t['surah_id']==1)
+    if catalog.exists(): raw=catalog.read_bytes()
+    else:
+        with zipfile.ZipFile(f'app/recitation-packs/{voice}-01.zip') as z: raw=z.read(f'quran_audio/{voice}/catalog.json')
+    track=next(t for t in json.loads(raw)['tracks'] if t['surah_id']==1)
     url=f"https://cdn.mp3quran.net/audio/{voice}/r1/001.mp3"
     assert track['url']==url
     with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"ZikrTime/0.8.28"}),timeout=45) as r:
