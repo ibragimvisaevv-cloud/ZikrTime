@@ -219,8 +219,14 @@ def examples():
     for j,k in enumerate(TOPICS):
         for i in [1,2,3]:
             if i>1: tap_from(root,"guide_step_"+str(i))
-            root=observe(f"guide_image_{k}_{i}",4)
-            assert find_control(root,"guide_hotspot") is not None
+            root=observe("guide_hotspot",4)
+            assert find_control(root,"guide_page_"+k) is not None, k
+            step_node=find_control(root,"guide_step_"+str(i))
+            assert step_node is not None
+            hint=find_control(root,"guide_hotspot").get("content-desc","")
+            print(k,i,step_node.get("selected"),step_node.get("checked"),hint,flush=True)
+            assert step_node.get("selected")=="true" or step_node.get("checked")=="true" or str(i) in hint,(i,step_node.attrib,hint)
+            assert find_control(root,"guide_screenshot") is not None
             capture(f"example-{k}-{i}",root)
             if (k,i) in [("prayer",1),("limits",3),("welcome",1)]:
                 tap_from(root,"guide_zoom")
@@ -229,6 +235,66 @@ def examples():
                 tap_from(z,"guide_zoom_close")
                 root=observe("guide_step_1")
         if j<9: tap_from(root,"guide_next")
+
+
+def script_guide_quran():
+    route("quran")
+    specimen("quran",1,"quran_read_entry")
+    tap_control("quran_read_entry")
+    root=observe("quran_mode_translation")
+    if find_control(root,"quran_ayah_actions_1") is None:
+        tap_control("quran_mode_translation")
+        root=observe("quran_ayah_actions_1")
+    capture("actual-quran-before-save",root)
+    tap_control("quran_ayah_actions_1")
+    specimen("quran",3,"quran_action_bookmark")
+    tap_control("quran_action_bookmark")
+    capture("actual-quran-saved")
+    tap_control("quran_bookmark_1")
+    tap_control("quran_translation_1")
+    root=capture("actual-reader-player")
+    print("Options:",[(n.get("resource-id"), n.get("content-desc"), n.get("text")[:60]) for n in root.iter("node") if n.get("resource-id") or n.get("content-desc") or n.get("text")][:55])
+    tag=next((n.get("resource-id") for n in root.iter("node") if re.search(r'(quran|audio|ayah).*(option|setting)',n.get("resource-id",""))),None)
+    if tag:
+        tap_control(tag)
+        root=capture("actual-reader-options")
+        print("Repeats:",[(n.get("resource-id"), n.get("text")[:40]) for n in root.iter("node") if n.get("resource-id") or n.get("text")][:50])
+        n=next((n for n in root.iter("node") if re.search(r'repeat.*3
+    local_setup()
+    task=sys.argv[1]
+    if task=="refresh":
+        for fn in (home,prayer,limits,access,level,qibla,tasbih,visual):
+            group(fn.__name__,fn)
+    elif task=="reader":
+        group("quran",script_guide_quran)
+        group("places",script_places)
+    elif task in ["before","after"]:
+        group("examples",examples)
+    else: raise ValueError(task)
+    print("Count",len(EVIDENCE),"XML files",len(list(OUT.glob("*.xml"))),flush=True)
+    assert not list(OUT.glob("error-*.txt"))
+,n.get("resource-id","")) or n.get("text") in ["3 раза","3 раз","3×"]),None)
+        if n is not None:
+            if n.get("resource-id"): specimen("quran",2,n.get("resource-id"))
+            else: specimen("quran",2,n.get("text"),"text")
+    if not MANIFEST["quran"][1]:
+        raise AssertionError("Reader options not identified")
+
+def script_places():
+    places = json.loads(Path("shop-bot/places/berkat_yurt_verified_2026-11-07.json").read_text())["places"]
+    first = places[0]
+    put_pref("places_json", "string", json.dumps({"places": places, "seller_bot": "", "donate_url": ""}, ensure_ascii=False))
+    put_pref("city", "string", "Беркат-Юрт")
+    put_pref("city_id", "string", "")
+    put_pref("lat", "float", str(first["lat"]))
+    put_pref("lon", "float", str(first["lon"]))
+    root=route("places")
+    if find_control(root,"Скрыть карту","text") is not None:
+        tap_control("Скрыть карту","text")
+    specimen("places",1,"places_search")
+    tap_control("place_card_"+first["id"])
+    specimen("places",2,"place_details_expand")
+    specimen("places",3,"place_details_route")
 
 if __name__=="__main__":
     local_setup()
