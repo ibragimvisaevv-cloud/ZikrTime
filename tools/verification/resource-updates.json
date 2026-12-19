@@ -1,0 +1,29 @@
+{
+  "ic_prayer_rug": {
+    "title_ru": "Молельная комната",
+    "status_ru": "Показан",
+    "coverage": "screen",
+    "from_run": "50554234587",
+    "usage_frame_path": "placements/room-1.webp",
+    "secondary_frame_path": "placements/room.webp",
+    "review_ru": "В карточке тестовой молельной комнаты на экране «Где помолиться» видны арка и кисти коврика. Зелёный силуэт отделяется от светлого квадрата. Карта без сети не загружается."
+  },
+  "ic_notification": {
+    "title_ru": "Часы в уведомлениях",
+    "status_ru": "Показан",
+    "coverage": "screen",
+    "from_run": "50540251469",
+    "usage_frame_path": "placements/reminder-signal-granted-notifications.webp",
+    "review_ru": "В уведомлении о намазе Android перекрашивает одноцветную маску. Различимы обе стрелки и точки по окружности. Кадр из более ранней изолированной проверки уведомлений."
+  },
+  "ic_launcher": {
+    "secondary_frame_path": "placements/icon.webp",
+    "review_ru": "В системном окне сведений о приложении купол и золотая точка помещаются в маску. Здесь зачтено изображение по умолчанию. XML для roundIcon побайтно совпадает с основным, по кадру различить две ссылки невозможно."
+  },
+  "ic_launcher_round": {
+    "review_ru": "Файл идентичен ic_launcher.xml. Показ общей иконки в сведениях о приложении зачтён один раз. Отдельный выбор ресурса roundIcon оболочкой не удалось подтвердить."
+  },
+  "ic_telegram": {
+    "secondary_frame_path": "placements/05-gallery.webp"
+  }
+}

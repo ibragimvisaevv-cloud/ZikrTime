@@ -1,0 +1,217 @@
+{
+  "app/src/main/assets/tasbih/nebula.webp": {
+    "title_ru": "Тасбих · звёздное небо",
+    "review_ru": "Сразу после открытия виден мягкий звёздный фон. При загрузке сцены появляются арабский текст, бусины и счётчик. Светлая надпись различима на тёмном участке. На полном экране облака выглядят размытыми, звёзды видны.",
+    "coverage": "screen",
+    "status_ru": "Показан",
+    "usage_frame_path": "placements/counter-wait.webp",
+    "secondary_frame_path": "evidence104/counter.webp",
+    "from_run": "50554234587"
+  },
+  "app/src/main/res/drawable/ic_nav_focus.xml": {
+    "title_ru": "Лимиты · песочные часы",
+    "review_ru": "Контур симметричный, основание и песок различимы. Вкладка читается по значку и подписи. В виджете при достаточной высоте часы помещены внутрь кольца.",
+    "coverage": "screen",
+    "status_ru": "Показан",
+    "usage_frame_path": "evidence104/limit.webp",
+    "secondary_frame_path": "evidence104/focus-light.png"
+  },
+  "app/src/main/res/drawable/widget_arch_auto.xml": {
+    "title_ru": "Арка · системная тема, светлая",
+    "review_ru": "Часть орнамента уходит за правую границу области 108 × 108 по координатам вектора. Узкий фрагмент арки оставляет место для времени. Это декоративный слой.",
+    "coverage": "remote",
+    "status_ru": "Показан в RemoteViews",
+    "usage_frame_path": "evidence104/square-auto-light.png"
+  },
+  "app/src/main/res/drawable/widget_arch_dark.xml": {
+    "title_ru": "Арка · выбрана тёмная",
+    "review_ru": "Часть орнамента уходит за правую границу области 108 × 108 по координатам вектора. Узкий фрагмент арки оставляет место для времени. Это декоративный слой.",
+    "coverage": "remote",
+    "status_ru": "Показан в RemoteViews",
+    "usage_frame_path": "evidence104/square-fixed-dark.png",
+    "launcher_frame_path": "placements/NextPrayerWidget-dark.webp"
+  },
+  "app/src/main/res/drawable/widget_arch_light.xml": {
+    "title_ru": "Арка · выбрана светлая",
+    "review_ru": "Часть орнамента уходит за правую границу области 108 × 108 по координатам вектора. Узкий фрагмент арки оставляет место для времени. Это декоративный слой.",
+    "coverage": "remote",
+    "status_ru": "Показан в RemoteViews",
+    "usage_frame_path": "evidence104/square-fixed-light.png",
+    "launcher_frame_path": "placements/NextPrayerWidget-light.webp"
+  },
+  "app/src/main/res/drawable/widget_bg.xml": {
+    "title_ru": "Прежняя подложка виджетов",
+    "review_ru": "Зелёный градиент без пустот. Рамка и скругления одинаковой толщины. Указана в widget_next, widget_today и widget_today_large. В новых RemoteViews используются widget_surface.",
+    "coverage": "no-use",
+    "status_ru": "Активное использование не найдено"
+  },
+  "app/src/main/res/drawable/widget_chip.xml": {
+    "title_ru": "Тасбих · кнопка сброса",
+    "review_ru": "Внешний отступ 10 dp образует круг 28 dp внутри области нажатия 48 dp. Тонкая рамка не пересекается со стрелкой и кольцом счётчика.",
+    "coverage": "remote",
+    "status_ru": "Показан в RemoteViews",
+    "usage_frame_path": "evidence104/tasbih-light.png",
+    "secondary_frame_path": "evidence104/tasbih-dark.png",
+    "launcher_frame_path": "placements/TasbihWidget-light.webp"
+  },
+  "app/src/main/res/drawable/widget_horizon_auto.xml": {
+    "title_ru": "Линия горизонта · системная тема, светлая",
+    "review_ru": "Линия у правого края внизу не мешает чтению. При изолированной отрисовке RemoteViews правая часть линии попадает за скругление. На кадре рабочего стола угол обрезан оболочкой.",
+    "coverage": "remote",
+    "status_ru": "Показан в RemoteViews",
+    "usage_frame_path": "evidence104/wide-auto-light.png"
+  },
+  "app/src/main/res/drawable/widget_horizon_dark.xml": {
+    "title_ru": "Линия горизонта · выбрана тёмная",
+    "review_ru": "Линия у правого края внизу не мешает чтению. При изолированной отрисовке RemoteViews правая часть линии попадает за скругление. На кадре рабочего стола угол обрезан оболочкой.",
+    "coverage": "remote",
+    "status_ru": "Показан в RemoteViews",
+    "usage_frame_path": "evidence104/wide-fixed-dark.png",
+    "launcher_frame_path": "placements/TimelineWidget-dark.webp"
+  },
+  "app/src/main/res/drawable/widget_horizon_light.xml": {
+    "title_ru": "Линия горизонта · выбрана светлая",
+    "review_ru": "Линия у правого края внизу не мешает чтению. При изолированной отрисовке RemoteViews правая часть линии попадает за скругление. На кадре рабочего стола угол обрезан оболочкой.",
+    "coverage": "remote",
+    "status_ru": "Показан в RemoteViews",
+    "usage_frame_path": "evidence104/wide-fixed-light.png",
+    "launcher_frame_path": "placements/TimelineWidget-light.webp"
+  },
+  "app/src/main/res/drawable/widget_pill.xml": {
+    "title_ru": "Полупрозрачная плашка",
+    "review_ru": "Тонкий золотой контур, радиус 14 dp. Геометрия ровная. Собственной надписи нет, контраст в макете оценить нельзя.",
+    "coverage": "no-use",
+    "status_ru": "Активное использование не найдено"
+  },
+  "app/src/main/res/drawable/widget_pill_gold.xml": {
+    "title_ru": "Однотонная плашка",
+    "review_ru": "Несмотря на имя файла, заливка зелёная (#235D4C), радиус 9 dp. Не подключена к текущим макетам.",
+    "coverage": "no-use",
+    "status_ru": "Активное использование не найдено"
+  },
+  "app/src/main/res/drawable/widget_progress.xml": {
+    "title_ru": "Прежняя полоса прогресса",
+    "review_ru": "Android отрисовал слой заполнения при уровне 6000 из 10 000. Прямая правая граница — результат clip. Индикаторы действующих виджетов рисуются отдельно.",
+    "coverage": "no-use",
+    "status_ru": "Активное использование не найдено"
+  },
+  "app/src/main/res/drawable/widget_star.xml": {
+    "title_ru": "Декоративная звезда",
+    "review_ru": "Два вложенных квадратных контура и звезда полупрозрачны. В макете экранного времени элемент w_star скрывается командой GONE. Его отсутствие на кадре ожидаемо.",
+    "coverage": "hidden",
+    "status_ru": "Скрыт приложением",
+    "usage_frame_path": "evidence104/focus-light.png",
+    "secondary_frame_path": "evidence104/focus-dark.png"
+  },
+  "app/src/main/res/drawable/widget_surface_auto.xml": {
+    "title_ru": "Подложка · системная тема, светлая",
+    "review_ru": "Молочный градиент непрозрачен. Скругление 24 dp, обводка 1 dp. Тёмные подписи и крупное время различимы.",
+    "coverage": "remote",
+    "status_ru": "Показан в RemoteViews",
+    "usage_frame_path": "evidence104/wide-auto-light.png",
+    "secondary_frame_path": "evidence104/square-auto-light.png"
+  },
+  "app/src/main/res/drawable/widget_surface_dark.xml": {
+    "title_ru": "Подложка · выбрана тёмная",
+    "review_ru": "Зелёно-графитовый градиент непрозрачен. Скругление 24 dp, обводка 1 dp. Светлое время и подпись отделены от фона.",
+    "coverage": "remote",
+    "status_ru": "Показан в RemoteViews",
+    "usage_frame_path": "evidence104/wide-fixed-dark.png",
+    "secondary_frame_path": "evidence104/square-fixed-dark.png",
+    "launcher_frame_path": "placements/TimelineWidget-dark.webp"
+  },
+  "app/src/main/res/drawable/widget_surface_light.xml": {
+    "title_ru": "Подложка · выбрана светлая",
+    "review_ru": "Молочный градиент непрозрачен. Скругление 24 dp, обводка 1 dp. Тёмные подписи и крупное время различимы.",
+    "coverage": "remote",
+    "status_ru": "Показан в RemoteViews",
+    "usage_frame_path": "evidence104/wide-fixed-light.png",
+    "secondary_frame_path": "evidence104/square-fixed-light.png",
+    "launcher_frame_path": "placements/TimelineWidget-light.webp"
+  },
+  "app/src/main/res/drawable-night/widget_arch_auto.xml": {
+    "title_ru": "Арка · системная тема, тёмная",
+    "review_ru": "Часть орнамента уходит за правую границу области 108 × 108 по координатам вектора. Узкий фрагмент арки оставляет место для времени. Это декоративный слой.",
+    "coverage": "remote",
+    "status_ru": "Показан в RemoteViews",
+    "usage_frame_path": "evidence104/square-auto-dark.png"
+  },
+  "app/src/main/res/drawable-night/widget_horizon_auto.xml": {
+    "title_ru": "Линия горизонта · системная тема, тёмная",
+    "review_ru": "Линия у правого края внизу не мешает чтению. При изолированной отрисовке RemoteViews правая часть линии попадает за скругление. На кадре рабочего стола угол обрезан оболочкой.",
+    "coverage": "remote",
+    "status_ru": "Показан в RemoteViews",
+    "usage_frame_path": "evidence104/wide-auto-dark.png"
+  },
+  "app/src/main/res/drawable-night/widget_surface_auto.xml": {
+    "title_ru": "Подложка · системная тема, тёмная",
+    "review_ru": "Зелёно-графитовый градиент непрозрачен. Скругление 24 dp, обводка 1 dp. Светлое время и подпись отделены от фона.",
+    "coverage": "remote",
+    "status_ru": "Показан в RemoteViews",
+    "usage_frame_path": "evidence104/wide-auto-dark.png",
+    "secondary_frame_path": "evidence104/square-auto-dark.png"
+  },
+  "app/src/main/res/drawable-nodpi/horizon_dawn.webp": {
+    "title_ru": "Рассвет · широкая сцена",
+    "review_ru": "Солнце слева, освещение фасада согласовано с долиной. Оба минарета и аркада различимы на исходнике. Панель будильника использует узкий фрагмент пейзажа без растяжения. На широком экране 1920 × 1080 верх правого минарета обрезан границей кадра. Желательно скорректировать вертикальное положение фона.",
+    "coverage": "screen",
+    "status_ru": "Показан",
+    "usage_frame_path": "evidence104/alarm.webp",
+    "secondary_frame_path": "placements/wide-home-light.webp"
+  },
+  "app/src/main/res/drawable-nodpi/horizon_night.webp": {
+    "title_ru": "Ночь · широкая сцена",
+    "review_ru": "Сохраняются две башни, купол и спокойный тёмный склон. Тёплые окна отделяются от фона. Панель Рамадана показывает часть сцены, без надписей внутри изображения. На широком экране 1920 × 1080 верх правого минарета обрезан границей кадра. Желательно скорректировать вертикальное положение фона.",
+    "coverage": "screen",
+    "status_ru": "Показан",
+    "usage_frame_path": "evidence104/ramadan.webp",
+    "secondary_frame_path": "placements/wide-home-dark.webp"
+  },
+  "app/src/main/res/drawable-nodpi/horizon_portrait_day.webp": {
+    "title_ru": "Намаз · дневная сцена",
+    "review_ru": "Купол и вертикали хорошо читаются на главном экране. Композиция согласована с ночной. Правый минарет близко к краю кадра, заголовок и время занимают затемнённую область слева.",
+    "coverage": "screen",
+    "status_ru": "Показан",
+    "usage_frame_path": "evidence104/home-light.webp",
+    "secondary_frame_path": "evidence104/more.webp"
+  },
+  "app/src/main/res/drawable-nodpi/horizon_portrait_night.webp": {
+    "title_ru": "Намаз · ночная сцена",
+    "review_ru": "На главной странице видны оба минарета и подсвеченные окна. Тёмное небо не мешает чтению даты. В настройках переключатель тем частично закрывает купол. Надписи рисует интерфейс.",
+    "coverage": "screen",
+    "status_ru": "Показан",
+    "usage_frame_path": "evidence104/home-dark.webp",
+    "secondary_frame_path": "evidence104/more-dark.webp"
+  },
+  "app/src/main/res/drawable-nodpi/sky_dawn.webp": {
+    "title_ru": "Город у воды · рассвет",
+    "review_ru": "Низкое солнце отражается в проливе. Минарет виден полностью, камень в тени. Для квадратного фона 720 × 720 в действующем интерфейсе ссылка не найдена.",
+    "coverage": "no-use",
+    "status_ru": "Активное использование не найдено"
+  },
+  "app/src/main/res/drawable-nodpi/sky_day.webp": {
+    "title_ru": "Город у воды · день",
+    "review_ru": "Ровные вертикали, белые облака, читаемая каменная кладка. Минарет у правой границы. Для квадратного фона 720 × 720 в действующем интерфейсе ссылка не найдена.",
+    "coverage": "no-use",
+    "status_ru": "Активное использование не найдено"
+  },
+  "app/src/main/res/drawable-nodpi/sky_night.webp": {
+    "title_ru": "Город у воды · ночь",
+    "review_ru": "Подсветка подчёркивает башню и окна. В глубокой тени часть кроны теряет детали. Для квадратного фона 720 × 720 в действующем интерфейсе ссылка не найдена.",
+    "coverage": "no-use",
+    "status_ru": "Активное использование не найдено"
+  },
+  "app/src/main/res/drawable-nodpi/sky_sunset.webp": {
+    "title_ru": "Город у воды · закат",
+    "review_ru": "Блики и закатные облака отражаются в воде. Фасад кажется темнее, чем на дневном варианте. Для квадратного фона 720 × 720 в действующем интерфейсе ссылка не найдена.",
+    "coverage": "no-use",
+    "status_ru": "Активное использование не найдено"
+  },
+  "app/src/main/res/drawable-nodpi/tasbih_still.webp": {
+    "title_ru": "Тасбих · карточка на главной",
+    "review_ru": "Чёткие блики на бусинах и фактура коврика. Двор мечети вне фокуса. Кисть выходит за правый край уже в исходнике. Слева остаётся тёмное поле под подпись.",
+    "coverage": "screen",
+    "status_ru": "Показан",
+    "usage_frame_path": "evidence104/home-scroll-3.webp"
+  }
+}

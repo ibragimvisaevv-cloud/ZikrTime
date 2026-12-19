@@ -1,0 +1,80 @@
+name: Offline verified register of 104 Android images
+on:
+  push:
+    branches: ['ci/dec-assets-104']
+    paths: ['tools/verification/resource-*','.github/workflows/image-104-register.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  register:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - name: Read app media, isolated Android renders and report sources
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            app/src/main
+            evidence104
+            tools/verification
+      - name: Read the supplemental placement fixtures
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 5db245acfbf3af2b090e20ff81f3ca1edad43688
+          path: supplemental
+          sparse-checkout: placements
+      - name: Restore the earlier 75 verified entries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 50551470003 -n asset-review-75-final -D package
+          cp -a evidence104 package/
+          cp -a supplemental/placements package/
+          python3 -m pip install --quiet Pillow
+      - name: Validate each source, rendering, placement and comparison pair
+        run: |
+          set -euo pipefail
+          python3 -u tools/verification/resource-report.py
+          cd package
+          sha256sum --quiet -c SHA256SUMS.txt
+          du -sh .
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Check(HTMLParser):
+              count=0
+              def handle_starttag(self,tag,attrs):
+                  if tag=="article": self.count+=1
+                  for k,v in attrs:
+                      if k in {"src","href"} and not v.startswith("#"):
+                          assert Path(v).is_file() and not Path(v).is_absolute() and ".." not in Path(v).parts,v
+          p=Check()
+          p.feed(Path("index.html").read_text())
+          p.close()
+          assert p.count==104,p.count
+          print("Validated the complete offline HTML index",p.count)
+          PY
+      - name: Archive graphics with original sources and captures
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZikrTime-Android-Images-104
+          path: package/
+          retention-days: 30
+          if-no-files-found: error
+      - name: Save directly accessible CSV and notes
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --sparse -f audit-dec/results/assetreview/{asset-images-104.csv,remote-images.csv,README-104.md}
+          git diff --cached --quiet || git commit -m "Publish the verified per-file image register for 6017ba2"
+      - name: Push only the reports to the diagnostic branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git push origin HEAD:refs/heads/ci/dec-assets-104
