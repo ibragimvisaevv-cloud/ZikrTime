@@ -1,0 +1,53 @@
+name: Test screen gallery
+on:
+  push:
+    branches: [ci/dec-forms-proof]
+    paths: ['.github/workflows/test-gallery.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh run download 50540523631 -D snapshots
+          sudo apt-get -qq update
+          sudo apt-get -qq install imagemagick ffmpeg >/dev/null
+          mkdir -p package
+          for variant in snapshots/launch-*; do
+            name="$(basename "$variant")"
+            mkdir -p package/"$name"
+            cp "$variant"/actions.json "$variant"/crashes.txt package/"$name"/
+            for xml in "$variant"/{21-*,22-*,failure}.xml; do
+              if [ -f "$xml" ]; then
+                cp "$xml" package/"$name"/
+                python3 -c 'import sys,xml.etree.ElementTree as ET; print(sys.argv[1],[(n.get("resource-id"),n.get("text"),n.get("focused")) for n in ET.parse(sys.argv[1]).iter("node") if n.get("class")=="android.widget.EditText"])' "$xml"
+              fi
+            done
+            head -c 800 "$variant/crashes.txt"
+            for shot in "$variant"/*.png; do
+              convert "$shot" -strip -resize '620x1400>' -quality 86 "package/$name/$(basename "$shot" .png).jpg"
+            done
+            [ -f "$variant/prayer-check.mp4" ] || continue
+            ffmpeg -loglevel error -i "$variant"/prayer-check.mp4 -an -filter:v "fps=15,scale=404:-2" -c:v libx264 -movflags +faststart -crf 26 package/"$name"/journey.mp4
+          done
+          cd package
+          zip -q -r ../gallery.zip .
+          cd ..
+          mkdir -p samples/50540523631
+          sha256sum gallery.zip > samples/50540523631/sha.txt
+          base64 -w 0 gallery.zip | split -da 3 -b 360000 - samples/50540523631/part
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add samples/50540523631
+          git commit -m "Collect only synthetic emulator screenshots and quiet recordings for review"
+          gh auth setup-git
+          git push origin HEAD:refs/heads/ci/dec-forms-proof
