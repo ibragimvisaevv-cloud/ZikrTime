@@ -712,6 +712,9 @@ class ReviewsMixin:
         self.dirty = True
         return presign_post(key_id, secret, DATA_BUCKET, REVIEW_PREFIX, REVIEW_MAX_BYTES, 7, datetime.now(timezone.utc))
 
+    def review_targets(self):
+        return {key for key, items in self.db.get("reviews", {}).items() if items and self.review_target(key)}
+
     def build_reviews(self):
         out = {}
         for target, items in self.db.get("reviews", {}).items():
@@ -876,6 +879,7 @@ class Bot(FeedbackMixin, PlacesMixin, ReviewsMixin, PromoMixin):
         self.db.setdefault("donate_url", "")
         self.dirty = False
         self.catalog_dirty = bool(self.db.get("catalog_publish_pending"))
+        self.visible_review_targets = self.review_targets()
         if not acquiring.listing_fee_enabled():
             for seller in self.db["sellers"].values():
                 if seller.get("listing_fee") == "due":
@@ -900,6 +904,9 @@ class Bot(FeedbackMixin, PlacesMixin, ReviewsMixin, PromoMixin):
     # ---------- база ----------
     def save(self):
         """Сначала база (условная запись: если её успели изменить — Conflict, всё повторяем), потом файлы для приложения."""
+        if self.catalog_dirty or self.places_dirty:
+            # Hide or restore approved feedback with its seller/place, including deletions.
+            self.reviews_dirty |= self.review_targets() != self.visible_review_targets
         if self.reviews_dirty:
             self.db["reviews_publish_pending"] = True
             self.reviews_data = self.build_reviews()  # здесь же обновляется upload_at в базе

@@ -129,7 +129,8 @@ def moderation(bot):
         "promo": [dict(r, seller=(bot.db["sellers"].get(r["sid"]) or {}).get("name", "—"),
                        username=bot.user(r["uid"]).get("username", ""))
                   for r in sorted(bot.db.get("promo_requests", {}).values(), key=lambda x: x["created"]) if r["status"] == "claimed"],
-        "reviews": [dict(r, target_name=bot.review_target(r["target"]) or "—")
+        "reviews": [dict({k: r[k] for k in ("id", "target", "r", "t", "n", "d") if k in r},
+                         target_name=bot.review_target(r["target"]) or "—")
                     for r in sorted(bot.db.get("reviews_pending", {}).values(), key=lambda x: x["d"])],
     }
 

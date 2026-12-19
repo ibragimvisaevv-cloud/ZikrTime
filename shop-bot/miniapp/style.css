@@ -68,6 +68,10 @@ textarea { min-height: 90px; resize: vertical; }
 .pic { aspect-ratio: 1; border-radius: 14px; background: var(--bg2) center/cover; position: relative; display: grid; place-items: center; color: var(--hint); font-size: 26px; cursor: pointer; }
 .pic .x { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; font-size: 13px; display: grid; place-items: center; }
 .pic.wide { aspect-ratio: 16/7; }
+button.pic, .pic button.x { border: 0; padding: 0; }
+button.pic { width: 100%; }
+.pics .pic { background-size: contain; background-repeat: no-repeat; }
+.pic button.x { cursor: pointer; }
 
 .product { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid rgba(127,127,127,.15); cursor: pointer; }
 .product:first-child { border-top: 0; }
@@ -165,7 +169,7 @@ textarea { min-height: 116px; }
 .stat-grid span { font-size: 13px; color: var(--hint); }
 .empty { padding: 28px 18px; }
 .empty h2 { margin-top: 0; color: var(--text); }
-.toast { bottom: max(24px, env(safe-area-inset-bottom)); pointer-events: none; opacity: 0; transition: transform .18s ease, opacity .18s ease; }
+.toast { width: max-content; max-width: calc(100vw - 32px); bottom: calc(80px + env(safe-area-inset-bottom)); pointer-events: none; opacity: 0; transition: transform .18s ease, opacity .18s ease; }
 .toast.show { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
   button, [role="button"] { transition: transform .14s ease, background-color .14s ease; }
@@ -173,6 +177,6 @@ textarea { min-height: 116px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 @media (max-width: 350px) { #app { padding-left: 12px; padding-right: 12px; } .action-grid { grid-template-columns: 1fr; } .tabs button { font-size: 12px; } .row { flex-wrap: wrap; } }
-@media (max-width: 350px) {
+@media (max-width: 420px) {
   .tabs.admin-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

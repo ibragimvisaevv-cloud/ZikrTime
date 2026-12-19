@@ -82,9 +82,12 @@
         img.onload = () => {
           const k = Math.min(1, 1280 / Math.max(img.width, img.height));
           const c = document.createElement("canvas");
-          c.width = Math.round(img.width * k);
-          c.height = Math.round(img.height * k);
-          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          c.width = Math.max(1, Math.round(img.width * k));
+          c.height = Math.max(1, Math.round(img.height * k));
+          const ctx = c.getContext("2d");
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(0, 0, c.width, c.height);
+          ctx.drawImage(img, 0, 0, c.width, c.height);
           resolve(c.toDataURL("image/jpeg", 0.85));
           URL.revokeObjectURL(img.src);
         };
@@ -95,12 +98,23 @@
     });
   }
 
-  async function upload(sid) {
+  async function upload(sid, scr) {
     const data = await pickPhoto();
-    if (!data) return null;
+    if (!data || current() !== scr) return null;
+    const save = document.getElementById("save");
+    if (!save || save.disabled) return null;
+    const actions = app.querySelectorAll("button.pic, button.x, #save");
+    actions.forEach(action => { action.disabled = true; });
+    save.setAttribute("aria-busy", "true");
     toast("Загружаем фото…");
-    const r = await api("photo", { sid, data });
-    return r.url;
+    try {
+      const r = await api("photo", { sid, data });
+      if (!r.url) throw new Error("Не получен адрес фотографии. Попробуйте загрузить ещё раз.");
+      return r.url;
+    } finally {
+      actions.forEach(action => { action.disabled = false; });
+      save.removeAttribute("aria-busy");
+    }
   }
 
   // ---------------------------------------------------------------- навигация
@@ -146,7 +160,7 @@
       const field = label.nextElementSibling;
       if (field && field.id && /^(INPUT|SELECT|TEXTAREA)$/.test(field.tagName)) label.htmlFor = field.id;
     });
-    app.querySelectorAll(".seller[data-sid], .product[data-pid], .pic[id]").forEach(card => {
+    app.querySelectorAll(".seller[data-sid], .product[data-pid]").forEach(card => {
       card.tabIndex = 0;
       card.setAttribute("role", "button");
       card.onkeydown = event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); card.click(); } };
@@ -189,7 +203,7 @@
       html += ownerView === "settings" ? settingsHtml() : ownerView === "moderation" ? moderationHtml() : ownerPanel();
     } else if (tab === "requests") html += requestsHtml();
     else if (tab === "overview") {
-      html += `<div class="action-grid"><button class="action-card" data-go="mine"><span class="action-icon">▤</span><strong>Моя компания</strong><span>Товары, фотографии и статус размещения</span><b aria-hidden="true">↗</b></button><button class="action-card" data-go="place"><span class="action-icon sand">⌖</span><strong>Место для намаза</strong><span>Предложите мечеть или молельную комнату</span><b aria-hidden="true">↗</b></button></div><h2>Связаться с нами</h2><div class="card action-list"><button data-new="bug"><span><strong>Сообщить об ошибке</strong><small>Описание и скриншот</small></span><b>→</b></button><button data-new="idea"><span><strong>Предложить улучшение</strong><small>Что сделать удобнее</small></span><b>→</b></button></div>`;
+      html += `<div class="action-grid"><button class="action-card" data-go="mine"><span class="action-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 10v10h16V10M3 9l2-5h14l2 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0Z"/><path d="M10 20v-6h4v6"/></svg></span><strong>Моя компания</strong><span>Товары, фотографии и статус размещения</span><b aria-hidden="true">↗</b></button><button class="action-card" data-go="place"><span class="action-icon sand" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></span><strong>Место для намаза</strong><span>Предложите мечеть или молельную комнату</span><b aria-hidden="true">↗</b></button></div><h2>Связаться с нами</h2><div class="card action-list"><button data-new="bug"><span><strong>Сообщить об ошибке</strong><small>Описание и скриншот</small></span><b>→</b></button><button data-new="idea"><span><strong>Предложить улучшение</strong><small>Что сделать удобнее</small></span><b>→</b></button></div>`;
       if (me.tickets.total) html += `<h2>Последние обращения</h2>${ticketRows(me.tickets.tickets.slice(0, 3))}`;
       html += `<details class="card account"><summary>Мой аккаунт</summary><p class="muted">Telegram ID ${esc(me.user.id)}</p><button class="btn ghost" id="accountCode">Получить код входа на сайт проекта</button><p id="codeResult" role="status"></p><a href="https://storage.yandexcloud.net/zikrtime-shop/privacy.html" target="_blank" rel="noopener">Конфиденциальность</a></details>`;
     } else {
@@ -482,8 +496,8 @@
     app.innerHTML = `<h1>${s ? "Данные компании" : "Новая компания"}</h1>
       <p class="sub">${hint}</p>
       <div class="card">
-        <label>Обложка</label><div class="pic wide" id="cover" style="${f.cover ? `background-image:url('${esc(f.cover)}')` : ""}">${f.cover ? "" : "🌄"}</div>
-        <label>Логотип</label><div class="pics"><div class="pic" id="logo" style="${f.logo ? `background-image:url('${esc(f.logo)}')` : ""}">${f.logo ? "" : "🏪"}</div></div>
+        <label for="cover">Обложка</label><button type="button" class="pic wide" id="cover" aria-label="Загрузить обложку" style="${f.cover ? `background-image:url('${esc(f.cover)}')` : ""}">${f.cover ? "" : "+"}</button>
+        <label for="logo">Логотип</label><div class="pics"><button type="button" class="pic" id="logo" aria-label="Загрузить логотип" style="${f.logo ? `background-image:url('${esc(f.logo)}')` : ""}">${f.logo ? "" : "+"}</button></div>
         <label>Название *</label><input id="name" maxlength="60" value="${esc(f.name)}" placeholder="Например: Халяль Маркет">
         <label>Категория</label><select id="category">${cats}</select>
         <label>Город *</label><input id="city" maxlength="60" value="${esc(f.city)}" placeholder="Грозный">
@@ -503,7 +517,7 @@
     };
     ["cover", "logo"].forEach((k) => document.getElementById(k).onclick = () => run(null, async () => {
       read();
-      const url = await upload(s ? s.id : null);
+      const url = await upload(s ? s.id : null, scr);
       if (url && current() === scr) { read(); f[k] = url; toast("Фото загружено"); render(); }
     }));
     document.getElementById("save").onclick = (e) => run(e.target, async () => {
@@ -528,8 +542,8 @@
     app.innerHTML = `<h1>${p ? "Товар" : "Новый товар"}</h1><p class="sub">${esc(s.name)}</p>
       <div class="card">
         <label>Фото (до ${me.limits.photos})</label>
-        <div class="pics">${f.images.map((u, i) => `<div class="pic" style="background-image:url('${esc(u)}')"><span class="x" data-i="${i}">✕</span></div>`).join("")}
-          ${f.images.length < me.limits.photos ? `<div class="pic" id="addPic">＋</div>` : ""}</div>
+        <div class="pics">${f.images.map((u, i) => `<div class="pic" style="background-image:url('${esc(u)}')"><button type="button" class="x" data-i="${i}" aria-label="Убрать фото ${i + 1}">×</button></div>`).join("")}
+          ${f.images.length < me.limits.photos ? `<button type="button" class="pic" id="addPic" aria-label="Добавить фото товара">+</button>` : ""}</div>
         <label>Название *</label><input id="title" maxlength="80" value="${esc(f.title)}">
         <div class="row"><div style="flex:1"><label>Цена, ₽</label><input id="price" inputmode="numeric" value="${esc(f.price == null ? "" : f.price)}"></div>
           <div style="flex:1"><label>Цена до скидки, ₽</label><input id="old_price" inputmode="numeric" value="${esc(f.old_price == null ? "" : f.old_price)}"></div></div>
@@ -541,7 +555,7 @@
     const read = () => ["title", "price", "old_price", "unit", "description"].forEach((k) => f[k] = document.getElementById(k).value);
     app.querySelectorAll(".x[data-i]").forEach((x) => x.onclick = (e) => { e.stopPropagation(); read(); f.images.splice(+x.dataset.i, 1); render(); });
     const add = document.getElementById("addPic");
-    if (add) add.onclick = () => run(null, async () => { read(); const url = await upload(s.id); if (url && current() === scr) { read(); f.images.push(url); render(); } });
+    if (add) add.onclick = () => run(null, async () => { read(); const url = await upload(s.id, scr); if (url && current() === scr) { read(); f.images.push(url); toast("Фото загружено"); render(); } });
     document.getElementById("save").onclick = (e) => run(e.target, async () => {
       read();
       const request = { sid: s.id, pid: p ? p.id : null, fields: f };

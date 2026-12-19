@@ -113,6 +113,39 @@ class Delivery(unittest.TestCase):
         self.assertTrue("reviews.json" in self.env.public.files)
         self.assertEqual(json.loads(self.env.public.files["reviews.json"])["reviews"][target]["n"],1)
 
+    def test_seller_moderation_and_visibility_update_visible_reviews(self):
+        sid = self.create()[1]["seller"]["id"]
+        target = "seller:" + sid
+        data = json.dumps(dict(target=target, rating=5, device="fixture", text="Тест")).encode()
+        self.env.private.put(index.REVIEW_PREFIX+"one.json", data, "application/json")
+        bot = self.env.bot()
+        self.assertEqual(bot.collect_reviews(), 1)
+        rid = next(iter(bot.db["reviews_pending"]))
+        bot.moderate_review(1, "ok", rid)
+        bot.save()
+        for action, args, expected in (
+                ("seller_visibility", {"visible": False}, False),
+                ("seller_visibility", {"visible": True}, True),
+                ("mod_seller", {"do": "hide"}, False),
+                ("mod_seller", {"do": "ok"}, True),
+                ("seller_delete", {}, False)):
+            self.assertEqual(self.env.call(1, action, sid=sid, **args)[0], 200)
+            active = json.loads(self.env.public.files["reviews.json"])["reviews"]
+            self.assertEqual(target in active, expected, action)
+            self.assertEqual(bool(self.env.catalog()["sellers"]), expected, action)
+
+    def test_only_review_fields_needed_for_moderation(self):
+        sid = self.create()[1]["seller"]["id"]
+        data = json.dumps(dict(target="seller:" + sid, rating=4, device="fixture", text="Тест")).encode()
+        self.env.private.put(index.REVIEW_PREFIX+"one.json", data, "application/json")
+        bot = self.env.bot()
+        self.assertEqual(bot.collect_reviews(), 1)
+        bot.save()
+        item = self.env.call(1, "me")[1]["moderation"]["reviews"][0]
+        self.assertEqual(item["r"], 4)
+        self.assertNotIn("device", item)
+        self.assertNotIn("request_id", item)
+
     def test_invalid_input_is_a_form_error(self):
         for fields in ([], "bad", {"name":"Fixture","city":"Грозный","category":[]}, {"name":"Fixture","city":"Грозный","description":"Д"*601}):
             self.assertEqual(self.env.call(1,"seller_save",fields=fields)[0],400)

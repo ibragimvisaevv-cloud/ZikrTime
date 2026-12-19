@@ -34,6 +34,10 @@ async function session(browser,uid,width) {
   const data=route.request().postDataJSON(); assert.equal(data.initData,"SYNTHETIC");
   assert.ok(["me","seller_save","product_save","offer_save","mod_seller","mod_review","photo"].includes(data.action));
   requests.push({uid,action:data.action,request:data.request_id});
+  if(data.action==="photo"){
+   assert.equal(await page.locator("#save").isDisabled(),true);
+   assert.equal(await page.locator("#save").getAttribute("aria-busy"),"true");
+  }
   if(!outage&&data.action==="product_save"){data.simulate_failure=true;outage=true}
   const [status,json]=await call({...data,uid});
   if(data.action==="photo"&&json.url)photos[json.url]=Buffer.from(data.data.split(",").at(-1),"base64");
@@ -69,6 +73,9 @@ const shot=async(p,id)=>{
    await page.locator(id).click();
    await (await chooser).setFiles({name:"qa.png",mimeType:"image/png",buffer:image});
   };
+  await page.getByRole("button",{name:"Загрузить обложку"}).waitFor();
+  await choose("#cover");
+  await page.waitForSelector("#cover[style*='background-image']");
   await choose("#logo");
   await page.waitForSelector("#logo[style*='background-image']");
   assert.equal(await page.locator("#whatsapp").isChecked(),true);
@@ -82,6 +89,7 @@ const shot=async(p,id)=>{
   await shot(page,"02-pending");
   const owner=await session(browser,1,360);
   await owner.locator('[data-tab="manage"]').click();
+  assert.equal(await owner.locator(".tabs button").evaluateAll(els=>els.every(el=>el.scrollWidth<=el.clientWidth && el.offsetHeight<=50)),true);
   await owner.getByRole("heading",{name:"Новые компании (1)"}).waitFor();
   await owner.getByRole("button",{name:"Одобрить",exact:true}).click();
   await owner.getByText("Новых компаний нет").waitFor();
@@ -93,8 +101,9 @@ const shot=async(p,id)=>{
   await page.locator("#title").fill("Тестовый товар");
   await page.locator("#price").fill("900");
   await page.locator("#old_price").fill("1000");
+  await page.getByRole("button",{name:"Добавить фото товара"}).waitFor();
   await choose("#addPic");
-  await page.locator(".x[data-i]").waitFor();
+  await page.getByRole("button",{name:"Убрать фото 1"}).waitFor();
   await page.locator("#save").click();
   await page.locator("#toast").filter({hasText:"Ошибка сервера"}).waitFor();
   await shot(page,"04-outage");
