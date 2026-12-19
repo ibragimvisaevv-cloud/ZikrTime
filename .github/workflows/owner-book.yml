@@ -1,0 +1,34 @@
+name: Check Excel workbook against per-city records
+on:
+  push:
+    branches: [ci/dec-cities-excel-export]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  excel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: audit-tools
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 50551371467 -n ZikrTime-58-All-Cities -D deliver
+          #SIGNED
+          python3 -m pip install -q openpyxl XlsxWriter
+          cp audit-tools/book.py deliver/verification/
+          python3 -u audit-tools/book.py
+          cd deliver
+          find . -type f -not -name sha256.txt -print0 | sort -z | xargs -0 sha256sum > sha256.txt
+          sha256sum --quiet -c sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZikrTime-58-All-Cities
+          path: deliver
+          retention-days: 90
+          if-no-files-found: error
