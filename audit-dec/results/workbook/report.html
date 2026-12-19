@@ -134,7 +134,7 @@ const formatted=(x,h='')=>x==null||x===''?'<span class="na">—</span>':isurl(x)
 const pageSize=40;
 const state={tab:0,query:'',filters:{},sort:-1,asc:true,page:0};
 let visible=[];
-function top(){
+function paintOverview(){
   const s=data.stats.map(([name,value])=>'<div class="metric"><span>'+esc(name)+'</span><strong>'+count(value)+'</strong></div>').join('');
   const cityCards=views[1].rows.filter(r=>['grozny','moscow'].includes(r[1])).map(r=>{
     const f=r[4]?.split(' ')||[];
@@ -158,7 +158,7 @@ function openView(index,q=''){
   $('lead').replaceChildren();$('bottom').replaceChildren();
   $('frame').className=index?'':'overview';
   for(const key of ['tools','chips','legend','pagebar'])$(key).hidden=!index;
-  if(!index)top();
+  if(!index)paintOverview();
   else{
     $('tools').innerHTML='<input id="q" type="search" aria-label="Поиск по таблице" placeholder="Город, ID или текст" value="'+esc(q)+'">'+t.filters.map(idx=>{
       const choices=Array.from(new Set(t.rows.map(r=>r[idx]).filter(Boolean)));
