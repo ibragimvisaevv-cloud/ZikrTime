@@ -12,11 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - stage: before
-            build: "50537186678"
-          - stage: integrated
-            build: "50540531703"
+        suite: [goals]
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
@@ -30,7 +26,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download ${{ matrix.build }} -n Android-58-debug -D fetched
+          gh run download 50541170774 -n diagnostic-goals-34 -D old
+          tail -32 old/recent-warnings.txt || true
+          gh run download 50540531703 -n Android-58-debug -D fetched
           cp "$(find fetched -name '*.apk' -print -quit)" target.apk
       - name: Prepare disposable touch driver
         run: |
@@ -62,15 +60,17 @@ jobs:
           script: |
             adb install -r target.apk
             adb install -r tmp/taps.apk
-            python3 tools/tasbih/audit.py 720x1280 320 1.0 yes 58 thousand
+            python3 tools/tasbih/audit.py 720x1280 320 1.0 yes 58 ${{ matrix.suite }} preview
       - name: Diagnose
         if: always()
         run: |
+          free -mh
+          df -h /home
           if [ -f checks/actions.json ]; then
             python3 tools/tasbih/evidence.py
           fi
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: rate-${{ matrix.stage }}-34
+          name: diagnostic-${{ matrix.suite }}-34
           path: checks/
