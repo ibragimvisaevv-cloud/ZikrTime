@@ -58,14 +58,23 @@ def see(name,key):
  return tree
 def back():sh('input','keyevent','4');event('back');time.sleep(.5)
 def launcher():
- sh('input','keyevent',3);time.sleep(1.3)
+ sh('input','keyevent',3);time.sleep(1.7)
  sh('input','swipe',W//2,int(H*.87),W//2,int(H*.13),490)
- tap('~^(Зикр[- ]?тайм|Zikr[ -]?Time)',4,2)
+ time.sleep(1.3)
+ try:
+  tree,n=find('~^(Зикр[- ]?тайм|Zikr[ -]?Time)',4,2)
+  snap('00-launcher',tree)
+  if 'launcher' in n.get('package','') or 'nexuslauncher' in n.get('package',''):click(n,'launcher icon')
+ except RuntimeError as err:event('launcher-list',diagnostic=str(err)[:160])
+ time.sleep(2.6)
+ if not any(n.get('package')==P for n in ui().iter('node')):
+  event('launcher-fallback',actionName='android.intent.action.MAIN')
+  sh('am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-p',P)
 def unlock():sh('input','keyevent',82)
 def run():
  global W,H
  W,H=map(int,sys.argv[1].split('x'))
- sh('wm','size',sys.argv[1]);sh('wm','density',sys.argv[2])
+ sh('wm','size',sys.argv[1]);time.sleep(1);sh('wm','density',sys.argv[2]);time.sleep(2)
  W,H=map(int,re.findall(r'(\d+)x(\d+)',sh('wm','size'))[-1])
  sh('settings','put','system','font_scale',sys.argv[3])
  sh('cmd','uimode','night',sys.argv[4])
@@ -73,7 +82,13 @@ def run():
  sh('settings','put','system','accelerometer_rotation',0)
  sh('settings','put','system','user_rotation',0)
  if int(sh('getprop','ro.build.version.sdk'))>=33:sh('cmd','locale','set-app-locales',P,'--user','0','--locales','ru')
- sh('svc','wifi','disable');sh('svc','data','disable')
+ for radio in ['wifi','data']:
+  for retry in range(3):
+   try:sh('svc',radio,'disable');break
+   except subprocess.CalledProcessError:
+    event('radio-change-retry',radio=radio)
+    time.sleep(2)
+ event('route',data=sh('ip','route')[:240])
  sh('settings','put','secure','location_mode',0)
  unlock();time.sleep(1.4)
  event('device',version=sh('getprop','ro.build.version.sdk'),size=sh('wm','size'),density=sh('wm','density'),font=sh('settings','get','system','font_scale'),dark=sys.argv[4],installed=[l.strip() for l in sh('dumpsys','package',P).splitlines() if 'versionCode=' in l or 'firstInstallTime=' in l][:3])
