@@ -162,7 +162,8 @@ for lang in langkeys:
         ui_in[lang,i]=checked
 table(reports/'ui-attempts.csv',['ID','Язык','Проверка','Порядок на экране, номера из файла','Кнопка на экране','Вариант из файла','Ответ',
     'Ожидалось баллов','Начислено баллов','Прибавилось ответов','Прибавилось минут','Двойное нажатие','Пересоздание экрана','Пояснение','Источник','Архив экранов'],ui_data)
-screen_rows=rows(Path('archive/data/screens.csv'))
+with Path('archive/data/screens.csv').open(encoding='utf-8-sig',newline='') as f:
+    screen_rows=list(csv.DictReader(f,delimiter=';'))
 assert len(screen_rows)==2424
 screen_set=unique(screen_rows,('ID','Язык','Этап'))
 groups=collections.defaultdict(list)
