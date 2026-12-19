@@ -18,8 +18,6 @@ object RegionalTimes {
     private var lastCity: City? = null
     private var lastId: String? = null
     private var lastGroup: String? = null
-    private var bundledCity: String? = null
-    private var bundled = emptyMap<LocalDate, List<LocalTime>>()
     private data class CachedMonth(val raw: String?, val rows: Map<LocalDate, List<LocalTime>>)
     private val downloaded = mutableMapOf<String, CachedMonth>()
 
@@ -142,29 +140,80 @@ object RegionalTimes {
         }
     }
 
+    /** Values are offsets in the original UTF-8 bytes, including any carriage returns. */
+    internal data class ByteRange(val from: Int, val end: Int, val size: Int) {
+        fun read(input: java.io.InputStream): ByteArray {
+            if (input.available() != size) throw java.io.IOException("Stale prayer asset index")
+            var skip = from.toLong()
+            while (skip > 0) {
+                val n = input.skip(skip)
+                if (n <= 0L) throw java.io.EOFException()
+                skip -= n
+            }
+            return ByteArray(end - from).also { java.io.DataInputStream(input).readFully(it) }
+        }
+    }
+
+    internal fun rangeIndex(lines: Sequence<String>): Map<String, Map<String, ByteRange>> {
+        val result = mutableMapOf<String, MutableMap<String, ByteRange>>()
+        for (line in lines) {
+            val c = line.split('\t')
+            require(c.size == 5 && c[0].endsWith(".tsv") && c[1].isNotBlank())
+            val range = ByteRange(c[2].toInt(), c[3].toInt(), c[4].toInt())
+            require(range.from in 0 until range.end && range.end <= range.size && range.size <= 16_000_000)
+            val cities = result.getOrPut(c[0]) { mutableMapOf() }
+            require(cities.put(c[1], range) == null)
+        }
+        // Every source byte must be accounted for. A malformed index is never authoritative.
+        for (cities in result.values) {
+            val offsets = cities.values.sortedBy { it.from }
+            require(offsets.first().from == 0 && offsets.last().end == offsets.first().size)
+            require(offsets.zipWithNext().all { (a, b) -> a.end == b.from && a.size == b.size })
+        }
+        return result
+    }
+
+    private val ranges by lazy {
+        runCatching {
+            context.assets.open("prayer-ranges-v1.txt").bufferedReader().useLines(::rangeIndex)
+        }.getOrDefault(emptyMap())
+    }
+
+    private val recent = LinkedHashMap<String, Map<LocalDate, List<LocalTime>>>(4, .75f, true)
     @Synchronized private fun readBundled(cityId: String, second: Boolean = false): Map<LocalDate, List<LocalTime>> {
         if (!::context.isInitialized) return emptyMap()
         val identity = "$cityId:$second"
-        if (bundledCity != identity) {
-            val values = mutableMapOf<LocalDate, List<LocalTime>>()
-            val conflicts = mutableSetOf<LocalDate>()
-            val dir = if (second) "prayer/alternatives" else "prayer"
-            val names = runCatching { context.assets.list(dir).orEmpty() }.getOrNull() ?: return emptyMap()
-            for (file in names) {
-                val schema = if (second) file.replaceFirst("second-", "regional-") else file
-                if (schema != "regional.tsv" && !assetPattern.matches(schema)) continue
-                try {
-                    context.assets.open("$dir/$file").bufferedReader().useLines {
-                        readRows(cityId, schema, it, values, conflicts)
-                    }
-                } catch (_: java.io.IOException) {
-                    // A missing file must not crash all screens or change dates of other rows.
+        recent[identity]?.let { return it }
+        val values = mutableMapOf<LocalDate, List<LocalTime>>()
+        val conflicts = mutableSetOf<LocalDate>()
+        val dir = if (second) "prayer/alternatives" else "prayer"
+        val names = runCatching { context.assets.list(dir).orEmpty() }.getOrNull() ?: return emptyMap()
+        var completeRead = true
+        for (file in names) {
+            val schema = if (second) file.replaceFirst("second-", "regional-") else file
+            if (schema != "regional.tsv" && !assetPattern.matches(schema)) continue
+            val index = ranges[file]
+            if (index != null && cityId !in index) continue
+            val span = index?.get(cityId)
+            val block = if (span == null) null else runCatching {
+                val bytes = context.assets.open("$dir/$file").use(span::read)
+                String(bytes, Charsets.UTF_8).takeIf { it.startsWith("$cityId\t") }
+            }.getOrNull()
+            if (block != null) {
+                readRows(cityId, schema, block.lineSequence(), values, conflicts)
+            } else try {
+                context.assets.open("$dir/$file").bufferedReader().useLines {
+                    readRows(cityId, schema, it, values, conflicts)
                 }
+            } catch (_: java.io.IOException) {
+                completeRead = false // A transient read failure must not permanently hide an offline day.
             }
-            bundled = values
-            bundledCity = identity
         }
-        return bundled
+        if (completeRead) {
+            recent[identity] = values
+            if (recent.size > 3) recent.remove(recent.keys.first())
+        }
+        return values
     }
 
     internal fun decodeMonth(raw: String?, month: YearMonth): Map<LocalDate, List<LocalTime>> {

@@ -13,10 +13,49 @@ val unpackRecitationAssets = tasks.register<Sync>("unpackRecitationAssets") {
     duplicatesStrategy = DuplicatesStrategy.FAIL
 }
 
-tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(unpackRecitationAssets) }
+// Locate a city in the exact packed TSV bytes. Never duplicate calendars or count characters
+// as bytes (Windows CRLF and LF checkouts are both supported). The APK still ships the full tables.
+val cityRangesDir = layout.buildDirectory.dir("generated/prayer-index")
+val prayerTables = fileTree("src/main/assets/prayer") { include("**/*.tsv") }
+val indexPrayerTables = tasks.register("indexPrayerTables") {
+    inputs.files(prayerTables).withPathSensitivity(PathSensitivity.RELATIVE)
+    val output = cityRangesDir.map { it.file("prayer-ranges-v1.txt") }
+    outputs.file(output)
+    doLast {
+        val target = output.get().asFile
+        target.parentFile.mkdirs()
+        target.bufferedWriter(Charsets.UTF_8).use { writer ->
+            prayerTables.files.sortedBy { it.name }.forEach { file ->
+                val data = file.readBytes()
+                val ranges = linkedMapOf<String, IntRange>()
+                var start = 0
+                var tab = -1
+                for (i in data.indices) {
+                    if (tab == -1 && data[i] == 9.toByte()) tab = i
+                    if (data[i] == 10.toByte() || i == data.lastIndex) {
+                        if (tab > start) {
+                            val city = String(data, start, tab - start, Charsets.UTF_8)
+                            val first = ranges[city]?.first ?: start
+                            ranges[city] = first..i
+                        }
+                        start = i + 1
+                        tab = -1
+                    }
+                }
+                check(ranges.isNotEmpty())
+                for ((city, bytes) in ranges) {
+                    writer.appendLine(listOf(file.name, city, bytes.first, bytes.last + 1, data.size).joinToString("\t"))
+                }
+            }
+        }
+    }
+}
+
+tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(unpackRecitationAssets, indexPrayerTables) }
 
 android {
     sourceSets.getByName("main").assets.srcDir(recitationAssetsDir)
+    sourceSets.getByName("main").assets.srcDir(cityRangesDir)
     namespace = "com.zikrtime.app"
     compileSdk = 35
 
