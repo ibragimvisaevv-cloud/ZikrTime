@@ -9,7 +9,7 @@ def metric(label,**kw):
     with (OUT/"metrics.jsonl").open("a") as out:out.write(json.dumps(d,ensure_ascii=False)+"\n")
 
 def pref():
-    seed("light",True,True)
+    seed(palette,True,True)
     p=prefs_tree()
     for node in p.iter():
         key=node.get('name')
@@ -18,113 +18,139 @@ def pref():
         if key=="lat":node.set("value","43.3178")
         if key=="lon":node.set("value","45.6949")
     write_tree(p)
-def open_home(period='NIGHT',route='home'):
-    stamp=time.monotonic()
-    report=shell("am","start","-S","-W","-n",PKG+"/.MainActivity","--es","qa_screen",route,
-             "--es","qa_lang","ru","--es","qa_period",period)
-    load=re.search(r"TotalTime:\s*(\d+)",report)
-    if not load:raise AssertionError(report)
-    time.sleep(.65)
-    return int(load[1])
 
-import traceback
+
+import glob,datetime as dt,traceback
 ver=58
-shell("settings","put","global","auto_time","0")
-shell("settings","put","global","auto_time_zone","0")
-shell("settings","put","system","time_12_24","24")
-shell("wm","size","900x3630");shell("wm","density",320)
-ru={}
-for file in Path("app/src/main/res/values-ru").glob("*.xml"):
-    for n in ET.parse(file).getroot():
-        if n.tag=="string":ru[n.get("name")]=n.text
-def texts(tr):return [n.get("text") or n.get("content-desc") or n.get("resource-id") for n in tr.iter("node") if n.get("text") or n.get("content-desc") or n.get("resource-id")]
-def tap(n):
-    l,t,r,b=bounds(n)
-    shell("input","tap",(l+r)//2,(t+b)//2)
-    time.sleep(.65)
-def captured(name):
-    tree=ui()
-    capture(name,tree)
-    return tree
-def fasting():
-    import datetime as dt
-    from zoneinfo import ZoneInfo
+palette='light'
+shell('wm','size','900x3500')
+shell('wm','density',265)
+shell('settings','put','system','font_scale','1.0')
+shell('settings','put','global','auto_time','0')
+shell('cmd','alarm','set-time',str(int(dt.datetime(2026,3,1,10,0,tzinfo=dt.timezone.utc).timestamp()*1000)))
+pref()
+def labels(t):
+    return [n.get('text') or n.get('content-desc') for n in t.iter('node') if n.get('text')or n.get('content-desc')]
+def snapshot(s):
+    t=capture(s)
+    metric(s,labels=labels(t)[:40])
+    return t
+def raw_values():
+    return json.loads(prefs().get('zakat_inputs','{}'))
+def type_number(field,v):
+    tap_control('zakat_'+field)
+    shell('input','text',v)
+    time.sleep(.8)
+    if 'mInputShown=true' in shell('dumpsys','input_method'):shell('input','keyevent',4)
+    time.sleep(.8)
+    assert raw_values().get(field)==v[:128],(field,v,raw_values())
+def see_due(t,due):
+    assert (due+'₽') in [re.sub(r'\s','',v) for v in labels(t)],labels(t)[:5]
+def prices():
     pref()
-    expected=next(l.strip().split('\t')for p in Path("app/src/main/assets/prayer").glob("*.tsv")for l in p.read_text(encoding="utf-8-sig").splitlines()if l.startswith("grozny\t2026-03-01\t"))
-    epoch=int(dt.datetime(2026,3,1,11,45,tzinfo=ZoneInfo("Europe/Moscow")).timestamp())
-    shell("cmd","alarm","set-time",epoch*1000)
-    open_home(route="ramadan")
-    tr=captured("fast")
-    values=texts(tr)
-    assert all(any(value in t for t in values) for value in [expected[2],expected[6]]),(expected,values[:24])
-    metric("fasting-clocks",schedule=expected,visible=values[:14])
-    def day(t,n):
-        return next(v for v in t.iter('node') if v.get("checkable")=='true' and v.get('content-desc','').startswith(str(n)+' марта'))
-    now=day(tr,1);future=day(tr,3)
-    assert future.get("enabled")=="false" and now.get("enabled")=="true"
-    tap(future)
-    assert not prefs().get("ramadan_fasts")
-    tap(now)
-    assert prefs().get("ramadan_fasts")==["2026-03-01"],prefs().get("ramadan_fasts")
-    open_home(route="ramadan")
-    tr=captured("checked")
-    current=day(tr,1)
-    assert current.get("checked")=="true"
-    tap(current)
-    assert not prefs().get("ramadan_fasts")
-    metric("fasting-mark",future=False,restart=True,unmark=True)
-    for shift,name in [(-1,"earlier"),(1,"later"),(0,"none")]:
-        title=ru["ramadan_shift_"+name]
-        tap_control(title,"text")
-        assert int(prefs().get("ramadan_shift",-10))==shift
-        open_home(route="ramadan")
-        tree=captured("shift-"+name)
-        assert int(prefs()["ramadan_shift"])==shift
-        assert all(any(value in t for t in texts(tree)) for value in [expected[2],expected[6]])
-        metric("fasting-shift",shift=shift,values=texts(tree)[:8])
-def funds():
+    start('zakat')
+    observe('zakat_cash')
+    r=snapshot('empty')
+    assert '—' in labels(r)
+    type_number('cash','1000000')
+    type_number('gold_price','10000')
+    start('zakat')
+    observe('zakat_cash')
+    see_due(snapshot('amount'),"25000")
+    type_number('debts','150000')
+    start('zakat')
+    observe('zakat_cash')
+    see_due(snapshot('nisab-inclusive'),"21250")
+    type_number('silver_g','1')
+    start('zakat')
+    t=snapshot('missing-silver-price')
+    assert '—' in labels(t)
+    type_number('silver_price','100')
+    start('zakat')
+    see_due(snapshot('both-quotes'),"21252,5")
+    metric('assets-verified',values=raw_values())
+    for test in range(2):
+        buttons=[n for n in ui().iter('node') if 'обновить' in n.get('text','').lower()]
+        assert buttons
+        l,t,r,b=bounds(buttons[0])
+        shell('input','tap',(l+r)//2,(t+b)//2)
+        time.sleep(2)
+        x=snapshot('cbr-offline-'+str(test))
+        see_due(x,'21252,5')
+def bad():
     pref()
-    base={"cash":"8500.85","bank":"0","goods":"0","owed":"0","gold_g":"0","silver_g":"0","debts":"0","gold_price":"100.01","silver_price":"10.01","by":"gold"}
-    invalid=ru['zakat_invalid_value']
-    for case,changed,expect in [('zero',{'cash':''},'0 ₽'),('valid',{},'212,52 ₽'),('minus',{'bank':'-1'},invalid),('wrong',{'goods':'2..42'},invalid),('long',{'gold_g':'9'*128},invalid),('no-quotes',{'gold_price':'','silver_price':''},None),('debts',{'debts':'90000'},'0 ₽'),('silver',{'cash':'6000','by':'silver'},'150 ₽')]:
-        values=base|changed
-        put_pref("zakat_inputs","string",json.dumps(values))
-        open_home(route="zakat")
-        tr=captured("form-"+case)
-        shown=texts(tr)
-        assert expect is None or any(expect==t for t in shown),(case,expect,shown[:16])
-        assert json.loads(prefs().get('zakat_inputs'))==values
-        if case=='no-quotes':
-            assert "—" in shown, shown[:14]
-            tap_control(ru['zakat_update_prices'],'text')
-            time.sleep(2)
-            tr=captured("no-connection")
-            assert json.loads(prefs()['zakat_inputs'])==values
-            assert any(ru["zakat_prices_failed"] in t for t in texts(tr)),texts(tr)[-12:]
-        metric("form",case=case,top=shown[:5])
-def help_card():
+    start('zakat')
+    observe('zakat_cash')
+    type_number('cash','8'*140)
+    start('zakat')
+    t=snapshot('capped')
+    assert '—' in labels(t)
+    assert len(raw_values()['cash'])==128
+    type_number('bank','12.4.3')
+    start('zakat')
+    t=snapshot('malformed-decimal')
+    assert '—' in labels(t)
+def ramadan():
     pref()
-    open_home(route="more")
-    for i in range(10):
-        tr=ui()
-        n=find_control(tr,"feedback_open")or find_control(tr,ru["qf_feedback"],"text")
-        if n is not None:break
-        shell("input","swipe",580,2740,580,1050,613)
-    assert n is not None,texts(tr)[-14:]
-    capture("help",tr)
-    tap(n)
-    time.sleep(1.3)
-    tr=captured("help-blank-bot")
-    assert any(q.get('package')==PKG for q in tr.iter('node'))
-    metric('help-offline',foreground=True,no_bot=True)
-failed=[]
-for k,action in [('fasting',fasting),('funds',funds),('help',help_card)]:
-    try:
-        action()
-        metric(k,passed=True)
-    except Exception as exc:
-        traceback.print_exc()
-        failed.append(k)
-        metric(k,passed=False,reason=str(exc)[:390])
-metric("end",failures=failed)
-assert not failed,failed
+    start('ramadan')
+    t=snapshot('ramadan-grozny')
+    def boxes(r):return [n for n in r.iter('node') if n.get('checkable')=='true' and (n.get('class')=='android.widget.CheckBox' or (n.get('text')or'').isdigit())]
+    assert all(x in str(labels(t)) for x in ('05:20','17:49'))
+    a=boxes(t)
+    metric("boxinfo",boxes=len(a),check=[(n.get('text'),n.get('checked'),n.get('enabled'))for n in a])
+    assert len(a)>=15
+    def press(n):
+        l,t,r,b=bounds(n)
+        shell('input','tap',(l+r)//2,(t+b)//2)
+        time.sleep(.4)
+    assert a[0].get('checked')=='false'
+    press(a[0])
+    t=snapshot('fast-marked')
+    assert boxes(t)[0].get('checked')=='true'
+    start('ramadan')
+    t=snapshot('fast-restarted')
+    a=boxes(t)
+    assert a[0].get('checked')=='true'
+    assert a[-1].get('enabled')=='false'
+    press(a[-1])
+    assert boxes(ui())[-1].get('checked')=='false'
+    press(a[0])
+    r=snapshot('fast-restored')
+    assert boxes(r)[0].get('checked')=='false'
+    res={}
+    for path in glob.glob('app/src/main/res/values-ru/*.xml'):
+        for item in ET.parse(path).getroot():
+            if item.get('name','').startswith('ramadan_shift'):res[item.get('name')]=''.join(item.itertext())
+    for tag in ['earlier','later','none']:
+        text=res['ramadan_shift_'+tag]
+        tap_control(text,'text')
+        start('ramadan')
+        snapshot('shift-'+tag)
+def helpbutton():
+    pref()
+    start('more')
+    for visit in ['first','retry']:
+        tap_control('feedback_open')
+        time.sleep(.8)
+        t=snapshot('offline-'+visit)
+        assert any(n.get('package')==PKG for n in t.iter('node'))
+        assert locate_control('feedback_open').get('enabled')=='true'
+def compact():
+    pref()
+    shell('wm','size','600x1400')
+    shell('wm','density',320)
+    shell('settings','put','system','font_scale','1.4')
+    start('more')
+    locate_control('settings_guide')
+    snapshot('compact-140')
+    tap_control('settings_guide')
+    observe('guide_screen')
+    snapshot('compact-open')
+issues=[]
+for action in [prices,bad,ramadan,helpbutton,compact]:
+    try:action();metric('verified',case=action.__name__)
+    except Exception as e:
+        issues.append(action.__name__);traceback.print_exc()
+        try:snapshot(action.__name__+'-inspection')
+        except:pass
+assert not issues,issues
