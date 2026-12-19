@@ -29,6 +29,7 @@ def ui():
 def rect(n):return [int(x) for x in re.findall(r'-?\d+',n.get('bounds',''))]
 def node(tree,key):
  for n in tree.iter('node'):
+  if key=='Грозный' and n.get('class')=='android.widget.EditText':continue
   if (key in (n.get('resource-id'),n.get('text'),n.get('content-desc')) or key.startswith('~') and re.search(key[1:],n.get('text','')+' '+n.get('content-desc',''),re.I) or key=='$field' and n.get('class')=='android.widget.EditText'):
    x,y,b,d=rect(n)
    if b>x and d>y and d>0 and y<H and b>0 and x<W:return n
@@ -86,7 +87,7 @@ def run():
  time.sleep(.75)
  snap('04-search',ui())
  sh('input','keyevent',4)
- tap('~^(Грозный|Grozny)',5)
+ tap('Грозный',5)
  see('05-selection','onboarding_step_3')
  tap('onboarding_next')
  see('06-ready','onboarding_step_4')
