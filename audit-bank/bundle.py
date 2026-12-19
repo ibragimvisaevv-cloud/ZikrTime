@@ -73,6 +73,8 @@ else:
 for name in ('bundle.py','JpegAudit.java','README.md','repeat.yml'):
     paste(root/name,base/'tools'/name)
 paste(Path('.github/workflows/quiz-register.yml'),base/'tools'/'quiz-register.yml')
+if not full:
+    paste(Path('archive/tools/quiz-register.yml'),base/'tools'/'gallery.yml')
 site=base/'ZikrTime-58-Questions.html'
 md=base/'README.md'
 head=read(site)

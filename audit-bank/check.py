@@ -42,7 +42,7 @@ try {
  reset();
  let arabic=found.find(e=>e.t.ru.b[1]);
  openCard(arabic);ok(by('panel').querySelector('.ar').dir==='rtl','Arabic direction');by('detail').close();
- switchView('method');ok(by('urls').children.length===8 && by('download').children.length===9,'links');bounds('sources');
+ switchView('method');ok(by('urls').children.length===8 && by('download').children.length===12,'links');bounds('sources');
  ok(!window.qaError,window.qaError)
  window.parent.postMessage('PASS QA '+n+' languages '+window.innerWidth,'*')
 } catch (e){window.parent.postMessage('FAIL QA '+e.stack,'*')}

@@ -87,6 +87,23 @@ for lang in langkeys:
         parsed=urllib.parse.urlparse(url(x))
         assert parsed.scheme=="https" and parsed.hostname and not parsed.username and not parsed.password
 allids=list(new['ru'])
+source_rows=[]
+for i in allids:
+    all_urls={url(new[lang][i]) for lang in langkeys}
+    assert len(all_urls)==1
+    link=next(iter(all_urls))
+    host=urllib.parse.urlparse(link).hostname
+    chapter=re.fullmatch(r"https://quranenc\.com/en/browse/russian_rwwad/(\d+)",link)
+    if chapter:
+        number=chapter.group(1)
+        for lang in langkeys:
+            assert number in re.findall(r"(\d{1,3}):\d+",ref(new[lang][i])),(lang,i,number)
+        source_rows.append([i,ref(new["ru"][i]),link,host,'Да','Русский перевод суры '+number,'Номер суры совпадает на 8 языках','Прямой ссылки на аят нет'])
+    else:
+        source_rows.append([i,ref(new["ru"][i]),link,host,'Да','Один адрес для всех языков','Не применялось','Язык страницы не проверялся'])
+assert len({r[2] for r in source_rows})==123 and sum(r[3]=='quranenc.com' for r in source_rows)==394
+table(reports/'source-index.csv',['ID','Ссылка на издание','Веб-ссылка','Сайт','Адрес общий для 8 языков','Куда ведёт','Сверка с номером суры','Ограничение'],source_rows)
+print("SOURCES 123 distinct URLs shared between eight languages, 394 references x 8 match the chapter URL")
 changed_by={i:{lang:changed(old[lang][i],new[lang][i]) for lang in langkeys if new[lang][i]!=old[lang][i]} for i in allids}
 diff={i for i in allids if changed_by[i]}
 targets=load(root/"quiz-ids.json")
@@ -145,6 +162,36 @@ for lang in langkeys:
         ui_in[lang,i]=checked
 table(reports/'ui-attempts.csv',['ID','Язык','Проверка','Порядок на экране, номера из файла','Кнопка на экране','Вариант из файла','Ответ',
     'Ожидалось баллов','Начислено баллов','Прибавилось ответов','Прибавилось минут','Двойное нажатие','Пересоздание экрана','Пояснение','Источник','Архив экранов'],ui_data)
+screen_rows=rows(Path('archive/data/screens.csv'))
+assert len(screen_rows)==2424
+screen_set=unique(screen_rows,('ID','Язык','Этап'))
+groups=collections.defaultdict(list)
+for i in targets:
+    for lang in langkeys:
+        for phase in ['Вопрос','Пояснение','Источник']:
+            item=screen_set[i,lang,phase]
+            path=Path(item['Расположение'])
+            assert path.parent==Path('screens')/lang and path.suffix=='.jpg'
+            checksum=sha(Path('archive')/path)
+            assert checksum==item['SHA-256']
+            if lang=='ru':assert sha(dest/path.name)==checksum
+            groups[checksum].append(item)
+assert len(groups)==2408
+dupes=[]
+different_ids=0
+different_languages=0
+for digest,values in groups.items():
+    if len(values)<2:continue
+    unique_langs=len({r['Язык'] for r in values})
+    unique_id=len({r['ID'] for r in values})
+    different_ids+=int(unique_id>1)
+    different_languages+=int(unique_langs>1)
+    paths=' · '.join(x['Расположение'] for x in values)
+    print("MATCHING_SCREEN",paths)
+    dupes.append([digest,len(values),unique_id,unique_langs,paths])
+table(reports/'screen-matches.csv',['SHA-256','Кол-во файлов','Разных ID','Разных языков','Файлы в полном архиве'],dupes)
+shutil.copyfile(Path('archive/data/screens.csv'),reports/'screens.csv')
+print("SCREEN_MATCHES",len(dupes),"groups across distinct IDs",different_ids,"across distinct languages",different_languages)
 flows={'ordinary':('Обычный',10),'topic-cards':('Тематические карточки',10),'review':('Повторение',0),'training':('Тренировка',0),
        'replay':('Повторная игра',0),'blocking-preview':('Викторина из лимитов',10)}
 rounds=unique(rows(others/'rounds.csv')+[dict(lang='ru',**x) for x in rows(ru/'quizproof/rounds.tsv')],('lang','scenario'))
@@ -261,11 +308,12 @@ html=read(root/'report.html').replace('@@DATA@@',json.dumps(bundle,ensure_ascii=
 totals={"ids":450,"translations":len(details),"verified":450-len(diff),"changed_ids":len(diff),"citation_only":len(citation_only),
         "body_or_options_or_explanation":len(diff)-len(citation_only),"changed_localizations":sum(map(len,changed_by.values())),
         "edited_fields":{k:sum(a[k]!=b[k] for l in langkeys for i in allids for a,b in [(old[l][i],new[l][i])]) for k in ("q","options","info")},
-        "without_url_57":sum(s[4] for s in loc_stats),"without_url_58":0,
+        "unique_target_urls":123,"russian_chapter_links_per_language":394,"without_url_57":sum(s[4] for s in loc_stats),"without_url_58":0,
         "without_reference_57":sum(s[6] for s in loc_stats),"without_reference_58":0,
         "choices":len(jvm),"correct_choice_position_in_replay":dict(position),
         "reward_rounds":len(rewards),"ui_ids":len(targets),"ui_locale_id_pairs":len(ui_in),"ui_attempts":len(ui_data),
         "ui_rounds":len(flow_rows),"android_ru_jpg":len(list(dest.glob("*.jpg"))),"azkar_unique":12,"azkar_by_period":18,"azkar_localized":len(azkar),
+        "original_jpg_total":len(screen_rows),"unique_jpg_digests":2408,"groups_with_same_digest":len(dupes),"groups_across_distinct_ids":different_ids,"groups_across_distinct_langs":different_languages,
         "observed_utc":datetime.now(timezone.utc).isoformat()}
 (reports/'summary.json').write_text(json.dumps(totals,ensure_ascii=False,indent=2),encoding='utf-8')
 for name in ('OfflineRegisterTest.kt','assemble.py','quiz-ids.json','report.html','check.py'):

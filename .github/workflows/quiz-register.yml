@@ -34,29 +34,14 @@ jobs:
           gh run download 50546103244 -n quiz-ui-diagnostics -D evidence/ru
           gh run download 50546683374 -n Quiz-101x7-UI-summary -D evidence/others
           gh run download 50550261538 -n bank-data -D evidence/jvm
-          for lang in az en kk ky tg tr uz; do
-            gh run download 50546683374 -n "quiz-results-$lang" -D "evidence/$lang"
-          done
-      - name: Reconcile all responses and decode 2424 original images
-        run: |
-          set -euo pipefail
-          python3 audit-bank/assemble.py
-          python3 audit-bank/bundle.py full
-          java -Xmx600m -Djava.awt.headless=true audit-bank/JpegAudit.java
-          python3 audit-bank/check.py archive
-          (cd archive && sha256sum -c SHA256SUMS.txt --quiet)
-      - uses: actions/upload-artifact@v4
-        id: gallery
-        with:
-          name: ZikrTime-58-Questions-2424-Screens
-          path: archive/
-          if-no-files-found: error
-          retention-days: 90
-      - name: Build and verify compact report with gallery link
+          gh run download 50551287500 -n ZikrTime-58-Questions-2424-Screens -D archive
+      - name: Check published original screenshots, citations and language coverage
         env:
-          GALLERY_URL: ${{ steps.gallery.outputs.artifact-url }}
+          GALLERY_URL: https://github.com/ibragimvisaevv-cloud/ZikrTime/actions/runs/50551287500/artifacts/17334519280
         run: |
           set -euo pipefail
+          (cd archive && sha256sum -c SHA256SUMS.txt --quiet)
+          python3 audit-bank/assemble.py
           python3 audit-bank/bundle.py compact
           python3 audit-bank/check.py deliver
           (cd deliver && sha256sum -c SHA256SUMS.txt --quiet)
