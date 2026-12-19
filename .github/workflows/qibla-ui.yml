@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        sensor: [standard, absent]
+        sensor: [standard, absent, country]
     timeout-minutes: 30
     env:
       SENSOR_PROFILE: ${{ matrix.sensor }}
@@ -28,7 +28,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: qibla-58-debug
-          run-id: 50542833376
+          run-id: 50544027019
           github-token: ${{ github.token }}
       - name: Confirm build and prepare disposable environment
         run: |

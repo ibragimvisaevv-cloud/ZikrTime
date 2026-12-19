@@ -35,6 +35,10 @@ def finish(proc,name):
  adb('pull','/sdcard/'+name+'.mp4',OUT/(name+'.mp4'))
 def compass():
  profile_reset()
+ if profile=='standard':
+  adb('emu','sensor','set','acceleration','0:0:9.8066')
+  adb('emu','sensor','set','magnetic-field','5:42:-20')
+  print('SENSOR-INITIAL',adb('emu','sensor','get','acceleration').strip())
  start('qibla')
  l=capture('compass-start')
  assert find_control(l,'qibla_compass') is not None
@@ -44,11 +48,13 @@ def compass():
  sensor_names=[s.strip()[:160] for s in sensors.splitlines() if 'rotation_vector' in s][:5]
  print('SENSORS',sensor_names,'TEXT',labels[0])
  if profile=='standard':
-  for n,m in enumerate(['-1:42:-20','1:42:-20','35:3:-20','0:0:0']):
+  for n,m in enumerate(['7:42:-20','5:42:-20','35:3:-20','0:0:0']):
    adb('emu','sensor','set','magnetic-field',m)
    time.sleep(1.3)
    labels.append(texts(capture('compass-'+str(n))))
   adb('emu','sensor','set','magnetic-field','0:42:-20')
+  adb('emu','sensor','set','acceleration','0:9.8066:0')
+  time.sleep(2.0)
  tap_control(russian('qibla_view_open'),'text')
  assert find_control(ui(),'qibla_view_scene') is not None
  result={'sensor_list':sensor_names,'labels':labels,'view':texts(capture('view-portrait'))}
@@ -157,9 +163,13 @@ def rural():
  start()
  type_query('Mesker-Yurt')
  tap_control('mesker_index')
- locate_control('Аргунская','text')
+ capture('street-directory-expanded')
+ for n in range(10):
+  directory=ui()
+  if any(t.startswith('Аргунская') for t in texts(directory)):break
+  shell('input','swipe',210,1470,210,1170,500)
  direct=capture('street-directory')
- assert find_control(direct,'Аргунская','text') is not None
+ assert any(t.startswith('Аргунская') for t in texts(direct)),texts(direct)
  return dict(berkat_name_query=True,mesker_alias=True,source_action=True,municipal_streets=True,external_actions=0)
 
 def filters():
@@ -181,6 +191,14 @@ def filters():
  locate_control('place_card_qa_room')
  room=capture('room-filter')
  assert not any(t=='Мечеть' for t in texts(room))
+ for n in range(12):
+  current=ui()
+  group=find_control(current,russian('places_mosques'),'text')
+  if group is not None:
+   l,t,r,b=uncovered_bounds(current,group)
+   if b-t>=45 and r-l>=36:break
+  shell('input','swipe',225,920,225,1470,570)
+ else: raise AssertionError(('category must return after list scroll',texts(current)))
  tap_control(russian('places_mosques'),'text')
  locate_control('place_card_'+EMPTY_ID)
  assert find_control(ui(),'place_card_qa_room') is None
@@ -198,6 +216,71 @@ def overlap():
  close_sheet()
  return dict(second_id_reachable=True,identical_id_skipped=True)
 
+def atagi():
+ extra_seed()
+ start()
+ type_query("Novye%sAtagi")
+ tap_control("place_card_extra_wdQ97441035")
+ p=capture("atagi-reference")
+ assert any("Новоатагинская" in t for t in texts(p))
+ tap_control("place_details_expand")
+ locate_control(russian("places_open_source"),"text")
+ root=capture("atagi-source")
+ assert any("Wikidata" in t for t in texts(root)),texts(root)
+ assert find_control(root,"place_details_reviews") is None
+ close_sheet()
+ return dict(separate_wikidata_suggestion=True,no_server_actions=True)
+
+def compact_gesture():
+ profile_reset()
+ start()
+ tap_control("place_card_"+EMPTY_ID)
+ root=ui()
+ l,t,r,b=bounds(find_control(root,"place_preview_scroll"))
+ shell("input","swipe",(l+r)//2,(t+b)//2,(l+r)//2,t-370,500)
+ expanded=capture("preview-pull-body")
+ assert find_control(expanded,"place_details_scroll") is not None,("preview drag",texts(expanded))
+ l,t,r,b=bounds(find_control(expanded,"place_sheet_handle"))
+ shell("input","swipe",(l+r)//2,(t+b)//2,(l+r)//2,b+330,500)
+ collapsed=capture("preview-pull-collapse")
+ assert find_control(collapsed,"place_preview_scroll") is not None,("handle down",texts(collapsed))
+ close_sheet(back=True)
+ return dict(preview_one_finger=True,handle_collapse=True,back=True)
+
+def small_compass():
+ profile_reset()
+ shell("wm","size","960x1920")
+ shell("settings","put","system","font_scale","1.5")
+ start("qibla")
+ original=capture("small-compass")
+ locate_control(russian("qibla_view_open"),"text")
+ tap_control(russian("qibla_view_open"),"text")
+ assert find_control(capture("small-virtual"),"qibla_view_scene") is not None
+ tap_control(russian("qibla_view_close"),"text")
+ return dict(labels=texts(original),font_scale=1.5,width_dp=320,view_closed=True)
+
+def restore_pan():
+ profile_reset()
+ root=start()
+ l,t,r,b=bounds(find_control(root,"places_map"))
+ shell('input','swipe',(l+r)//2,t+160,(l+r)//2,b-160,800)
+ time.sleep(1.0)
+ after=camera(ui())
+ tap_control(russian("place_hide_map"),"text")
+ assert find_control(ui(),'places_map') is None
+ tap_control(russian("place_show_map"),"text")
+ for _ in range(5):
+  root=ui()
+  if find_control(root,"places_map") is not None:
+   try:
+    restored=camera(root)
+    break
+   except AssertionError: pass
+  shell("input","swipe",420,490,420,1350,400)
+ else: raise AssertionError('Cannot find restored map')
+ assert all(abs(a-b)<.00001 for a,b in zip(after,restored)),(after,restored)
+ return dict(before=after,restored=restored)
+
 def checks():
  adb('install','debug.apk')
  assert shell('getprop','ro.kernel.qemu').strip()=='1' and shell('run-as',PKG,'id').strip()
@@ -212,18 +295,23 @@ def checks():
  note('environment',dict(model=shell('getprop','ro.product.model').strip(),api=shell('getprop','ro.build.version.sdk').strip(),camera_permission=False,airplane=True,profile=profile,version=version))
  if profile=='standard':
   trial('mock-route-and-sensor',lambda: subprocess.run(['bash','tools/ci/qibla_probe.sh'],check=True).returncode)
- trial('compass',compass)
+ if profile!='country':trial('compass',compass)
  profile_reset()
  if profile=='standard':
   trial('gesture',sheet)
-  trial('rural',rural)
-  trial('filter',filters)
-  trial('co-located',overlap)
+  trial('compact-gesture',compact_gesture)
+  trial('restored-pan',restore_pan)
   trial('location-denied',gps)
   trial('zoom',zoom)
   trial('pan-marker-and-page',map_gestures)
+ elif profile=='country':
+  trial('atagi',atagi)
+  trial('rural',rural)
+  trial('filter',filters)
+  trial('co-located',overlap)
   trial('keyboard-empty',search_flow)
  else:
+  trial('small-compass',small_compass)
   trial('profiles',preview_profiles)
   trial('rotation',rotation_preview)
  crashes=adb('logcat','-d','-b','crash')
