@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_reward_different_day">Бұл айналым басқа күні басталған. Бүгін минут алу үшін жаңа айналым бастаңыз.</string>
+    <string name="focus_pause_until">Үзіліс %1$s-ге дейін. Күндік шектеу күшінде қалады.</string>
+</resources>

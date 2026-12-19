@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qaudio_sleep_timer">Uyku zamanlayıcısı</string>
+    <string name="qaudio_sleep_hint">Ekran kapalı olsa bile belirlediğiniz sürenin sonunda oynatma duraklatılır.</string>
+    <string name="qaudio_verifying">Kayıt kontrol ediliyor…</string>
+</resources>

@@ -303,13 +303,26 @@ private fun BlockScreen(reason: BlockReason, onClose: () -> Unit, onBackToApp: (
                 is BlockMode.Earned -> {
                     Spacer(Modifier.height(48.dp))
                     Title(stringResource(R.string.learning_complete))
-                    Body(
-                        if (m.minutes > 0) stringResource(R.string.quiz_result_added, m.minutes)
-                        else stringResource(R.string.quiz_result_no_bonus),
-                    )
+                    val day = LocalDate.now()
+                    val atCap = Store.bonusMinutes(day) >= Store.MAX_BONUS_MINUTES_PER_DAY
+                    Body(when {
+                        session != null && session.rewardDate != day.toString() ->
+                            stringResource(R.string.focus_reward_different_day)
+                        m.minutes > 0 -> stringResource(R.string.quiz_result_added, m.minutes)
+                        atCap -> stringResource(R.string.quiz_result_no_bonus)
+                        else -> stringResource(R.string.learning_no_bonus)
+                    })
                     Spacer(Modifier.height(24.dp))
                     // The click re-evaluates both restrictions even after a successful quiz.
-                    GoldButton(stringResource(R.string.action_done), if (m.minutes > 0) onBackToApp else onClose)
+                    if (m.minutes <= 0 && !atCap) {
+                        GoldButton(stringResource(R.string.quiz_again)) {
+                            if (LearningStore.session("blocking")?.stage == "RESULT") {
+                                LearningStore.clearSession("blocking")
+                                mode = BlockMode.Quiz
+                            }
+                        }
+                        GhostButton(stringResource(R.string.action_close), onClick = onClose, color = Cream)
+                    } else GoldButton(stringResource(R.string.action_done), if (m.minutes > 0) onBackToApp else onClose)
                 }
 
                 BlockMode.Info -> when (reason) {
@@ -365,8 +378,10 @@ private fun PrayerInfo(reason: BlockReason, onClose: () -> Unit, onAcknowledge: 
         Icon(painterResource(prayerIconRes(prayer.prayer)), contentDescription = null, tint = Gold, modifier = Modifier.size(48.dp))
         Text(stringResource(R.string.block_prayer_label), style = MaterialTheme.typography.titleMedium, color = Gold)
         Text(prayerName(prayer.prayer), color = Cream, style = MaterialTheme.typography.displaySmall)
-        Body(stringResource(R.string.focus_prayer_lock_duration) + " · " + durationText(Store.prayerLockMinutes.toLong()))
-        Body(stringResource(R.string.focus_prayer_lock) + " · " + clock(until.atZone(PrayerSchedule.zone())))
+        val local = until.atZone(PrayerSchedule.zone())
+        val device = until.atZone(java.time.ZoneId.systemDefault())
+        val timezone = if (local.offset != device.offset) " UTC" + local.offset.id.replace("Z", "+00:00") else ""
+        Body(stringResource(R.string.focus_pause_until, clock(local) + timezone))
     }
     if (!left.isNegative && !left.isZero) {
         Text(

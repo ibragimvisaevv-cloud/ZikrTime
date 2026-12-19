@@ -87,6 +87,7 @@ class QuranPlaybackService : MediaSessionService() {
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_READY) QuranSleepTimer.checkDeadline()
                 if (playbackState != Player.STATE_ENDED) return
                 val verse = exo.currentMediaItem?.mediaId?.let(QuranAyahPlaybackPolicy::reference) ?: return
                 val options = QuranAyahSession.options
@@ -139,6 +140,7 @@ class QuranPlaybackService : MediaSessionService() {
                     }
                     if (playerCommand == Player.COMMAND_PLAY_PAUSE && !session.player.playWhenReady) {
                         if (AlarmState.ringing) return SessionError.ERROR_INVALID_STATE
+                        QuranSleepTimer.beforeExplicitPlay()
                         AdhanSound.stopPreview()
                         if (session.player.playbackState == Player.STATE_ENDED) {
                             QuranAyahSession.resetIteration()
@@ -209,6 +211,7 @@ class QuranPlaybackService : MediaSessionService() {
 
         if (args.getBoolean(QuranAyahSession.START_AYAH)) {
             if (AlarmState.ringing) return SessionError.ERROR_INVALID_STATE
+            QuranSleepTimer.beforeExplicitPlay()
             val options = QuranAyahSession.fromBundle(args) ?: return SessionError.ERROR_BAD_VALUE
             val item = mediaItem(targetId, options, includeBasmala = fromBasmala) ?: return SessionError.ERROR_BAD_VALUE
             AdhanSound.stopPreview()
@@ -329,7 +332,10 @@ class QuranPlaybackService : MediaSessionService() {
         session = null
         player?.release()
         player = null
-        if (active.get() === this) active.clear()
+        if (active.get() === this) {
+            QuranSleepTimer.cancel()
+            active.clear()
+        }
         super.onDestroy()
     }
 
@@ -344,6 +350,14 @@ class QuranPlaybackService : MediaSessionService() {
             val exo = service?.player
             return if (service != null && exo != null) service.changeRecording(exo, voice)
             else QuranAudioRepository.selectVoice(voice)
+        }
+
+        internal fun pauseForSleepTimer() {
+            val service = active.get() ?: return
+            service.player?.let {
+                it.pause()
+                QuranPlaybackMemory.save(service, it)
+            }
         }
 
         /** Does not create or start a service; called before our alarm/adhan starts. */

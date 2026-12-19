@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qaudio_sleep_timer">Uyqu taymeri</string>
+    <string name="qaudio_sleep_hint">Ekran o‘chiq bo‘lsa ham, tanlangan vaqtdan keyin ijro to‘xtaydi.</string>
+    <string name="qaudio_verifying">Yozuv tekshirilmoqda…</string>
+</resources>

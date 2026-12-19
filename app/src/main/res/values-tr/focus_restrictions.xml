@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_reward_different_day">Bu tura başka bir gün başladınız. Bugün dakika kazanmak için yeni bir tur başlatın.</string>
+    <string name="focus_pause_until">Mola %1$s saatinde biter. Günlük sınırınız geçerliliğini korur.</string>
+</resources>

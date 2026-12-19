@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_reward_different_day">Ин давр рӯзи дигар оғоз шуд. Барои гирифтани дақиқаҳо имрӯз даври навро оғоз кунед.</string>
+    <string name="focus_pause_until">Таваққуф то %1$s. Маҳдудияти рӯзона боқӣ мемонад.</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_reward_different_day">Bu davra boshqa kuni boshlangan. Bugun daqiqa olish uchun yangi davra boshlang.</string>
+    <string name="focus_pause_until">Tanaffus %1$s gacha. Kunlik cheklov saqlanadi.</string>
+</resources>

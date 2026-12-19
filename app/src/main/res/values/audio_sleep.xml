@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qaudio_sleep_timer">Sleep timer</string>
+    <string name="qaudio_sleep_hint">Playback pauses after this time, even with the screen off.</string>
+    <string name="qaudio_verifying">Checking download…</string>
+</resources>

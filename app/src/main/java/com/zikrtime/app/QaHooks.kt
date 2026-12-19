@@ -56,13 +56,14 @@ object QaHooks {
             }
             "onboarding_perms" -> {
                 Store.onboarded = false
-                nav.onboardingStep = 3
+                nav.onboardingStep = 4
             }
             "onboarding_city" -> {
                 Store.onboarded = false
                 nav.onboardingStep = 2
             }
             "onboarding_language" -> { Store.onboarded = false; nav.onboardingStep = 1 }
+            "onboarding_schedule" -> { Store.onboarded = false; nav.onboardingStep = 3 }
             "onboarding_finish" -> { Store.onboarded = false; nav.onboardingStep = 4 }
             "home" -> nav.tab = Tab.PRAYER
             "knowledge" -> nav.tab = Tab.KNOWLEDGE

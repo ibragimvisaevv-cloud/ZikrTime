@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qaudio_sleep_timer">Таймер сна</string>
+    <string name="qaudio_sleep_hint">Воспроизведение остановится через выбранное время, даже если экран выключен.</string>
+    <string name="qaudio_verifying">Проверяем запись…</string>
+</resources>

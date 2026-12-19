@@ -382,8 +382,30 @@ object Store {
     fun tasbihToday(date: LocalDate = LocalDate.now()): Int = int(K_TASBIH_DAY + date, 0)
 
     fun addTasbih(date: LocalDate = LocalDate.now()) {
-        tasbihCount += 1
-        if (personalProgressEnabled) put(K_TASBIH_DAY + date, tasbihToday(date) + 1)
+        // One accepted release must update both counters in a single preference transaction.
+        val total = tasbihCount.coerceIn(0, Int.MAX_VALUE - 1) + 1
+        val day = if (personalProgressEnabled) tasbihToday(date).coerceIn(0, Int.MAX_VALUE - 1) + 1 else null
+        val editor = prefs.edit().putInt(K_TASBIH_COUNT, total)
+        if (day != null) editor.putInt(K_TASBIH_DAY + date, day)
+        editor.apply()
+        androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot {
+            cache[K_TASBIH_COUNT] = total
+            if (day != null) cache[K_TASBIH_DAY + date] = day
+        }
+    }
+
+    /** The chooser writes only on confirmation. Changing just the goal keeps all repetitions. */
+    fun selectTasbihPhrase(index: Int, goal: Int) {
+        val reset = index != tasbihPhrase
+        if (!reset && goal == tasbihTarget) return
+        val editor = prefs.edit().putInt(K_TASBIH_PHRASE, index).putInt(K_TASBIH_TARGET, goal)
+        if (reset) editor.putInt(K_TASBIH_COUNT, 0)
+        editor.apply()
+        androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot {
+            cache[K_TASBIH_PHRASE] = index
+            cache[K_TASBIH_TARGET] = goal
+            if (reset) cache[K_TASBIH_COUNT] = 0
+        }
     }
 
     // ---------------- Личный прогресс (отдельно от обучения и рабочих счётчиков) ----------------

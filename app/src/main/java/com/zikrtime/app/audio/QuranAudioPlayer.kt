@@ -269,8 +269,13 @@ object QuranAudioPlayer {
     private fun moveAyah(offset: Int) {
         val state = snapshot()
         val surah = state.surahId ?: return
-        val ayah = state.ayah ?: return
-        if (QuranAudioRepository.ayahTiming(surah, ayah + offset) == null) return
+        val ayah = state.ayah ?: state.positionAyah ?: return
+        val adjacent = QuranAudioRepository.ayahTiming(surah, ayah + offset) ?: return
+        if (state.ayah == null) {
+            // Moving within a whole surah keeps both its mode and its pause state.
+            seekTo(adjacent.startMs)
+            return
+        }
         playRequest(Request(surah, ayah + offset, QuranAyahOptions(state.repeatCount, state.speed, state.continueAfter),
             autoplay = state.playWhenReady && !state.ended))
     }
@@ -297,6 +302,7 @@ object QuranAudioPlayer {
     }
 
     fun stop() {
+        QuranSleepTimer.cancel()
         requested = null
         controller?.apply {
             app?.let { QuranPlaybackMemory.save(it, this) }
