@@ -16,7 +16,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          gh run download 50544143149 -R "$GITHUB_REPOSITORY" -n isolated-shop-api -D input
+          gh run download 50544383424 -R "$GITHUB_REPOSITORY" -n isolated-shop-api -D input
           if ! command -v convert >/dev/null; then sudo apt-get -qq update; sudo apt-get -qq install imagemagick >/dev/null; fi
           mkdir samples
           for shot in input/acceptance/*.png input/miniapp/miniapp-user-light-320.png input/miniapp/miniapp-owner-dark.png; do
