@@ -297,7 +297,7 @@ fun CityPicker(onPicked: (City) -> Unit) {
                 locating = false
                 error = noLocation
             } else {
-                LocationHelper.placeName(context, loc.latitude, loc.longitude) { name ->
+                LocationHelper.placeName(context, loc) { name ->
                     if (!alive || !locating) return@placeName
                     locating = false
                     onPicked(City(null, name ?: myLocation, loc.latitude, loc.longitude))

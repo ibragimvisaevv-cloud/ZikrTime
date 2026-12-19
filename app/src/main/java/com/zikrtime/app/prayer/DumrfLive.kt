@@ -57,9 +57,14 @@ object DumrfLive {
         val html = withContext(Dispatchers.IO) { runCatching { download(today) }.getOrNull() }
         if (!active()) return false
         val times = html?.let(::parse) ?: return official(today) != null
-        Store.putRaw(KEY, today.toString() + "|" + order.joinToString(",") { times.getValue(it).toString() })
-        Store.onlineUpdatedAt = clock.millis()
-        Store.putRaw(KEY + "_updated", Store.onlineUpdatedAt.toString())
+        val stamp = clock.millis()
+        if (!active() || java.time.Instant.ofEpochMilli(stamp).atZone(MOSCOW_ZONE).toLocalDate() != today) return false
+        // Persist the row and its own timestamp in a single editor transaction.
+        Store.putRawBatch(mapOf(
+            KEY to (today.toString() + "|" + order.joinToString(",") { times.getValue(it).toString() }),
+            KEY + "_updated" to stamp.toString(),
+        ))
+        Store.onlineUpdatedAt = stamp
         return true
     }
 
