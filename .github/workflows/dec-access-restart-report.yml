@@ -1,0 +1,33 @@
+name: Review cold-boot delivery proof and system alarm identity
+on:
+  push:
+    branches: [ci/dec-access-58]
+    paths: ['tools/restart-report/**', '.github/workflows/dec-access-restart-report.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ZikrTime-58-cold-boot
+          run-id: 50552332783
+          github-token: ${{ github.token }}
+          path: reports/api35
+      - name: Compare original RTC_WAKEUP times and independent broadcast operations
+        run: |
+          set -euo pipefail
+          python3 tools/restart-report/review.py
+          cd reports
+          sha256sum --check --quiet SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZikrTime-58-reboot-verification
+          path: reports
+          retention-days: 30
