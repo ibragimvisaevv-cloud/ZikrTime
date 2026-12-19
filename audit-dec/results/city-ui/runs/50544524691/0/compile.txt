@@ -1,0 +1,9 @@
+warning: [options] bootstrap class path not set in conjunction with -source 8
+Note: tmp/CityProbe.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+1 warning
+  adding: classes.dex (deflated 47%)
+Generating 2,048 bit RSA key pair and self-signed certificate (SHA256withRSA) with a validity of 365 days
+	for: CN=Isolated CI probe
+351dafee579a732321665718a355beee3c953fa0ffa613f2e31f2e46051f411a  app/build/outputs/apk/debug/app-debug.apk
+d024b8b184ea098aa6ee29abb13c0a89f8273cdbe5417f4e512bdc10a06868b8  tmp/city.apk
