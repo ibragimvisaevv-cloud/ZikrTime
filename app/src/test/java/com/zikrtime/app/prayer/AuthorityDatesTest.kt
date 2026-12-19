@@ -26,6 +26,16 @@ class AuthorityDatesTest {
         assertNull(RegionalFeeds.source("ankara", LocalDate.of(2027, 1, 19)))
     }
 
+    @Test fun ummAlQuraTableExpiresAtYearEnd() {
+        for (city in listOf("mecca", "medina")) {
+            val end = LocalDate.of(2026, 12, 31)
+            val source = requireNotNull(RegionalFeeds.source(city, end))
+            assertEquals("Asia/Riyadh", source.zone.id)
+            assertFalse(RegionalFeeds.allowRemote(city, YearMonth.from(end)))
+            assertNull(RegionalFeeds.source(city, end.plusDays(1)))
+        }
+    }
+
     @Test fun kazanUsesDatedWorkbookIn2027NotTheOldCsvField() {
         val day = LocalDate.of(2027, 1, 1)
         assertTrue(RegionalFeeds.allowRemote("kazan", YearMonth.of(2026, 12)))

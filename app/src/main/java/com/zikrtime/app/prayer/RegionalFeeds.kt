@@ -101,7 +101,7 @@ object RegionalFeeds {
     /** A link to an expired document is not a local option for a new year.
      * API publishers may have a future endpoint but still need an exact row on the requested date. */
     fun source(cityId: String, date: LocalDate): Source? {
-        if ((cityId in cdum || cityId in dagestan || cityId == "nizhny_novgorod") && date.year != 2026) return null
+        if ((cityId in cdum || cityId == "mecca" || cityId == "medina" || cityId in dagestan || cityId == "nizhny_novgorod") && date.year != 2026) return null
         // Kazan.csv changes format in Jan 2027: column 5 tracks first-shadow Asr.
         // Never reinterpret the previous cache or apply the old layout to a future year.
         if (cityId == "kazan" && date.year == 2027) return Source(cityId, "ДУМ Республики Татарстан",
@@ -119,6 +119,9 @@ object RegionalFeeds {
     }
 
     fun source(cityId: String): Source? = when (cityId) {
+        "mecca", "medina" -> Source(cityId, "Umm al-Qura",
+            "https://ummulqura.org.sa/en/prayer-times/" + (if (cityId == "mecca") "makkah" else "madinah"),
+            ZoneId.of("Asia/Riyadh"))
         in diyanet -> diyanet.getValue(cityId).let { (code, zone) ->
             Source(cityId, "Diyanet", "https://namazvakitleri.diyanet.gov.tr/tr-TR/" + code, ZoneId.of(zone))
         }

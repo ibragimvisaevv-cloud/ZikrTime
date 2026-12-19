@@ -103,27 +103,33 @@ fun CategoryChip(text: String, modifier: Modifier = Modifier) {
 /** The same neutral surface as the cards, with one clear selected destination. */
 @Composable
 fun <T> GlassNavBar(items: List<T>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier,
+    compact: Boolean = false,
     item: @Composable (T, Boolean) -> Unit) {
     val motion = motionEnabled()
     val position by animateFloatAsState(items.indexOf(selected).coerceAtLeast(0).toFloat(),
         tween(if (motion) 220 else 0, easing = FastOutSlowInEasing), label = "nav-selection")
     val scheme = MaterialTheme.colorScheme
-    Box(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    val insets = if (compact) 8.dp else 16.dp
+    val activeWeight = if (compact) 2.0f else 1.0f
+    Box(modifier.fillMaxWidth().padding(horizontal = insets, vertical = 8.dp)
         .shadow(6.dp, RoundedCornerShape(26.dp), ambientColor = Color.Black.copy(alpha = .12f), spotColor = Color.Black.copy(alpha = .12f))
         .clip(RoundedCornerShape(26.dp))
         .background(scheme.surfaceContainerLow)
         .border(1.dp, scheme.outlineVariant.copy(alpha = .8f), RoundedCornerShape(26.dp))) {
         Canvas(Modifier.matchParentSize()) {
-            val width = (size.width - 12.dp.toPx()) / items.size
+            val slot = (size.width - 12.dp.toPx()) / (items.size - 1 + activeWeight)
+            val width = slot * activeWeight
+            val start = if (rtl) items.lastIndex - position else position
             drawRoundRect(scheme.primaryContainer,
-                topLeft = Offset(6.dp.toPx() + position * width + 2.dp.toPx(), 7.dp.toPx()),
+                topLeft = Offset(6.dp.toPx() + start * slot + 2.dp.toPx(), 7.dp.toPx()),
                 size = androidx.compose.ui.geometry.Size(width - 4.dp.toPx(), size.height - 14.dp.toPx()),
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(19.dp.toPx()))
         }
         Row(Modifier.fillMaxWidth().selectableGroup().padding(horizontal = 6.dp, vertical = 8.dp)) {
             items.forEach { value ->
                 val interaction = remember { MutableInteractionSource() }
-                Box(Modifier.weight(1f).heightIn(min = 54.dp).pressScale(interaction, .95f)
+                Box(Modifier.weight(if (value == selected) activeWeight else 1f).heightIn(min = 54.dp).pressScale(interaction, .95f)
                     .selectable(selected = value == selected, role = Role.Tab, interactionSource = interaction,
                         indication = ripple(), onClick = { onSelect(value) }), contentAlignment = Alignment.Center) {
                     item(value, value == selected)

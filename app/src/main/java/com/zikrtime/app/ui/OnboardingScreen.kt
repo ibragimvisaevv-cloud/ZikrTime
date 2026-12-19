@@ -28,7 +28,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.zikrtime.app.R
 import com.zikrtime.app.data.City
-import com.zikrtime.app.data.Cities
 import com.zikrtime.app.data.Store
 import com.zikrtime.app.i18n.Lang
 
@@ -43,7 +42,7 @@ fun OnboardingScreen(onCityChosen: (City) -> Unit) {
     val motion = motionEnabled()
     BackHandler(enabled = step > 0) { step-- }
     val titles = listOf(R.string.app_name, R.string.onboarding_language_title, R.string.onboarding_city_title,
-        R.string.onboarding_perms_title, R.string.onboarding_ready_title)
+        R.string.settings_prayer_times, R.string.onboarding_perms_title)
     BoxWithConstraints(Modifier.fillMaxSize().testTag("onboarding_step_$step")) {
         val reveal = if (LocalDensity.current.fontScale > 1.3f) 80.dp else if (step == 0) maxHeight * .40f else 112.dp
         SceneBackdrop(Modifier.fillMaxWidth().height(reveal + 200.dp))
@@ -101,24 +100,18 @@ fun OnboardingScreen(onCityChosen: (City) -> Unit) {
                             }
                             3 -> {
                                 CityScheduleCard()
-                                Text(stringResource(R.string.onboarding_perms_text), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                EssentialPermissions()
+                                AppearancePicker()
                             }
                             4 -> {
-                                IconBadge(painterResource(R.drawable.ic_check), size = 64.dp)
-                                Text(stringResource(R.string.onboarding_ready_text), style = MaterialTheme.typography.bodyLarge)
-                                ZCard {
-                                    Text(Cities.displayName(context, Store.location), style = MaterialTheme.typography.titleLarge)
-                                    Text(uiCopy(UiCopy0823.PrayerSettingsHint), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                AppearancePicker()
+                                Text(stringResource(R.string.onboarding_perms_text), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                EssentialPermissions()
                             }
                         }
                     }
                 }
                 if (step != 2) PrimaryButton(stringResource(when (step) {
-                    0, 4 -> R.string.action_start
-                    3 -> if (Perms.allGranted(context).also { AppEvents.resumeCount }) R.string.action_continue else R.string.onboarding_perms_later
+                    0 -> R.string.action_start
+                    4 -> if (Perms.allGranted(context).also { AppEvents.resumeCount }) R.string.action_start else R.string.onboarding_perms_later
                     else -> R.string.action_continue
                 }), onClick = { if (step == 4) onCityChosen(Store.location) else step++ },
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp).testTag("onboarding_next"))

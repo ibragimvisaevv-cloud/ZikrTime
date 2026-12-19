@@ -357,7 +357,21 @@ private fun Tabs() {
             }
             }
         }
+        val labels = items.map { (tab, _, label) ->
+            when (tab) {
+                Tab.FOCUS -> com.zikrtime.app.ui.clarityCopy(com.zikrtime.app.ui.UiClarity0825.Limits)
+                Tab.MORE -> com.zikrtime.app.ui.clarityCopy(com.zikrtime.app.ui.UiClarity0825.Settings)
+                else -> stringResource(label)
+            }
+        }
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val style = MaterialTheme.typography.labelSmall
+        val widest = labels.maxOf { measurer.measure(it, style = style, softWrap = false).size.width }
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val width = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
+        val compact = with(density) { (widest.toDp() + 4.dp) * items.size > width - 44.dp }
         com.zikrtime.app.ui.GlassNavBar(
+            compact = compact,
             items = items,
             selected = items.first { it.first == nav.tab },
             onSelect = { nav.tab = it.first },
@@ -371,25 +385,22 @@ private fun Tabs() {
                 .padding(horizontal = 0.dp, vertical = 0.dp),
         ) { (tab, icon, label), selected ->
             val color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-            val title = when (tab) {
-                Tab.FOCUS -> com.zikrtime.app.ui.clarityCopy(com.zikrtime.app.ui.UiClarity0825.Limits)
-                Tab.MORE -> com.zikrtime.app.ui.clarityCopy(com.zikrtime.app.ui.UiClarity0825.Settings)
-                else -> stringResource(label)
-            }
+            val title = labels[items.indexOfFirst { it.first == tab }]
+            val showLabel = selected || !compact
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(
                     painterResource(icon),
-                    contentDescription = null,
+                    contentDescription = if (showLabel) null else title,
                     tint = color,
                     modifier = Modifier.size(24.dp),
                 )
-                Text(
+                if (showLabel) Text(
                     title,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = style,
                     color = color,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    minLines = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f) 2 else 1,
-                    maxLines = 2,
+                    maxLines = 1, softWrap = false,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
             }
         }

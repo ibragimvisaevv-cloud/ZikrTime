@@ -42,6 +42,18 @@ object Store {
         }
         cleanupOldDailyKeys()
         cache.putAll(prefs.all)
+        // Only migrate exact pairs originally saved by the old catalog. A manual pin,
+        // a GPS result without an ID or a position edited by a backup must stay untouched.
+        val previous = when (cache[K_CITY_ID]) {
+            "magas" -> 43.22257f to 44.77261f
+            "oktyabrsky_rb" -> 54.452f to 53.3381f
+            else -> null
+        }
+        if (previous != null && cache[K_LAT] == previous.first && cache[K_LON] == previous.second) {
+            Cities.load(context).second.singleOrNull { it.id == cache[K_CITY_ID] }?.let {
+                setLocation(location.copy(latitude = it.lat, longitude = it.lon))
+            }
+        }
         if (tasbihTarget == 34) tasbihTarget = 33
         migratePrayerAdjustments()
         val additions = CityPrayerPreferences.migrate(cache, location)
