@@ -1,0 +1,17 @@
+name: ZikrTime • public mosque source verification
+on:
+  push:
+    branches: [ci/dec-qiblamap]
+    paths: ['.github/workflows/qibla-sources.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install beautifulsoup4
+      - run: python3 tools/ci/qibla_sources.py
