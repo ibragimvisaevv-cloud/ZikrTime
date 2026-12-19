@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="s_city_plan">Аз рӯи ҷадвали %1$s</string>
+    <string name="s_calc_place">Ҳисоб · %1$s</string>
+    <string name="s_change">Иваз кардани манбаъ</string>
+    <string name="s_advanced">Роҳҳои дигари ҳисоб</string>
+    <string name="s_reset">Истифодаи вақт бе ислоҳ</string>
+    <string name="s_included">Ҷадвали барнома · %1$s</string>
+    <string name="s_no_stamp">Дар телефон захира шудааст · санаи навсозӣ номаълум</string>
+    <string name="s_missing">Барои ин рӯз ҷадвали маҳаллӣ нест. Ҳисоби эҳтиётӣ истифода шуд.</string>
+    <string name="s_no_change">Барои ин рӯз маълумоти нав нест</string>
+    <string name="s_refresh">Навсозӣ</string>
+    <string name="s_link">Кушодани манбаъ</string>
+    <string name="s_adjust">%1$s, тағйир %2$s дақ</string>
+    <string name="s_backup">Усул ва қоидаи аср танҳо барои ҳисоби эҳтиётӣ аст. Ислоҳҳо барои ҳар ду манбаъ амал мекунанд.</string>
+    <string name="s_try_again">Пайванд кушода нашуд</string>
+</resources>

@@ -100,11 +100,11 @@ object PrayerCalculator {
 
         // Начальные приближения (часы местного солнечного времени), затем два шага уточнения:
         // на втором шаге положение солнца берётся уже на найденное время.
-        fun positions(atLatitude: Double): DoubleArray {
+        fun positions(atLatitude: Double, day: Double = jDate): DoubleArray {
             var t = doubleArrayOf(5.0, 6.0, 12.0, 13.0, 18.0, 18.0, 18.0)
             repeat(2) {
                 val dayPortion = t.map { if (it.isNaN()) 0.0 else it / 24.0 }.toDoubleArray()
-                t = compute(dayPortion, jDate, atLatitude, method, madhab)
+                t = compute(dayPortion, day, atLatitude, method, madhab)
             }
             val utc = t.map { it - longitude / 15.0 }.toDoubleArray()
             adjustHighLatitudes(utc, method)
@@ -125,11 +125,43 @@ object PrayerCalculator {
             effectiveLat -= if (effectiveLat > 0) 0.5 else -0.5
             minutes = positions(effectiveLat)
         }
+        // At the edge of polar day, a single day's sunset -> sunrise approximation
+        // can put Isha at or beyond the following Fajr. Use the actual following
+        // sunrise for the angle rule in that case, preserving the other five events.
+        // Fixed intervals and nights too short for distinct minutes retain the
+        // established nearest-latitude fallback, never an arbitrary minute offset.
+        var nightEstimate = false
+        if (abs(latitude) >= 60.0 && minutes[4] - minutes[1] > 18 * 60) {
+            var nextLat = latitude
+            var next = positions(nextLat, jDate + 1)
+            while (abs(nextLat) > 45.0 && !orderedAtMinutePrecision(next)) {
+                nextLat -= if (nextLat > 0) 0.5 else -0.5
+                next = positions(nextLat, jDate + 1)
+            }
+            val nextDawn = 1_440 + next[0].roundToLong()
+            while (abs(effectiveLat) > 45.0 && minutes.last().roundToLong() >= nextDawn) {
+                nightEstimate = true
+                val angle = method.ishaAngle
+                if (angle != null) {
+                    val sunset = minutes[4] - method.offsets[4]
+                    val nextSunrise = 1_440 + next[1] - method.offsets[1]
+                    val limit = sunset + (nextSunrise - sunset) * angle / 60.0 + method.offsets[5]
+                    if (limit.roundToLong() > minutes[4].roundToLong() && limit.roundToLong() < nextDawn) {
+                        minutes[5] = limit
+                        break
+                    }
+                }
+                do {
+                    effectiveLat -= if (effectiveLat > 0) 0.5 else -0.5
+                    minutes = positions(effectiveLat)
+                } while (abs(effectiveLat) > 45.0 && !orderedAtMinutePrecision(minutes))
+            }
+        }
         val midnightUtc = solarDate.atStartOfDay(ZoneOffset.UTC).toInstant()
         val times = Prayer.entries.associateWith { prayer ->
             midnightUtc.plusSeconds(minutes[prayer.ordinal].roundToLong() * 60).atZone(zone)
         }
-        return PrayerTimes(date, times, polarEstimate = effectiveLat != latitude)
+        return PrayerTimes(date, times, polarEstimate = nightEstimate || effectiveLat != latitude)
     }
 
     // Индексы во внутреннем массиве

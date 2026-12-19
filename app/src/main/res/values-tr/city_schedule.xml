@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="s_city_plan">%1$s takvimine göre</string>
+    <string name="s_calc_place">Hesaplama · %1$s</string>
+    <string name="s_change">Kaynağı değiştir</string>
+    <string name="s_advanced">Diğer hesaplama yöntemleri</string>
+    <string name="s_reset">Vakitleri düzeltmesiz kullan</string>
+    <string name="s_included">Uygulamadaki takvim · %1$s</string>
+    <string name="s_no_stamp">Telefonda kayıtlı · güncelleme tarihi bilinmiyor</string>
+    <string name="s_missing">Bu tarih için yerel takvim yok. Yedek hesaplama kullanılıyor.</string>
+    <string name="s_no_change">Bu gün için yeni veri yok</string>
+    <string name="s_refresh">Yenile</string>
+    <string name="s_link">Kaynağı aç</string>
+    <string name="s_adjust">%1$s, %2$s dk değiştir</string>
+    <string name="s_backup">Yöntem ve ikindi kuralı yalnız yedek hesaplama içindir. Düzeltmeler iki kaynağa da uygulanır.</string>
+    <string name="s_try_again">Bağlantı açılamadı</string>
+</resources>

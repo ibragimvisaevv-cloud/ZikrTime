@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="s_city_plan">%1$s cədvəli üzrə</string>
+    <string name="s_calc_place">Hesablama · %1$s</string>
+    <string name="s_change">Mənbəni dəyiş</string>
+    <string name="s_advanced">Digər hesablama üsulları</string>
+    <string name="s_reset">Vaxtları düzəlişsiz istifadə et</string>
+    <string name="s_included">Tətbiqdəki cədvəl · %1$s</string>
+    <string name="s_no_stamp">Telefonda saxlanıb · yenilənmə tarixi məlum deyil</string>
+    <string name="s_missing">Bu tarix üçün yerli cədvəl yoxdur. Ehtiyat hesablama istifadə olunur.</string>
+    <string name="s_no_change">Bu gün üçün yeni məlumat yoxdur</string>
+    <string name="s_refresh">Yenilə</string>
+    <string name="s_link">Mənbəni aç</string>
+    <string name="s_adjust">%1$s vaxtına %2$s dəq</string>
+    <string name="s_backup">Üsul və əsr qaydası yalnız ehtiyat hesablamaya aiddir. Düzəlişlər hər iki mənbəyə tətbiq olunur.</string>
+    <string name="s_try_again">Keçid açılmadı</string>
+</resources>

@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
+import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -22,9 +23,9 @@ object DumrfLive {
     private fun stored(): Pair<LocalDate, Map<Prayer, LocalTime>>? {
         val raw = Store.getRaw(KEY) ?: return null
         return runCatching {
-            val (date, list) = raw.split("|")
+            val (date, list) = raw.split("|").also { require(it.size == 2) }
             val times = list.split(",").map { LocalTime.parse(it) }
-            require(times.size == order.size)
+            require(RegionalTimes.valid(times) && times.zipWithNext().all { (a, b) -> a < b })
             LocalDate.parse(date) to order.indices.associate { order[it] to times[it] }
         }.getOrNull()
     }
@@ -36,21 +37,35 @@ object DumrfLive {
         return if (day == date) times else null
     }
 
+    internal fun updatedAt(date: LocalDate): Long? {
+        val mark = Store.getRaw(KEY + "_updated")?.toLongOrNull() ?: return null
+        return mark.takeIf { java.time.Instant.ofEpochMilli(it).atZone(MOSCOW_ZONE).toLocalDate() == date }
+    }
+
     /** Загружает сегодняшнее расписание (не чаще раза в день, если не force). */
-    suspend fun refresh(force: Boolean = false): Boolean {
-        if (!isMoscow()) return false
-        val today = LocalDate.now(MOSCOW_ZONE)
+    suspend fun refresh(
+        force: Boolean = false,
+        clock: Clock = Clock.systemUTC(),
+        currentRequest: () -> Boolean = { true },
+    ): Boolean {
+        val localClock = clock.withZone(MOSCOW_ZONE)
+        val today = LocalDate.now(localClock)
+        fun active() = currentRequest() && RegionalTimes.preferred && Store.onlineTimes &&
+            isMoscow() && LocalDate.now(localClock) == today
+        if (!active()) return false
         if (!force && stored()?.first == today) return true
-        val html = withContext(Dispatchers.IO) { runCatching { download(today) }.getOrNull() } ?: return official(today) != null
-        val times = parse(html) ?: return official(today) != null
-        if (!RegionalTimes.preferred || !Store.onlineTimes || !isMoscow() || LocalDate.now(MOSCOW_ZONE) != today) return false
+        val html = withContext(Dispatchers.IO) { runCatching { download(today) }.getOrNull() }
+        if (!active()) return false
+        val times = html?.let(::parse) ?: return official(today) != null
         Store.putRaw(KEY, today.toString() + "|" + order.joinToString(",") { times.getValue(it).toString() })
-        Store.onlineUpdatedAt = System.currentTimeMillis()
+        Store.onlineUpdatedAt = clock.millis()
+        Store.putRaw(KEY + "_updated", Store.onlineUpdatedAt.toString())
         return true
     }
 
     private fun download(today: LocalDate): String {
         val conn = URL(URL_HOME).openConnection() as HttpURLConnection
+        conn.instanceFollowRedirects = false
         conn.connectTimeout = 10_000
         conn.readTimeout = 15_000
         conn.setRequestProperty("User-Agent", "ZikrTime (Android)")
@@ -77,14 +92,19 @@ object DumrfLive {
         val text = html
             .replace(Regex("(?is)<(script|style)[^>]*>.*?</\\1>"), " ")
             .replace(Regex("<[^>]+>"), " ")
-            .replace("&nbsp;", " ")
+            .replace(Regex("(?i)&(?:nbsp|#160|#xa0);|[\u00A0\u202F]"), " ")
             .replace(Regex("\\s+"), " ")
-        val start = text.indexOf("Время намаз").takeIf { it >= 0 } ?: return null
-        val block = text.substring(start, minOf(text.length, start + 1500))
-        if (!block.contains("(Москва)")) return null
+        val header = Regex("Время намазов на сегодня[^()]{0,120}\\(Москва\\)", RegexOption.IGNORE_CASE)
+            .find(text) ?: return null
+        val start = header.range.last + 1
+        val block = text.substring(start, minOf(text.length, start + 600)).substringBefore("Время намаз")
         val result = LinkedHashMap<Prayer, LocalTime>()
+        var previous = -1
         for ((prayer, name) in names) {
-            val m = Regex("$name\\s*:?\\s*(\\d{1,2}):(\\d{2})").find(block) ?: return null
+            val m = Regex("$name\\s*:?\\s*(\\d{1,2}):(\\d{2})(?![\\d:])")
+                .findAll(block).singleOrNull() ?: return null
+            if (m.range.first <= previous) return null
+            previous = m.range.last
             val h = m.groupValues[1].toInt()
             val min = m.groupValues[2].toInt()
             if (h > 23 || min > 59) return null

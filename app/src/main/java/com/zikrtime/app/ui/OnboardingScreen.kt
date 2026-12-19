@@ -93,9 +93,14 @@ fun OnboardingScreen(onCityChosen: (City) -> Unit) {
                             1 -> LanguageList(current, onPick = { code -> if (code != current) activity?.let { Lang.set(it, code) } })
                             2 -> {
                                 Text(stringResource(R.string.onboarding_city_text), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                CityPicker { city -> Store.setLocation(city); step = 3 }
+                                CityPicker { city ->
+                                    Store.setLocation(city)
+                                    com.zikrtime.app.prayer.OnlineTimes.refreshSchedule(context)
+                                    step = 3
+                                }
                             }
                             3 -> {
+                                CityScheduleCard()
                                 Text(stringResource(R.string.onboarding_perms_text), color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 EssentialPermissions()
                             }

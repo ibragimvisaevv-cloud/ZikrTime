@@ -88,7 +88,9 @@ fun AlarmSettingsScreen() {
         changed()
     }
     ScreenScaffold(title = stringResource(R.string.alarm_title), onBack = { nav.back() }, showHeading = false) {
-        val next = remember(version, Store.alarmEnabled, Store.alarmOffsetMinutes, Store.alarmDays, Store.location, Store.method) {
+        val next = remember(version, resume, Store.alarmEnabled, Store.alarmOffsetMinutes, Store.alarmDays, Store.location,
+            Store.method, Store.madhab, Store.regionalPreferred, Store.onlineTimes,
+            com.zikrtime.app.prayer.OnlineTimes.version, Store.adjustment(com.zikrtime.app.prayer.Prayer.FAJR)) {
             if (Store.alarmEnabled) FajrAlarm.nextTrigger(ZonedDateTime.now()).withCityZone() else null
         }
         AlarmHero(

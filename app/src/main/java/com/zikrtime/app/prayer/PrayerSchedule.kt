@@ -3,6 +3,7 @@ package com.zikrtime.app.prayer
 import com.zikrtime.app.data.Store
 import com.zikrtime.app.screentime.PrayerStart
 import com.zikrtime.app.ui.CityZones
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -10,24 +11,32 @@ import java.time.ZonedDateTime
 object PrayerSchedule {
     private fun locationZone(): ZoneId = CityZones.known(RegionalTimes.cityId()) ?: OnlineTimes.manualZone() ?: OnlineTimes.cachedZone() ?: ZoneId.systemDefault()
 
-    fun zone(): ZoneId {
+    fun zone(): ZoneId = zoneAt(Instant.now())
+
+    private fun zoneAt(instant: Instant): ZoneId {
         val zone = locationZone()
-        return CityZones.civil(zone, LocalDate.now(zone))
+        return CityZones.civil(zone, instant.atZone(zone).toLocalDate())
     }
 
     /** Priority applies to the exact city and date; a calculation is always labelled as such. */
     private fun published(date: LocalDate): OnlineTimes.Day? {
         RegionalTimes.day(date)?.let { return it }
         if (RegionalTimes.preferred && RegionalTimes.cityId() == "moscow") {
-            DumrfLive.official(date)?.let { return OnlineTimes.Day(DumrfLive.MOSCOW_ZONE, it) }
+            DumrfLive.official(date)?.let { return OnlineTimes.Day(DumrfLive.MOSCOW_ZONE, it, DumrfLive.updatedAt(date)) }
         }
         return null
     }
 
     fun publisher(date: LocalDate): String? {
         if (published(date) == null) return null
-        return RegionalTimes.source()?.name ?: "dumrf.ru"
+        return RegionalTimes.source()?.name
     }
+
+    /** Exact source of this date. Never reuse the timestamp of another city, method or month. */
+    fun updatedAt(date: LocalDate): Long? =
+        (published(date) ?: OnlineTimes.day(date))?.updatedAt?.takeIf { it in 1..System.currentTimeMillis() }
+
+    fun isBundled(date: LocalDate): Boolean = published(date)?.bundled == true
 
     fun forDate(date: LocalDate, zone: ZoneId = CityZones.civil(locationZone(), date)): PrayerTimes {
         val loc = Store.location
@@ -55,7 +64,7 @@ object PrayerSchedule {
     fun today(): PrayerTimes = forDate(LocalDate.now(zone()))
 
     fun next(after: ZonedDateTime = ZonedDateTime.now()): Pair<Prayer, ZonedDateTime> {
-        val local = after.withZoneSameInstant(zone())
+        val local = after.withZoneSameInstant(zoneAt(after.toInstant()))
         return nextFrom(local) { date -> forDate(date, local.zone) }
     }
 
@@ -75,12 +84,14 @@ object PrayerSchedule {
 
     /** Prayer dates follow the selected city even if the OS clock displays another zone. */
     fun recentStarts(now: ZonedDateTime = ZonedDateTime.now()): List<PrayerStart> {
-        val local = now.withZoneSameInstant(zone())
-        val yesterday = forDate(local.toLocalDate().minusDays(1), local.zone)
-        val today = forDate(local.toLocalDate(), local.zone)
-        val tomorrow = forDate(local.toLocalDate().plusDays(1), local.zone)
-        return listOf(PrayerStart(yesterday.date, Prayer.ISHA, yesterday[Prayer.ISHA].toInstant())) +
-            Prayer.obligatory.map { PrayerStart(today.date, it, today[it].toInstant()) } +
-            PrayerStart(tomorrow.date, Prayer.FAJR, tomorrow[Prayer.FAJR].toInstant())
+        val local = now.withZoneSameInstant(zoneAt(now.toInstant()))
+        return startsAround(local.toLocalDate()) { date -> forDate(date, local.zone) }
     }
+
+    /** Keep the original row's date even when midnight or a manual adjustment moves a prayer. */
+    internal fun startsAround(date: LocalDate, timesForDate: (LocalDate) -> PrayerTimes): List<PrayerStart> =
+        (-1L..1L).flatMap { offset ->
+            val day = timesForDate(date.plusDays(offset))
+            Prayer.obligatory.map { PrayerStart(day.date, it, day[it].toInstant()) }
+        }.sortedByDescending { it.time }
 }

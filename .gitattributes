@@ -7,3 +7,5 @@
 *.bat text eol=crlf
 # Preserve the published Quran source bytes and their integrity hashes on every OS.
 app/src/main/assets/quran/** -text
+# Preserve release checksum for signed reciter timing data on Windows.
+app/src/main/assets/quran_audio/alafasy_ayah_timings.json -text

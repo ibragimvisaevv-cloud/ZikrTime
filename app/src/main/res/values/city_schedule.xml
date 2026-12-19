@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="s_city_plan">Schedule for %1$s</string>
+    <string name="s_calc_place">Calculation · %1$s</string>
+    <string name="s_change">Change source</string>
+    <string name="s_advanced">Other calculation methods</string>
+    <string name="s_reset">Use times without adjustments</string>
+    <string name="s_included">Saved with the app · %1$s</string>
+    <string name="s_no_stamp">Saved on this device · update date unknown</string>
+    <string name="s_missing">No local data for this date. Using the backup calculation.</string>
+    <string name="s_no_change">No new data for this day</string>
+    <string name="s_refresh">Refresh</string>
+    <string name="s_link">Open source</string>
+    <string name="s_adjust">Adjust %1$s by %2$s min</string>
+    <string name="s_backup">These settings affect only the backup calculation. Adjustments apply to both sources.</string>
+    <string name="s_try_again">Could not open the link</string>
+</resources>

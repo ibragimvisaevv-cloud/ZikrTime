@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="s_city_plan">%1$s кестесі бойынша</string>
+    <string name="s_calc_place">Есептеу · %1$s</string>
+    <string name="s_change">Дереккөзді өзгерту</string>
+    <string name="s_advanced">Басқа есептеу әдістері</string>
+    <string name="s_reset">Уақытты түзетусіз пайдалану</string>
+    <string name="s_included">Қолданбадағы кесте · %1$s</string>
+    <string name="s_no_stamp">Телефонда сақталған · жаңарту күні белгісіз</string>
+    <string name="s_missing">Бұл күнге жергілікті кесте жоқ. Қосалқы есептеу қолданылды.</string>
+    <string name="s_no_change">Бұл күнге жаңа дерек жоқ</string>
+    <string name="s_refresh">Жаңарту</string>
+    <string name="s_link">Дереккөзді ашу</string>
+    <string name="s_adjust">%1$s, өзгерту %2$s мин</string>
+    <string name="s_backup">Әдіс пен асыр ережесі тек қосалқы есептеуге, түзетулер екі дереккөзге де қолданылады.</string>
+    <string name="s_try_again">Сілтеме ашылмады</string>
+</resources>

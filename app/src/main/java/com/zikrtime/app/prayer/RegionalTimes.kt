@@ -4,13 +4,13 @@ import android.content.Context
 import com.zikrtime.app.data.Cities
 import com.zikrtime.app.data.City
 import com.zikrtime.app.data.Store
+import com.zikrtime.app.ui.CityZones
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.time.Instant
+import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
-import java.time.ZoneId
 
 /** One published row belongs to one locality and civil date. No extrapolation across either. */
 object RegionalTimes {
@@ -20,7 +20,8 @@ object RegionalTimes {
     private var lastGroup: String? = null
     private var bundledCity: String? = null
     private var bundled = emptyMap<LocalDate, List<LocalTime>>()
-    private val downloaded = mutableMapOf<String, Map<LocalDate, List<LocalTime>>>()
+    private data class CachedMonth(val raw: String?, val rows: Map<LocalDate, List<LocalTime>>)
+    private val downloaded = mutableMapOf<String, CachedMonth>()
 
     @Synchronized fun init(app: Context) {
         context = app
@@ -28,15 +29,15 @@ object RegionalTimes {
     }
 
     var preferred: Boolean
-        get() = Store.getRaw("regional_prayers_preferred") != "false"
-        set(value) = Store.putRaw("regional_prayers_preferred", value.toString())
+        get() = Store.regionalPreferred
+        set(value) { Store.regionalPreferred = value }
 
     /** Legacy GPS locations carry a display name and coordinates but no catalog id. */
     @Synchronized fun cityId(city: City = Store.location): String? {
         if (!::context.isInitialized) return city.id
         if (city == lastCity) return lastId
         val entries = Cities.load(context).second
-        val match = entries.firstOrNull { entry ->
+        val match = entries.singleOrNull { entry ->
             (if (city.id != null) entry.id == city.id else entry.names.values.any { name ->
                 val reported = city.name.trim()
                 name.equals(reported, ignoreCase = true) ||
@@ -77,7 +78,7 @@ object RegionalTimes {
     private fun key(source: RegionalFeeds.Source, month: YearMonth) = "rt2_${source.cityId}_$month"
 
     internal fun valid(values: List<LocalTime>): Boolean {
-        if (values.size != 6) return false
+        if (values.size != 6 || values.any { it.second != 0 || it.nano != 0 }) return false
         val (fajr, sunrise, _, _, maghrib) = values
         val isha = values[5]
         val beforeSunrise = fajr < sunrise || (fajr.hour >= 20 && sunrise < LocalTime.NOON)
@@ -85,21 +86,61 @@ object RegionalTimes {
         return beforeSunrise && afterSunset && values.subList(1, 5).zipWithNext().all { (a, b) -> b > a }
     }
 
+    /** Only complete, internally coherent uploads replace previously verified data. */
+    internal fun complete(month: YearMonth, rows: Map<LocalDate, List<LocalTime>>): Boolean {
+        if (rows.size != month.lengthOfMonth()) return false
+        var previousIsha = -1
+        for (i in 1..month.lengthOfMonth()) {
+            val row = rows[month.atDay(i)] ?: return false
+            if (!valid(row)) return false
+            val dawn = row.first().toSecondOfDay() + if (row.first() > row[1]) 0 else 86_400
+            if (previousIsha >= dawn) return false
+            previousIsha = row.last().toSecondOfDay() + if (row.last() < row[4]) 86_400 else 0
+        }
+        return true
+    }
+
+    private val assetPattern = Regex("""(?:regional|published)-(\d{4})\.tsv""")
+
+    /** Skip corrupt lines and reject conflicting entries without losing the rest of the city. */
+    internal fun readRows(
+        cityId: String,
+        file: String,
+        lines: Sequence<String>,
+        target: MutableMap<LocalDate, List<LocalTime>>,
+        conflicts: MutableSet<LocalDate>,
+    ) {
+        val year = assetPattern.matchEntire(file)?.groupValues?.get(1)?.toInt()
+        if (year == null && file != "regional.tsv") return
+        lines.filter { it.startsWith("$cityId\t") }.forEach { line ->
+            val cells = line.split('\t')
+            if (cells.size != 8) return@forEach
+            val date = runCatching { LocalDate.parse(cells[1]) }.getOrNull() ?: return@forEach
+            if ((year != null && date.year != year) || date in conflicts) return@forEach
+            val times = runCatching { cells.drop(2).map(LocalTime::parse) }.getOrNull() ?: return@forEach
+            if (!valid(times)) return@forEach
+            if (target[date]?.let { it != times } == true) {
+                target.remove(date)
+                conflicts += date
+            } else {
+                target[date] = times
+            }
+        }
+    }
+
     @Synchronized private fun readBundled(cityId: String): Map<LocalDate, List<LocalTime>> {
         if (!::context.isInitialized) return emptyMap()
         if (bundledCity != cityId) {
             val values = mutableMapOf<LocalDate, List<LocalTime>>()
-            val names = context.assets.list("prayer").orEmpty().toSet()
-            for (file in listOf("regional.tsv", "published-2026.tsv").filter { it in names }) {
-                context.assets.open("prayer/$file").bufferedReader().useLines { lines ->
-                    lines.filter { it.startsWith("$cityId\t") }.forEach { line ->
-                        val cells = line.split('\t')
-                        if (cells.size == 8) {
-                            val date = LocalDate.parse(cells[1])
-                            val times = cells.drop(2).map(LocalTime::parse)
-                            if (valid(times)) values[date] = times
-                        }
+            val conflicts = mutableSetOf<LocalDate>()
+            val names = runCatching { context.assets.list("prayer").orEmpty() }.getOrNull() ?: return emptyMap()
+            for (file in names.filter { it == "regional.tsv" || assetPattern.matches(it) }) {
+                try {
+                    context.assets.open("prayer/$file").bufferedReader().useLines {
+                        readRows(cityId, file, it, values, conflicts)
                     }
+                } catch (_: java.io.IOException) {
+                    // A missing file must not crash all screens or change dates of other rows.
                 }
             }
             bundled = values
@@ -108,47 +149,80 @@ object RegionalTimes {
         return bundled
     }
 
+    internal fun decodeMonth(raw: String?, month: YearMonth): Map<LocalDate, List<LocalTime>> {
+        if (raw.isNullOrBlank()) return emptyMap()
+        return runCatching {
+            val rows = mutableMapOf<LocalDate, List<LocalTime>>()
+            raw.lineSequence().filter(String::isNotBlank).forEach { line ->
+                val parts = line.split(',')
+                val date = LocalDate.parse(parts.first())
+                val times = parts.drop(1).map(LocalTime::parse)
+                require(YearMonth.from(date) == month && valid(times) && date !in rows)
+                rows[date] = times
+            }
+            rows
+        }.getOrDefault(emptyMap())
+    }
+
     @Synchronized private fun cached(source: RegionalFeeds.Source, month: YearMonth): Map<LocalDate, List<LocalTime>> {
         val k = key(source, month)
-        return downloaded.getOrPut(k) {
-            runCatching {
-                Store.getRaw(k).orEmpty().lineSequence().filter(String::isNotBlank).associate { line ->
-                    val parts = line.split(',')
-                    val date = LocalDate.parse(parts.first())
-                    val times = parts.drop(1).map(LocalTime::parse)
-                    require(YearMonth.from(date) == month && valid(times))
-                    date to times
-                }
-            }.getOrDefault(emptyMap())
+        val raw = Store.getRaw(k)
+        downloaded[k]?.takeIf { it.raw == raw }?.let { return it.rows }
+        val rows = decodeMonth(raw, month)
+        // Disk records can be truncated or edited independently of the in-memory cache.
+        if (!complete(month, rows)) {
+            downloaded[k] = CachedMonth(raw, emptyMap())
+            return emptyMap()
         }
+        downloaded[k] = CachedMonth(raw, rows)
+        return rows
     }
 
     fun day(date: LocalDate): OnlineTimes.Day? {
         val source = source() ?: return null
-        val month = cached(source, YearMonth.from(date))
-        val times = (if (month.isEmpty()) readBundled(source.cityId)[date] else month[date]) ?: return null
-        return OnlineTimes.Day(source.zone, Prayer.entries.zip(times).toMap())
+        if (source.cityId == "moscow" || RegionalFeeds.source(source.cityId, date) == null) return null
+        val month = YearMonth.from(date)
+        val saved = if (source.cityId in RegionalFeeds.apiCityIds) cached(source, month)[date] else null
+        val times = saved ?: readBundled(source.cityId)[date] ?: return null
+        val updated = saved?.let { Store.getRaw(key(source, month) + "_updated")?.toLongOrNull() }
+        return OnlineTimes.Day(source.zone, Prayer.entries.zip(times).toMap(), updated, bundled = saved == null)
     }
 
-    suspend fun refresh(source: RegionalFeeds.Source, force: Boolean, currentRequest: () -> Boolean): Boolean {
-        val today = LocalDate.now(com.zikrtime.app.ui.CityZones.civil(source.zone, LocalDate.now(source.zone)))
+    suspend fun refresh(
+        source: RegionalFeeds.Source,
+        force: Boolean,
+        clock: Clock = Clock.systemUTC(),
+        currentRequest: () -> Boolean,
+    ): Boolean {
+        val local = CityZones.civil(source.zone, LocalDate.now(clock.withZone(source.zone)))
+        val today = LocalDate.now(clock.withZone(local))
+        fun active() = currentRequest() && Store.onlineTimes && this.source() == source &&
+            LocalDate.now(clock.withZone(local)) == today
+        if (!active()) return false
+        if (source.cityId !in RegionalFeeds.apiCityIds) return day(today) != null
         val current = YearMonth.from(today)
-        for (month in listOf(current, current.plusMonths(1))) {
+        val months = buildList {
+            add(current)
+            add(current.plusMonths(1))
+            // A new installation on day one may still need yesterday's Isha.
+            if (today.dayOfMonth == 1) add(current.minusMonths(1))
+        }
+        for (month in months) {
+            if (RegionalFeeds.source(source.cityId, month.atDay(1)) == null) continue
             val k = key(source, month)
             val last = Store.getRaw(k + "_updated")?.toLongOrNull() ?: 0L
-            val now = Instant.now().toEpochMilli()
-            if (!force && now - last in 0L until 86_400_000L && cached(source, month).isNotEmpty()) continue
+            if (!force && OnlineTimes.fresh(last, clock.millis()) && cached(source, month).isNotEmpty()) continue
             val days = withContext(Dispatchers.IO) { runCatching { RegionalFeeds.download(source, month) }.getOrNull() }
-            if (!currentRequest() || !Store.onlineTimes || this.source() != source) return false
-            if (days.isNullOrEmpty() || days.any { (date, row) -> YearMonth.from(date) != month || !valid(row) }) continue
-            val updated = days
-            Store.putRaw(k, updated.entries.sortedBy { it.key }.joinToString("\n") { (date, row) ->
+            if (!active()) return false
+            if (days == null || !complete(month, days)) continue
+            val encoded = days.entries.sortedBy { it.key }.joinToString("\n") { (date, row) ->
                 date.toString() + "," + row.joinToString(",")
-            })
-            synchronized(this) { downloaded[k] = updated }
-            Store.putRaw(k + "_updated", now.toString())
+            }
+            Store.putRaw(k, encoded)
+            Store.putRaw(k + "_updated", clock.millis().toString())
+            synchronized(this) { downloaded[k] = CachedMonth(encoded, days) }
         }
-        // Keep city switches offline-capable without accumulating years of preferences.
+        if (!active()) return false
         val keep = (-1L..1L).flatMap { offset ->
             val key = key(source, current.plusMonths(offset))
             listOf(key, key + "_updated")

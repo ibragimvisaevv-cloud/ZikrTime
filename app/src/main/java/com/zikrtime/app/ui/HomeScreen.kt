@@ -155,9 +155,11 @@ fun HomeScreen() {
                 scheduleSourceLabel(today, times.polarEstimate),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.testTag("prayer_schedule_source").semantics { testTagsAsResourceId = true }
+                modifier = Modifier.clickable { nav.open(Screen.PRAYER_SETTINGS) }.testTag("prayer_schedule_source").semantics { testTagsAsResourceId = true }
                     .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
             )
+            TextButton(onClick = { nav.open(Screen.PRAYER_SETTINGS) },
+                modifier = Modifier.testTag("home_change_source")) { Text(stringResource(R.string.s_change)) }
         }
 
         Column {

@@ -18,6 +18,7 @@ object RegionalFeeds {
     data class Source(val cityId: String, val name: String, val url: String, val zone: ZoneId)
 
     private val moscow = ZoneId.of("Europe/Moscow")
+    private val wallTime = Regex("""\d{1,2}:\d{2}""")
     private val commonFields = listOf("fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha")
     private val dagestanFields = listOf("namaz_1", "voshod", "namaz_2", "namaz_3", "namaz_4", "namaz_5")
     private val dagestan = mapOf("makhachkala" to "mahashkala", "khasavyurt" to "hasavyurt", "derbent" to "derbent")
@@ -69,7 +70,16 @@ object RegionalFeeds {
     internal val apiCityIds: Set<String> get() =
         setOf("grozny", "kazan") + dagestan.keys + bashkortostan.keys + kazakhstan.keys + kyrgyzstan.keys
 
+    /** A link to an expired document is not a local option for a new year.
+     * API publishers may have a future endpoint but still need an exact row on the requested date. */
+    fun source(cityId: String, date: LocalDate): Source? {
+        if ((cityId in cdum || cityId in dagestan || cityId == "nizhny_novgorod") && date.year != 2026) return null
+        if (cityId == "saratov" && YearMonth.from(date) != YearMonth.of(2026, 11)) return null
+        return source(cityId)
+    }
+
     fun source(cityId: String): Source? = when (cityId) {
+        "moscow" -> Source(cityId, "ДУМ РФ · Московская Соборная мечеть", "https://dumrf.ru/", moscow)
         "grozny" -> Source(cityId, "ДУМ ЧР · таблица через Assolat", "https://dumchr.ru/", moscow)
         "kazan" -> Source(cityId, "ДУМ Республики Татарстан", "https://dumrt.ru/ru/", moscow)
         in dagestan -> Source(cityId, "Муфтият Республики Дагестан", "https://muftiyatrd.ru/vremya-namaza", moscow)
@@ -87,6 +97,7 @@ object RegionalFeeds {
     /** Blocking. A missing or malformed month must never replace a cached verified month. */
     fun download(source: Source, month: YearMonth): Map<LocalDate, List<LocalTime>> {
         val city = source.cityId
+        if (city !in apiCityIds || source != RegionalFeeds.source(city, month.atDay(1))) return emptyMap()
         val entries: List<Pair<LocalDate, List<String>>> = when (city) {
             "grozny" -> {
                 val response = json("https://assolat.ru/api/namaz/" + month.year + "/" + month.monthValue + "?city=grozny")
@@ -139,11 +150,15 @@ object RegionalFeeds {
         }
         if (entries.isEmpty()) return emptyMap()
         val result = entries.associate { (date, times) ->
-            val parsed = times.map { LocalTime.parse(it.trim().padStart(5, '0')) }
+            val parsed = times.map { value ->
+                val field = value.trim()
+                require(field.matches(wallTime))
+                LocalTime.parse(field.padStart(5, '0'))
+            }
             date to parsed
         }
         require(entries.size == month.lengthOfMonth() && result.size == entries.size)
-        require(result.values.all(RegionalTimes::valid))
+        require(RegionalTimes.complete(month, result))
         return result
     }
 

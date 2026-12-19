@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="s_city_plan">По расписанию %1$s</string>
+    <string name="s_calc_place">Расчёт для города %1$s</string>
+    <string name="s_change">Изменить источник</string>
+    <string name="s_advanced">Другие способы расчёта</string>
+    <string name="s_reset">Использовать время из расписания без поправок</string>
+    <string name="s_included">Встроенная таблица за %1$s г.</string>
+    <string name="s_no_stamp">Сохранено на телефоне · дата обновления неизвестна</string>
+    <string name="s_missing">На эту дату нет местной таблицы. Используем резервный расчёт.</string>
+    <string name="s_no_change">Новых данных на этот день нет</string>
+    <string name="s_refresh">Обновить</string>
+    <string name="s_link">Первоисточник</string>
+    <string name="s_adjust">%1$s, изменить на %2$s мин</string>
+    <string name="s_backup">Метод и правило Асра действуют только для резервного расчёта. Поправки применяются к обоим источникам.</string>
+    <string name="s_try_again">Не удалось открыть ссылку</string>
+</resources>

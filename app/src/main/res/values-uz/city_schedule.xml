@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="s_city_plan">%1$s jadvali bo‘yicha</string>
+    <string name="s_calc_place">Hisoblash · %1$s</string>
+    <string name="s_change">Manbani o‘zgartirish</string>
+    <string name="s_advanced">Boshqa hisoblash usullari</string>
+    <string name="s_reset">Vaqtlarni tuzatishsiz qo‘llash</string>
+    <string name="s_included">Ilovadagi jadval · %1$s</string>
+    <string name="s_no_stamp">Telefonda saqlangan · yangilanish sanasi noma’lum</string>
+    <string name="s_missing">Bu sana uchun mahalliy jadval yo‘q. Zaxira hisob ishlatilmoqda.</string>
+    <string name="s_no_change">Bu kun uchun yangi ma’lumot yo‘q</string>
+    <string name="s_refresh">Yangilash</string>
+    <string name="s_link">Manbani ochish</string>
+    <string name="s_adjust">%1$s, %2$s daq o‘zgartirish</string>
+    <string name="s_backup">Usul va asr qoidasi faqat zaxira hisob uchun. Tuzatishlar ikkala manbaga ham tegishli.</string>
+    <string name="s_try_again">Havola ochilmadi</string>
+</resources>

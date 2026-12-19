@@ -1,0 +1,41 @@
+name: ZikrTime 58 / verification
+on:
+  push:
+    branches: [codex/zikrtime-audit-dec]
+    paths: ['app/**', '.github/workflows/verify-58.yml', '.gitattributes']
+permissions:
+  contents: read
+concurrency:
+  group: verify-android-58
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Compile Android and check regression tests
+        run: |
+          set -o pipefail
+          bash gradlew :app:testDebugUnitTest :app:assembleDebug --console=plain 2>&1 | tee compile.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Android-58-regression
+          path: |
+            app/build/test-results/testDebugUnitTest/*.xml
+            app/build/reports/tests/testDebugUnitTest/
+            compile.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Android-58-debug
+          compression-level: 0
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error

@@ -250,13 +250,24 @@ fun RadioLine(text: String, selected: Boolean, subtitle: String? = null, onClick
 fun CityScreen() {
     val nav = LocalNav.current
     val context = LocalContext.current
-    ScreenScaffold(title = stringResource(R.string.settings_city), onBack = { nav.back() }, scene = R.drawable.horizon_dawn) {
+    var picked by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(enabled = picked) { picked = false }
+    ScreenScaffold(title = stringResource(R.string.settings_city), onBack = {
+        if (picked) picked = false else nav.back()
+    }, scene = if (picked) null else R.drawable.horizon_dawn, scrollKey = picked) {
+        if (picked) {
+            CityScheduleCard()
+            PrimaryButton(stringResource(R.string.action_done), onClick = { nav.back() },
+                modifier = Modifier.testTag("city_schedule_done").semantics { testTagsAsResourceId = true })
+            return@ScreenScaffold
+        }
         CityPicker(onPicked = { city ->
             Store.setLocation(city)
             PrayerAlarms.scheduleNext(context)
             FajrAlarm.schedule(context)
+            com.zikrtime.app.widget.Widgets.updateAll(context)
             OnlineTimes.refreshSchedule(context)
-            nav.back()
+            picked = true
         })
     }
 }
@@ -274,15 +285,21 @@ fun CityPicker(onPicked: (City) -> Unit) {
     val noPermission = stringResource(R.string.city_locate_denied)
     val myLocation = stringResource(R.string.city_my_location)
 
+    // A slow reverse geocoder must never overwrite a later manual selection.
+    var alive by remember { mutableStateOf(true) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { alive = false } }
     fun locate() {
+        if (!alive) return
         locating = true
         error = null
         LocationHelper.requestOnce(context) { loc ->
+            if (!alive || !locating) return@requestOnce
             if (loc == null) {
                 locating = false
                 error = noLocation
             } else {
                 LocationHelper.placeName(context, loc.latitude, loc.longitude) { name ->
+                    if (!alive || !locating) return@placeName
                     locating = false
                     onPicked(City(null, name ?: myLocation, loc.latitude, loc.longitude))
                 }
@@ -332,7 +349,8 @@ fun CityPicker(onPicked: (City) -> Unit) {
                         Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .clickable { onPicked(c.toCity(lang)) }
+                            .testTag("choose_city_${c.id}").semantics { testTagsAsResourceId = true }
+                            .clickable { locating = false; onPicked(c.toCity(lang)) }
                             .padding(horizontal = 12.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -353,41 +371,20 @@ fun CityPicker(onPicked: (City) -> Unit) {
 fun PrayerSettingsScreen() {
     val nav = LocalNav.current
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var refreshing by remember { mutableStateOf(false) }
-    var showCalculationOptions by remember { mutableStateOf(false) }
     val resume = AppEvents.resumeCount
     val notificationsAllowed = remember(resume) { NotificationManagerCompat.from(context).areNotificationsEnabled() }
     val exactAllowed = remember(resume) { PrayerAlarms.canScheduleExact(context) }
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { AppEvents.resumeCount++ }
 
-    fun reload(force: Boolean = false) {
+    fun reload() {
         PrayerAlarms.scheduleNext(context)
         FajrAlarm.schedule(context)
-        val refresh = OnlineTimes.refreshSchedule(context, force)
-        scope.launch {
-            refreshing = true
-            refresh.join()
-            refreshing = false
-        }
+        com.zikrtime.app.widget.Widgets.updateAll(context)
+        OnlineTimes.refreshSchedule(context)
     }
 
     ScreenScaffold(title = stringResource(R.string.settings_prayer_times), onBack = { nav.back() }) {
-        SectionLabel(stringResource(R.string.prayer_source))
-        ZCard {
-            Column(Modifier.testTag("prayer_regional_mode").semantics { testTagsAsResourceId = true }) {
-                SwitchRow(
-                    title = stringResource(R.string.regional_prefer),
-                    subtitle = stringResource(R.string.regional_prefer_hint),
-                    checked = RegionalTimes.preferred,
-                    onChange = { RegionalTimes.preferred = it; reload() },
-                )
-            }
-            OnlineTimes.version // Recompose after the source refresh completes.
-            val today = LocalDate.now(PrayerSchedule.zone())
-            Text(scheduleSourceLabel(today, PrayerSchedule.forDate(today).polarEstimate), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
-        }
+        CityScheduleCard()
         if (RegionalTimes.cityId() == null) {
             var input by remember(Store.location, OnlineTimes.manualZone()) {
                 mutableStateOf(OnlineTimes.manualZone()?.id.orEmpty())
@@ -408,11 +405,6 @@ fun PrayerSettingsScreen() {
             }
         }
         ZCard {
-            DestinationRow(uiCopy(UiCopy0823.CalculationOptions), R.drawable.ic_calc,
-                methodName(Store.method)) { showCalculationOptions = true }
-        }
-
-        ZCard {
             SwitchRow(
                 title = stringResource(R.string.prayer_source_online),
                 subtitle = stringResource(R.string.regional_network_hint),
@@ -422,10 +414,6 @@ fun PrayerSettingsScreen() {
                     reload()
                 },
             )
-            if (Store.onlineTimes) {
-                if (refreshing) Text(stringResource(R.string.prayer_source_loading), style = MaterialTheme.typography.bodySmall)
-                TextButton(onClick = { reload(force = true) }, enabled = !refreshing) { Text(stringResource(R.string.action_refresh)) }
-            }
         }
 
         SectionLabel(stringResource(R.string.prayer_notifications))
@@ -488,69 +476,10 @@ fun PrayerSettingsScreen() {
         }
 
         PrayerCheckReminderSettingsCard()
-        SectionLabel(stringResource(R.string.prayer_corrections))
-        ZCard(padding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)) {
-            Text(
-                stringResource(R.string.prayer_corrections_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 6.dp),
-            )
-            Prayer.entries.forEach { p ->
-                val adj = Store.adjustment(p)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(prayerName(p), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    IconButton(onClick = {
-                        Store.setAdjustment(p, adj - 1)
-                        PrayerAlarms.scheduleNext(context)
-                        FajrAlarm.schedule(context)
-                    }) { Text("−", style = MaterialTheme.typography.titleLarge) }
-                    Text(
-                        if (adj > 0) "+$adj" else "$adj",
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.width(44.dp),
-                        textAlign = TextAlign.Center,
-                    )
-                    IconButton(onClick = {
-                        Store.setAdjustment(p, adj + 1)
-                        PrayerAlarms.scheduleNext(context)
-                        FajrAlarm.schedule(context)
-                    }) { Text("+", style = MaterialTheme.typography.titleLarge) }
-                }
-            }
-        }
-    }
-    if (showCalculationOptions) HorizonSheet(uiCopy(UiCopy0823.CalculationOptions), { showCalculationOptions = false }) {
-        SectionLabel(stringResource(if (RegionalTimes.preferred) R.string.regional_fallback else R.string.prayer_method))
-        ZCard(padding = PaddingValues(vertical = 6.dp, horizontal = 8.dp)) {
-            CalcMethod.entries.forEach { m ->
-                RadioLine(
-                    text = methodName(m),
-                    subtitle = m.ishaAngle?.let { stringResource(R.string.method_angles, fmtAngle(m.fajrAngle), fmtAngle(it)) }
-                        ?: stringResource(R.string.method_angles_minutes, fmtAngle(m.fajrAngle), m.ishaMinutes ?: 0),
-                    selected = Store.method == m,
-                    onClick = {
-                        Store.method = m
-                        reload()
-                    },
-                )
-            }
-        }
-
-        SectionLabel(stringResource(R.string.prayer_asr_section))
-        ZCard(padding = PaddingValues(vertical = 6.dp, horizontal = 8.dp)) {
-            AsrMadhab.entries.forEach { m ->
-                RadioLine(text = madhabName(m), selected = Store.madhab == m, onClick = {
-                    Store.madhab = m
-                    reload()
-                })
-            }
-        }
-
     }
 }
 
-private fun fmtAngle(a: Double): String = if (a % 1.0 == 0.0) a.toInt().toString() else a.toString()
+internal fun fmtAngle(a: Double): String = if (a % 1.0 == 0.0) a.toInt().toString() else a.toString()
 
 // ---------------- О приложении ----------------
 
