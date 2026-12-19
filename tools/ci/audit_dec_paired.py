@@ -106,8 +106,17 @@ def sample(code):
         metric('hidden-hit',x=x,y=y,ratio=ratio,still_accessible=find_control(scrolled,'home_quran_open')is not None)
         if ratio<.748 or y<82:continue
         shell('input','tap',x,y)
-        time.sleep(1.1)
-        clicked=capture('hit-'+str(n))
+        time.sleep(2.5)
+        clicked=ui()
+        metric('active',n=n,labels=[a.get('resource-id') or a.get('text') for a in clicked.iter('node') if a.get('text') or a.get('resource-id')][:9])
+        for attempt in range(3):
+            try:
+                clicked=capture('hit-'+str(n)+'-'+str(attempt))
+                break
+            except subprocess.CalledProcessError:
+                metric('blank-sample',n=n,attempt=attempt)
+                time.sleep(1.5)
+        else: raise AssertionError("The content did not appear")
         metric('transition',n=n,opened_reader=find_control(clicked,'quran_index_list')is not None,still_home=find_control(clicked,'horizon_scroll')is not None)
     open_home()
     swipe_test('scroll')
