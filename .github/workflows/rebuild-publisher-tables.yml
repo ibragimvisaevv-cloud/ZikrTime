@@ -30,15 +30,8 @@ jobs:
           gh run download 50535694495 -n ru-local-archive -D raw/50535694495
           gh run download 50535551830 -n ru-local-archive -D raw/50535551830
           gh run download 50549184511 -n calendar-58 -D cal
-          python3 audit-publishers/restore_print.py || echo 'Missing archived print inputs'
+          python3 audit-publishers/restore_print.py
       - name: Separate frozen primary data from device outputs and compare every field
         run: |
           python3 -m pip install --quiet openpyxl beautifulsoup4 pypdf lxml
-          python3 audit-publishers/export.py
-      - name: Preserve source provenance and unconfirmed rows separately
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: publisher-checks-58
-          path: publisher-58/
-          if-no-files-found: warn
+          python3 audit-publishers/inspect-print.py
