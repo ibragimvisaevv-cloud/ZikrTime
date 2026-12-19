@@ -1,0 +1,72 @@
+name: Check public Chechen calendars
+on:
+  push:
+    branches: [ci/dec-grozny]
+    paths: ['.github/workflows/check-public-chechen-calendar.yml']
+permissions: {}
+jobs:
+  public-calendar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch public monthly tables and record source metadata
+        shell: python
+        run: |
+          from pathlib import Path
+          import urllib.request, urllib.error, json, calendar, re, time, datetime as dt, hashlib, csv, gzip, base64, html
+          out = Path("control-chechnya")
+          out.mkdir(exist_ok=True)
+          log = []
+          def grab(url, key, full=False):
+              row = {'url':url,'key':key,'at':dt.datetime.now(dt.timezone.utc).isoformat()}
+              log.append(row)
+              try:
+                  req=urllib.request.Request(url,headers={"User-Agent":"ZikrTime-calendar-check/1.0"})
+                  with urllib.request.urlopen(req,timeout=12) as res:
+                      data=res.read(1_000_000)
+                      row.update(status=res.status,etag=res.headers.get("ETag"),size=len(data),sha256=hashlib.sha256(data).hexdigest(),server=res.headers.get('Date'))
+                      s=data.decode('utf-8')
+                      if full: (out/(key+".json")).write_text(s)
+                      return s
+              except Exception as exc:
+                  row['error']=str(exc)
+                  return ""
+          def save(key,obj):
+              (out/(key+'.json')).write_text(json.dumps(obj,ensure_ascii=False,indent=2))
+          for host in ('namaz.islam95.ru','dumchr.ru','www.serdcechechni.ru'):
+              s=grab("https://"+host+"/",host)
+              fields={'scripts':re.findall(r'<(?:iframe|script)[^>]+src=[\'"]([^\'"]+)',s,re.I)[:60]}
+              fields["links"]=[url for url in re.findall(r'href=[\'"]([^\'"]+)',s,re.I) if re.search(r'namaz|namas|time|azan|расписан|время|\.pdf|молитв|ислам95',url,re.I)][:25]
+              fields["hints"]=[line.strip()[:145] for line in s.splitlines() if re.search(r'\b\d\d:\d\d\b|намаз|молитв|\bfetch\b|ajax|\.json\b|\.php\b|19.12.2026',line,re.I)][:34]
+              save(host,fields)
+          def api(path,key):
+              time.sleep(.65)
+              s=grab('https://assolat.ru/api/'+path,key,True)
+              try: return json.loads(s)
+              except ValueError: return {}
+          cities=api('cities','cities')
+          for city in ('grozny','gudermes'):
+              if city not in str(cities) and city!='grozny':continue
+              index=api('months?city='+city,city+'-months')
+              if not index: continue
+              def pairs(o):
+                  if isinstance(o,list):
+                      for item in o: yield from pairs(item)
+                  elif isinstance(o,dict):
+                      if 'year' in o and 'month' in o: yield int(o['year']),int(o['month'])
+                      else:
+                          for item in o.values(): yield from pairs(item)
+                  elif isinstance(o,str) and re.fullmatch(r'20\d\d-\d\d',o): yield int(o[:4]),int(o[5:])
+              periods=sorted(set(pairs(index)))
+              for y,m in periods:
+                  if y not in (2025,2026,2027,2028) or not 1<=m<=12: continue
+                  if y==2025 and m!=12: continue
+                  if y==2028 and m>3:continue
+                  api('namaz/%d/%d?city=%s'%(y,m,city),'%s-%04d-%02d'%(city,y,m))
+                  if log[-1].get('error'):break
+          save('requests',log)
+          for f in sorted(out.iterdir()):
+              # Transport compressed UTF8 public datasets in single fixed-size chunks for exact round trip.
+              t=base64.b64encode(gzip.compress(f.read_bytes(),mtime=0)).decode()
+              for i in range(0,len(t),900):
+                  print('PUBLIC_CALENDAR_DATA',f.name,t[i:i+900])
