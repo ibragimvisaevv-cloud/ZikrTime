@@ -1,0 +1,41 @@
+name: Match monthly and daily times, shifts and UI controls to both Android versions
+on:
+  push:
+    branches: [ci/dec-pair-calendars]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Only retained test data, no live calendar requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p raw results
+          gh run download 50548766332 -n calendar-57 -D results/57
+          gh run download 50548766332 -n calendar-58 -D results/58
+          gh run download 50548867383 -n archived-evidence -D raw
+          gh run download 50546510881 -n iPhone-simulator-audit -D swift
+          find swift -iname '*sweep*' -o -iname '*parity*'
+          for part in 0 1; do
+            gh run download 50544524691 -n "city-ui-$part" -D "raw/50544524691/$part"
+          done
+      - name: Compare original Swift output and six local times
+        run: |
+          python3 audit-cloud/verify.py
+          for v in 57 58;do
+            id=50533937637; if [[ $v = 58 ]]; then id=50544524691; fi
+            python3 audit-cloud/compare.py raw/$id results/$v/daily.csv
+            cp raw/$id/{comparison.csv,comparison.json,UI.csv} results/$v/
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core
+          path: results/
