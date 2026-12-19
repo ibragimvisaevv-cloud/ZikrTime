@@ -258,7 +258,10 @@ fun SettingRow(
             .padding(vertical = 12.dp, horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) {
+        // Keep the full label and interactive affordance when scaled text needs the badge space.
+        val narrowLabel = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp <= 340 &&
+            androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.25f
+        if (icon != null && !narrowLabel) {
             IconBadge(icon)
             Spacer(Modifier.width(14.dp))
         }

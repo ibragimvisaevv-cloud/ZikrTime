@@ -1,0 +1,107 @@
+name: ZikrTime 58 signed candidate for owner verification
+on:
+  push:
+    branches: [codex/zikrtime-audit-dec]
+    paths: ['.github/workflows/android-audit-58.yml']
+permissions:
+  contents: read
+concurrency:
+  group: signed-candidate-58
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build and test
+        env:
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$RELEASE_KEY_PASSWORD"
+          trap 'rm -f keystore/release.jks' EXIT
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 300000 -in keystore/release.jks.enc -out keystore/release.jks -pass env:RELEASE_KEY_PASSWORD
+          bash gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --console=plain
+          mkdir -p ci-out/install
+          cp app/build/outputs/apk/release/app-release.apk ci-out/install/ZikrTime-0.8.28-58.apk
+      - name: Verify package and original signing certificate
+        working-directory: ci-out/install
+        run: |
+          set -euo pipefail
+          apk=ZikrTime-0.8.28-58.apk
+          sdk_tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$sdk_tools/apksigner" verify --verbose --print-certs "$apk" > signer.txt
+          grep -F 'certificate SHA-256 digest: 7ae126783c9417f9feeb15e05498eec466f97705f8b1831b4393754108502ccf' signer.txt
+          "$sdk_tools/aapt" dump badging "$apk" > package.txt
+          grep -F "package: name='com.zikrtime.app' versionCode='58' versionName='0.8.28'" package.txt
+          "$sdk_tools/zipalign" -c -P 16 4 "$apk"
+          sha256sum "$apk" | tee SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          if grep -Fq 'application-debuggable' package.txt; then exit 1; fi
+          stat -c '%s bytes' "$apk"
+          python3 - <<'PY'
+          import hashlib, pathlib,zipfile,csv
+          src=pathlib.Path('../../app/src/main/assets')
+          with zipfile.ZipFile("ZikrTime-0.8.28-58.apk") as z,open("data-digests.csv","w") as f:
+              assert z.testzip() is None
+              w=csv.writer(f)
+              w.writerow(['asset','length','sha256','identical'])
+              count=0
+              for item in sorted(src.rglob('*')):
+                  if not item.is_file() or item.suffix.lower() not in ('.json','.tsv','.csv','.webp'):continue
+                  name="assets/"+item.relative_to(src).as_posix()
+                  if name not in z.namelist():
+                      print("Source-only file",name)
+                      continue
+                  content=z.read(name)
+                  ok=content==item.read_bytes()
+                  assert ok, name
+                  count+=1
+                  w.writerow([name,len(content),hashlib.sha256(content).hexdigest(),ok])
+              assert 'assets/cities.json' in z.namelist()
+              assert 'assets/prayer-ranges-v1.txt' in z.namelist()
+              print('Verified source assets in signed APK',count)
+          PY
+          printf '%s\n' "$GITHUB_SHA" > source-commit.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZikrTime-signed-apk-58
+          path: |
+            ci-out/install/ZikrTime-0.8.28-58.apk
+            ci-out/install/SHA256SUMS.txt
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 90
+      - name: Report executed unit tests
+        if: always()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          stats = {k:0 for k in ('tests','skipped','failures','errors')}
+          for x in Path('app/build/test-results/testDebugUnitTest').glob('*.xml'):
+              root = ET.parse(x).getroot()
+              for k in stats: stats[k] += int(root.get(k) or 0)
+          print("TEST_TOTALS",stats)
+          assert stats['tests']>0 and stats['errors']==stats['failures']==0
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ZikrTime-58-certificate-tests-assets
+          path: |
+            ci-out/install/package.txt
+            ci-out/install/signer.txt
+            ci-out/install/data-digests.csv
+            ci-out/install/source-commit.txt
+            app/build/test-results/testDebugUnitTest/*.xml
+          if-no-files-found: warn

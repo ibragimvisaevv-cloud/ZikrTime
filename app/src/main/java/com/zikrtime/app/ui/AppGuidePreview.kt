@@ -27,6 +27,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -170,9 +172,27 @@ private fun GuideImageZoom(frame: GuideScreenshot, number: Int, topic: GuideTopi
         return Offset(((.5f - (frame.target.left + frame.target.right) / 2) * w * atScale).coerceIn(-limitX, limitX),
             ((.5f - (frame.target.top + frame.target.bottom) / 2) * h * atScale).coerceIn(-limitY, limitY))
     }
+    // Some edge-to-edge dialogs start below the status bar but are still
+    // measured at full screen height. Compare both window origins so the
+    // buttons stay above the gesture area without doubling valid insets.
+    val host = LocalView.current.rootView
+    val hostDensity = LocalDensity.current
+    val systemBottom = WindowInsets.safeDrawing.getBottom(hostDensity)
     Dialog(onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        val dialogRoot = LocalView.current.rootView
+        var overflow by remember { mutableIntStateOf(0) }
         Column(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding()
+            .onGloballyPositioned { layout ->
+                if (host.height > 0) {
+                    val origin = IntArray(2)
+                    host.getLocationOnScreen(origin)
+                    val usableBottom = origin[1] + host.height - systemBottom
+                    dialogRoot.getLocationOnScreen(origin)
+                    val bottom = origin[1] + layout.localToWindow(Offset.Zero).y.toInt() + layout.size.height
+                    overflow = (bottom - usableBottom).coerceIn(0, layout.size.height / 3)
+                }
+            }
             .testTag("guide_zoom_dialog").semantics { testTagsAsResourceId = true }) {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 4.dp),
                 verticalAlignment = Alignment.CenterVertically) {
@@ -211,7 +231,8 @@ private fun GuideImageZoom(frame: GuideScreenshot, number: Int, topic: GuideTopi
                         })
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            Row(Modifier.fillMaxWidth().padding(bottom = with(hostDensity) { overflow.toDp() })
+                .padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { scale = 1f; pan = Offset.Zero },
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("guide_zoom_reset")) {
