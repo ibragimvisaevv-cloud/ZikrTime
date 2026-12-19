@@ -127,7 +127,18 @@ def ramadan():
             if item.get('name','').startswith('ramadan_shift'):res[item.get('name')]=''.join(item.itertext())
     for tag in ['earlier','later','none']:
         text=res['ramadan_shift_'+tag]
-        tap_control(text,'text')
+        for attempt in range(5):
+            seen=ui()
+            target=next((x for x in seen.iter('node') if text==x.get('text')or text==x.get('content-desc')),None)
+            if target:
+                l,t,r,b=bounds(target)
+                if r>l and 80 < (t+b)//2 < 3350:break
+            metric('locate-day-shift',expected=text,visible=labels(seen)[-14:])
+            shell('input','swipe',300,2730,300,900,530)
+            time.sleep(.8)
+        assert target is not None,labels(seen)[-12:]
+        press(target)
+        snapshot('tapped-'+tag)
         start('ramadan')
         tr=snapshot('shift-'+tag)
         assert {'earlier':'День 13 из 30','later':'День 11 из 30','none':'День 12 из 30'}[tag] in labels(tr)
