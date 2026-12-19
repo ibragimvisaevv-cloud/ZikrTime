@@ -1,0 +1,58 @@
+{
+  "environment": {
+    "model": "Android SDK built for x86_64",
+    "api": "35",
+    "camera_permission": false,
+    "airplane": true,
+    "profile": "village",
+    "version": 58
+  },
+  "isolation": {
+    "internet_permission": false,
+    "clock": "Sat Dec 19 22:12:16 UTC 2026"
+  },
+  "denied": {
+    "old_selection_preserved": true
+  },
+  "gps-off": {
+    "old_selection_preserved": true
+  },
+  "berkat-neighbor": {
+    "state": {
+      "prayer_v1_gps_43.3178_45.6949_regional_prayers_preferred": "false",
+      "online_times": "false",
+      "city": "Моё местоположение",
+      "lon": "45.82248",
+      "prayer_v1_city_grozny_regional_prayers_preferred": "true",
+      "lat": "43.32563",
+      "city_id": ""
+    },
+    "visible": [
+      "Город",
+      "Моё местоположение",
+      "19 дек. 2026 г. · UTC+00:00",
+      "Моё местоположение · расчёт по координатам",
+      "Расчёт · Всемирная исламская лига · на телефоне · используется часовой пояс телефона (Etc/UTC)",
+      "Фаджр 18°, иша 17° · Стандартный (шафиитский, маликитский, ханбалитский)",
+      "Фаджр",
+      "02:41",
+      "Восход",
+      "04:25",
+      "Зухр",
+      "08:54",
+      "Аср",
+      "11:05",
+      "Магриб",
+      "13:23",
+      "Иша",
+      "15:01",
+      "Изменить источник",
+      "Готово"
+    ]
+  },
+  "berkat": {
+    "nearby_village_not_overridden": true,
+    "previous_choices_preserved": true
+  },
+  "failures": []
+}

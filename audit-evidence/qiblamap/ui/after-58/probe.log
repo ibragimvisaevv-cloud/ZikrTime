@@ -1,0 +1,3 @@
+PROBE compass: verified 3 confidence decisions, north crossing 359.5/0.5, vertical rejection
+PROBE route: captured in mock context, installed=true intents=[yandexmaps://maps.yandex.ru/?rtext=~43.331478,45.816439&rtt=pd]
+PROBE route: captured in mock context, installed=false intents=[yandexmaps://maps.yandex.ru/?rtext=~43.331478,45.816439&rtt=pd, https://yandex.ru/maps/?rtext=~43.331478,45.816439&rtt=pd]

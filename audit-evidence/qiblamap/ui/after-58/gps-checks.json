@@ -1,0 +1,28 @@
+{
+  "environment": {
+    "model": "sdk_gphone64_x86_64",
+    "api": "35",
+    "camera_permission": false,
+    "airplane": true,
+    "profile": "gps",
+    "version": 58
+  },
+  "gps-off": {
+    "fallback_city": true,
+    "retry_visible": true
+  },
+  "gps-fix": {
+    "camera": [
+      43.24778499961796,
+      45.91299666666666,
+      13.5
+    ],
+    "expected": [
+      43.247785,
+      45.912997
+    ],
+    "city_before": "Беркат-Юрт",
+    "selection_after": "Беркат-Юрт"
+  },
+  "failures": []
+}

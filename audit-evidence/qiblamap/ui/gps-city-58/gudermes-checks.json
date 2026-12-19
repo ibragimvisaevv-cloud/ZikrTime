@@ -1,0 +1,50 @@
+{
+  "environment": {
+    "model": "Android SDK built for x86_64",
+    "api": "35",
+    "camera_permission": false,
+    "airplane": true,
+    "profile": "gudermes",
+    "version": 58
+  },
+  "isolation": {
+    "internet_permission": false,
+    "clock": "Sat Dec 19 22:12:19 UTC 2026"
+  },
+  "gudermes-first": {
+    "state": {
+      "online_times": "false",
+      "city": "Гудермес",
+      "lon": "46.1003",
+      "lat": "43.3519",
+      "city_id": ""
+    },
+    "visible": [
+      "Город",
+      "Гудермес",
+      "20 дек. 2026 г. · UTC+03:00",
+      "По расписанию ДУМ ЧР",
+      "расписание республики, 2026",
+      "Встроенная таблица за 2026 г.",
+      "Фаджр",
+      "06:04",
+      "Восход",
+      "07:23",
+      "Зухр",
+      "12:30",
+      "Аср",
+      "14:23",
+      "Магриб",
+      "16:26",
+      "Иша",
+      "17:55",
+      "Изменить источник",
+      "Первоисточник",
+      "Готово"
+    ]
+  },
+  "gudermes": {
+    "right_city": true
+  },
+  "failures": []
+}

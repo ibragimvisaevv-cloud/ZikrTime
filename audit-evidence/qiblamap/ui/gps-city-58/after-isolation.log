@@ -1,0 +1,10 @@
+{"stage": "adb-ready", "case": "after", "mode": "root", "attempt": 1}
+{"stage": "egress-deny", "case": "after", "tool": "iptables", "verified": true}
+{"stage": "egress-deny", "case": "after", "tool": "ip6tables", "verified": true}
+{"stage": "preflight-0", "case": "after", "network": ["Active default network: none"], "default4": [], "default6": [], "airplane": "1", "isolated": true, "utc": "1797719517"}
+{"stage": "before-install", "case": "after", "network": ["Active default network: none"], "default4": [], "default6": [], "airplane": "1", "isolated": true, "utc": "1797719519"}
+{"stage": "install-begin", "case": "after", "sha256": "7af0e292c4806edcd000e648216cd7c9099f8501ca05a178c785bc9cdd2a2b57"}
+{"stage": "adb-ready", "case": "after", "mode": "unroot", "attempt": 1}
+{"stage": "adb-ready", "case": "after", "mode": "root", "attempt": 1}
+{"stage": "after-test", "case": "after", "network": ["Active default network: none"], "default4": [], "default6": [], "airplane": "1", "isolated": true, "utc": "1797719559"}
+{"stage": "adb-ready", "case": "after", "mode": "unroot", "attempt": 1}

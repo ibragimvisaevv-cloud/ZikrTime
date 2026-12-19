@@ -1,0 +1,51 @@
+{
+  "environment": {
+    "model": "Android SDK built for x86_64",
+    "api": "35",
+    "camera_permission": false,
+    "airplane": true,
+    "profile": "manualzone",
+    "version": 58
+  },
+  "isolation": {
+    "internet_permission": false,
+    "clock": "Sat Dec 19 22:16:12 UTC 2026"
+  },
+  "village-with-zone": {
+    "state": {
+      "online_times": "false",
+      "city": "Моё местоположение",
+      "manual_ot_zone_43.3256_45.8225": "Europe/Moscow",
+      "lon": "45.82248",
+      "lat": "43.32563",
+      "city_id": ""
+    },
+    "visible": [
+      "Город",
+      "Моё местоположение",
+      "20 дек. 2026 г. · UTC+03:00",
+      "Моё местоположение · расчёт по координатам",
+      "Расчёт · Всемирная исламская лига · на телефоне",
+      "Фаджр 18°, иша 17° · Стандартный (шафиитский, маликитский, ханбалитский)",
+      "Фаджр",
+      "05:42",
+      "Восход",
+      "07:25",
+      "Зухр",
+      "11:54",
+      "Аср",
+      "14:06",
+      "Магриб",
+      "16:23",
+      "Иша",
+      "18:01",
+      "Изменить источник",
+      "Готово"
+    ]
+  },
+  "manual-zone": {
+    "manual_zone_persisted": true,
+    "no_neighbor_source": true
+  },
+  "failures": []
+}

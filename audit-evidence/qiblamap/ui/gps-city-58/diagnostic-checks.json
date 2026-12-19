@@ -1,0 +1,23 @@
+{
+  "environment": {
+    "model": "Android SDK built for x86_64",
+    "api": "35",
+    "camera_permission": false,
+    "airplane": true,
+    "profile": "diagnostic",
+    "version": 58
+  },
+  "isolation": {
+    "internet_permission": false
+  },
+  "diagnosis": {
+    "crashed": true,
+    "exceptions": [
+      "FATAL EXCEPTION: main",
+      "\tat com.yandex.mapkit.MapKitFactory.checkPermission(MapKitFactory.java:82)",
+      "\tat com.yandex.mapkit.MapKitFactory.checkPermissions(MapKitFactory.java:77)",
+      "\tat com.yandex.mapkit.MapKitFactory.initialize(MapKitFactory.java:26)",
+      "\tat com.zikrtime.app.ui.YandexMapKt.YandexPlacesMap(YandexMap.kt:125)"
+    ]
+  }
+}

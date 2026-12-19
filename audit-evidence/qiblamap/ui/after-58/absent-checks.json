@@ -1,0 +1,132 @@
+{
+  "environment": {
+    "model": "sdk_gphone64_x86_64",
+    "api": "35",
+    "camera_permission": false,
+    "airplane": true,
+    "profile": "absent",
+    "version": 58
+  },
+  "compass": {
+    "sensor_list": [],
+    "labels": [
+      [
+        "Кибла",
+        "Беркат-Юрт",
+        "Направление от севера · 195°",
+        "До Каабы",
+        "2498 км",
+        "Компас недоступен. Направление киблы — 195°.",
+        "Вид на Каабу",
+        "Поверните телефон к кибле — изображение Каабы окажется перед вами."
+      ]
+    ],
+    "view": [
+      "Кибла",
+      "Беркат-Юрт",
+      "Закрыть",
+      "Компас недоступен. Направление киблы — 195°.",
+      "Направление от севера · 195°",
+      "Изображение помогает увидеть направление киблы. Ориентир зависит от компаса телефона.",
+      "مانفی · CC BY-SA 4.0"
+    ],
+    "landscape": [
+      "Кибла",
+      "Беркат-Юрт",
+      "Закрыть",
+      "Компас недоступен. Направление киблы — 195°.",
+      "Направление от севера · 195°",
+      "Изображение помогает увидеть направление киблы. Ориентир зависит от компаса телефона.",
+      "مانفی · CC BY-SA 4.0"
+    ]
+  },
+  "small-compass": {
+    "labels": [
+      "Кибла",
+      "Беркат-Юрт",
+      "Направление от севера · 195°",
+      "До Каабы",
+      "2498 км",
+      "Компас недоступен. Направление киблы — 195°."
+    ],
+    "font_scale": 1.5,
+    "width_dp": 320,
+    "view_closed": true
+  },
+  "profiles": {
+    "normal": {
+      "requested_px": [
+        1080,
+        1920
+      ],
+      "font_scale": "1.0",
+      "theme": "dark",
+      "geometry": {
+        "viewport_px": [
+          1080,
+          1920
+        ],
+        "sheet_bounds": [
+          0,
+          1038,
+          1080,
+          1848
+        ],
+        "compact_on_open": true
+      },
+      "explicit_expand_and_collapse": true,
+      "back_closes": true
+    },
+    "large": {
+      "requested_px": [
+        1080,
+        1920
+      ],
+      "font_scale": "1.5",
+      "theme": "dark",
+      "geometry": {
+        "viewport_px": [
+          1080,
+          1920
+        ],
+        "sheet_bounds": [
+          0,
+          734,
+          1080,
+          1848
+        ],
+        "compact_on_open": true
+      },
+      "explicit_expand_and_collapse": true,
+      "back_closes": true
+    },
+    "compact-light": {
+      "requested_px": [
+        960,
+        1920
+      ],
+      "font_scale": "1.5",
+      "theme": "light",
+      "geometry": {
+        "viewport_px": [
+          960,
+          1920
+        ],
+        "sheet_bounds": [
+          0,
+          734,
+          960,
+          1848
+        ],
+        "compact_on_open": true
+      },
+      "explicit_expand_and_collapse": true,
+      "back_closes": true
+    }
+  },
+  "rotation": {
+    "preview_survives_rotation": true,
+    "details_and_actions_reachable": true
+  },
+  "failures": []
+}

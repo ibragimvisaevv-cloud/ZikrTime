@@ -1,0 +1,51 @@
+{
+  "environment": {
+    "model": "sdk_gphone64_x86_64",
+    "api": "35",
+    "camera_permission": false,
+    "airplane": true,
+    "profile": "after",
+    "version": 58
+  },
+  "isolation": {
+    "internet_permission": true
+  },
+  "gps-initial": {
+    "camera": [
+      43.24778499961796,
+      45.91299666666666,
+      13.5
+    ],
+    "expected": [
+      43.247785,
+      45.912997
+    ],
+    "city_before": "Беркат-Юрт",
+    "selection_after": "Беркат-Юрт"
+  },
+  "location-dialog": {
+    "dismissed": true,
+    "enabled_again": false
+  },
+  "retry-result": {
+    "fallback_message": true,
+    "still_near_person": false,
+    "near_city": true,
+    "camera": [
+      43.32563018760599,
+      45.822479248046875,
+      11.5
+    ],
+    "labels": [
+      "Где помолиться",
+      "Карта загружается дольше обычного. Список мест доступен ниже.",
+      "Беркат-Юрт",
+      "Сейчас — ближайшие к центру города. Нажмите 📍, чтобы найти места рядом с вами",
+      "Геолокация недоступна. Список показан относительно выбранного города."
+    ]
+  },
+  "gps-retry": {
+    "city_fallback_correct": true
+  },
+  "failures": []
+}

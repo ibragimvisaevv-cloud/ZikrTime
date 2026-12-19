@@ -1,0 +1,88 @@
+{
+  "environment": {
+    "model": "Android SDK built for x86_64",
+    "api": "35",
+    "camera_permission": false,
+    "airplane": true,
+    "profile": "grozny",
+    "version": 58
+  },
+  "isolation": {
+    "internet_permission": false,
+    "clock": "Sat Dec 19 10:00:08 UTC 2026"
+  },
+  "grozny-first": {
+    "state": {
+      "online_times": "false",
+      "city": "Грозный",
+      "lon": "45.694897",
+      "lat": "43.3178",
+      "city_id": ""
+    },
+    "visible": [
+      "Город",
+      "Грозный",
+      "19 дек. 2026 г. · UTC+03:00",
+      "По расписанию ДУМ ЧР",
+      "расписание республики, 2026",
+      "Встроенная таблица за 2026 г.",
+      "Фаджр",
+      "06:03",
+      "Восход",
+      "07:23",
+      "Зухр",
+      "12:30",
+      "Аср",
+      "14:23",
+      "Магриб",
+      "16:26",
+      "Иша",
+      "17:55",
+      "Изменить источник",
+      "Первоисточник",
+      "Готово"
+    ]
+  },
+  "grozny-again": {
+    "state": {
+      "online_times": "false",
+      "city": "Грозный",
+      "lon": "45.694897",
+      "lat": "43.3178",
+      "city_id": "",
+      "prayer_v1_gps_43.3178_45.6949_regional_prayers_preferred": "false",
+      "prayer_v1_gps_43.3178_45.6949_method": "RUSSIA",
+      "prayer_v1_city_grozny_regional_prayers_preferred": "true",
+      "prayer_v1_city_gudermes_regional_prayers_preferred": "true"
+    },
+    "visible": [
+      "Город",
+      "Грозный",
+      "19 дек. 2026 г. · UTC+03:00",
+      "Грозный · расчёт по координатам",
+      "Расчёт · Духовное управление мусульман России · на телефоне",
+      "Фаджр 16°, иша 15° · Стандартный (шафиитский, маликитский, ханбалитский)",
+      "Фаджр",
+      "05:53",
+      "Восход",
+      "07:25",
+      "Зухр",
+      "11:54",
+      "Аср",
+      "14:06",
+      "Магриб",
+      "16:23",
+      "Иша",
+      "17:50",
+      "По расписанию ДУМ ЧР",
+      "Изменить источник",
+      "Готово"
+    ]
+  },
+  "grozny": {
+    "default_publisher": true,
+    "explicit_calculation_persisted": true,
+    "catalog_preferences_preserved": true
+  },
+  "failures": []
+}

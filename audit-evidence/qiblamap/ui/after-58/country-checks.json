@@ -1,0 +1,35 @@
+{
+  "environment": {
+    "model": "sdk_gphone64_x86_64",
+    "api": "35",
+    "camera_permission": false,
+    "airplane": true,
+    "profile": "country",
+    "version": 58
+  },
+  "atagi": {
+    "separate_wikidata_suggestion": true,
+    "no_server_actions": true
+  },
+  "rural": {
+    "berkat_name_query": true,
+    "mesker_alias": true,
+    "source_action": true,
+    "municipal_streets": true,
+    "external_actions": 0
+  },
+  "filter": {
+    "clear": true,
+    "rooms": true,
+    "mosques": true
+  },
+  "co-located": {
+    "second_id_reachable": true,
+    "identical_id_skipped": true
+  },
+  "keyboard-empty": {
+    "empty_result_visible": true,
+    "keyboard_dismisses": true
+  },
+  "failures": []
+}
