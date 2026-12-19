@@ -1,0 +1,36 @@
+name: Open before and after screenshots, verify package hashes and read timed evidence
+on:
+  push:
+    branches: [ci/dec-evidence-reader]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: reader
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 50552028502 -n audit-records-source -D deliver
+          gh run download 50551478825 -n ZikrTime-58-certificate-tests-assets -D deliver/build-58
+          for n in 57-to-58-API-35 58-to-58-API-34 58-to-58-API-36 58-to-58-API-26; do
+            gh run download 50551793263 -n signed-test-$n -D "deliver/signed/$n"
+          done
+          gh run download 50551904367 -n all-topics -D deliver/guide
+          gh run download 50551695096 -n forms-58 -D deliver/forms
+          cp reader/compare.html deliver/
+          python3 -m pip install -q playwright
+          python3 -u reader/inspect_records.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZikrTime-58-evidence-current
+          path: deliver
+          if-no-files-found: error
+          retention-days: 90
