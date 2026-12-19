@@ -13,3 +13,8 @@
 "repeat","50549311748","after-hardware","[2, 18]|event=false|playing=true"
 "repeat","50549311748","broadcast-received","134562"
 "repeat","50549311748","paused","17436|17436|event-count=1|observed-ms=48|hardware=false"
+"final","50550396337","playing","[2, 18]"
+"final","50550396337","during-hardware","[[2, 18]]"
+"final","50550396337","after-hardware","[2, 18]|event=false|playing=true"
+"final","50550396337","broadcast-received","204749"
+"final","50550396337","paused","7409|7409|event-count=1|observed-ms=57|hardware=false"
