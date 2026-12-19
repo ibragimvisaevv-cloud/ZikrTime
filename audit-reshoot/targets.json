@@ -1,0 +1,38 @@
+{
+  "az": [
+    "fiqh_eid_fitr",
+    "fiqh_fajr_rakats",
+    "fiqh_four_rakats",
+    "l3x_waiting_proposal_contract",
+    "seerah_mother",
+    "l3_musa_helper_purpose",
+    "l3x_will_reconciliation",
+    "prophet_adam"
+  ],
+  "en": [
+    "fiqh_fajr_rakats",
+    "fiqh_hajj_month",
+    "seerah_first_caliph",
+    "prophet_last",
+    "quran_iqra"
+  ],
+  "kk": [
+    "fiqh_four_rakats",
+    "fiqh_maghrib_rakats",
+    "l3x_waiting_proposal_contract",
+    "prophet_kaaba",
+    "prophet_yunus"
+  ],
+  "ky": [
+    "l3x_waiting_proposal_contract",
+    "prophet_ayyub",
+    "l3_musa_helper_purpose",
+    "seerah_isra",
+    "arabic_shukr"
+  ],
+  "ru": [
+    "ayah_fatiha_2",
+    "ayah_asr",
+    "ayah_kawthar"
+  ]
+}

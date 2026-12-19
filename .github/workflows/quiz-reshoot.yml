@@ -1,0 +1,134 @@
+name: Repeat 26 real Android question captures in five locales
+on:
+  push:
+    branches: [ci/dec-question-backup]
+    paths: ['.github/workflows/quiz-reshoot.yml','audit-reshoot/**']
+permissions:
+  contents: read
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 76d9df2ee286720bc3497b8617c6553bb7752017
+          path: base-test
+          persist-credentials: false
+          sparse-checkout: |
+            app/src/debug
+            app/src/androidTest
+            tools/verification
+      - name: Apply only the previous isolated build configuration in the temporary runner
+        run: |
+          set -euo pipefail
+          for p in app/build.gradle.kts app/src/androidTest/AndroidManifest.xml app/src/debug/AndroidManifest.xml; do
+            mkdir -p "$(dirname "$p")"
+            cp "base-test/$p" "$p"
+          done
+          mkdir -p app/src/androidTest/java/com/zikrtime/audit
+          cp audit-reshoot/QuizUiTest.kt app/src/androidTest/java/com/zikrtime/audit/
+          cmp base-test/tools/verification/quiz-device.sh audit-reshoot/quiz-device.sh
+          git diff --exit-code -- app/src/main
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Create isolated Android and test APKs
+        run: |
+          set -euxo pipefail
+          mkdir -p evidence
+          bash gradlew :app:assembleDebug :app:assembleDebugAndroidTest --console=plain 2>&1 | tee evidence/build.txt
+          bash gradlew --stop
+          aapt=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)
+          for apk in app/build/outputs/apk/{debug/app-debug,androidTest/debug/app-debug-androidTest}.apk; do
+            test -s "$apk"
+            "$aapt" dump permissions "$apk" > "evidence/$(basename "$apk").txt"
+            if grep -F 'android.permission.INTERNET' "evidence/$(basename "$apk").txt"; then exit 67; fi
+            sha256sum "$apk" | tee -a evidence/sha256.txt
+          done
+          git diff --exit-code -- app/src/main
+          for lang in az en kk ky ru tg tr uz; do
+            unzip -p app/build/outputs/apk/debug/app-debug.apk "assets/quiz/$lang.json" | cmp - "app/src/main/assets/quiz/$lang.json"
+          done
+          mkdir -p bundle
+          cp -a --parents app/build/outputs/apk/{debug/app-debug,androidTest/debug/app-debug-androidTest}.apk evidence/{sha256.txt,*.apk.txt} bundle/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: isolated-debug-apks
+          path: bundle/
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+  devices:
+    needs: assemble
+    strategy:
+      max-parallel: 2
+      fail-fast: false
+      matrix:
+        lang: [az, en, kk, ky, ru]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: isolated-debug-apks
+          path: .
+      - name: Verify the exact offline build
+        run: |
+          set -euxo pipefail
+          sha256sum --check evidence/sha256.txt
+          for apk in app/build/outputs/apk/{debug/app-debug,androidTest/debug/app-debug-androidTest}.apk; do
+            test -s "$apk"
+            if grep -F 'android.permission.INTERNET' "evidence/$(basename "$apk").txt"; then exit 67; fi
+          done
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Isolate emulator before installation and use the real learning screens
+        env:
+          QUIZ_LANG: ${{ matrix.lang }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          target: default
+          arch: x86_64
+          profile: pixel_5
+          ram-size: 3072M
+          disable-animations: true
+          emulator-options: -no-window -no-snapshot -no-boot-anim -no-audio -no-metrics -gpu swiftshader_indirect -camera-back none -camera-front none
+          script: bash audit-reshoot/quiz-device.sh
+      - name: Verify the question area in repeated frames
+        env:
+          QUIZ_LANG: ${{ matrix.lang }}
+        run: |
+          set -euo pipefail
+          grep -F 'OK (1 test)' evidence/instrument.txt
+          cat evidence/quizproof/frames.tsv
+          python3 - <<'PY'
+          import json,os,hashlib,csv
+          from pathlib import Path
+          folder=Path("evidence/quizproof")
+          lang=os.environ["QUIZ_LANG"]
+          targets=json.load(open("audit-reshoot/targets.json"))[lang]
+          rows=list(csv.DictReader((folder/"frames.tsv").open(),delimiter="\t"))
+          assert len(rows)==len(targets)==len({r['regionSHA256'] for r in rows})==len({r['fileSHA256'] for r in rows})
+          assert {r['id'] for r in rows}==set(targets)
+          for r in rows:
+              assert r['status']=='PASS' and r['lang']==lang and int(r['frame'])>=2
+              assert hashlib.sha256((folder/(r['id']+'-prompt.jpg')).read_bytes()).hexdigest()==r['fileSHA256']
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reshoot-results-${{ matrix.lang }}
+          path: evidence/
+          retention-days: 10
+          compression-level: 1
