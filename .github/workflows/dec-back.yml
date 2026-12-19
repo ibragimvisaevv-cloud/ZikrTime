@@ -27,7 +27,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: isolated-a11y
-          run-id: 50548553058
+          run-id: 50548903399
           github-token: ${{ github.token }}
           path: app/build/outputs/apk/debug
       - name: Compile external test probe
@@ -43,7 +43,7 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          emulator-options: -skin 720x1560 -dpi-device 320 -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           script: bash tools/back/run.sh
       - uses: actions/upload-artifact@v4
         if: always()

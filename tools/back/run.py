@@ -148,7 +148,8 @@ def main():
     r=snapshot('01-ime-search')
     assert hasime()and hit(r,'$input')[14]
     # The system keyboard action is at the lower right in this AVD, without any text suggestions tapped.
-    sh('input','tap',658,1412)
+    print('ZT_DISPLAY',sh('wm','size'),sh('wm','density'))
+    sh('input','tap',668,1164)
     r=snapshot('02-ime-search-result')
     check('IME search',not hasime() and hit(r,'$input') and hit(r,'$input')[2]=='Grozny',ime=hasime(),field=label(r,hit(r,'$input')))
     closeime()
@@ -176,6 +177,15 @@ def main():
         r=snapshot('05-edge-'+str(i))
         if hit(r,'onboarding_step_2'):done=True;break
     check('edge back with system animation',done,attempts=i+1)
+    sysui=sh('dumpsys','activity','service','com.android.systemui/.SystemUIService')
+    lines=[x.strip()for x in sysui.splitlines() if re.search('EdgeBack|EdgeWidth|mAllowGesture|mEdgeHeight|mIsBackGestureAllowed|mIsGesturalModeEnabled|mBackGesture|BackGestureClassifier|mIsNavBarShown|mIsNavBarTransient|mNavBarMode|EdgeSwipe|mCurrentRotation',x)]
+    print("ZTEDGE",lines[:28])
+    if not done:
+        # Keep an app page open, use normal motion and the same user interaction with more samples.
+        sh('input','touchscreen','swipe',12,631,533,641,430)
+        r=snapshot('05-edge-slow')
+        check('edge-back-second',bool(hit(r,'onboarding_step_2')))
+        if hit(r,'onboarding_step_2'):done=True
     if not done:
         sh('input','keyevent',4)
         r=snapshot('05-key-back')
