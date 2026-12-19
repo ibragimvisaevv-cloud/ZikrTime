@@ -15,38 +15,30 @@ def text(url):
     r.raise_for_status()
     return r.content
 print('Reading at',dt.datetime.now(dt.timezone.utc))
+
 try:
     with sync_playwright() as pw:
         browser=pw.chromium.launch(channel='chrome',headless=True)
         page=browser.new_page(locale='ru-RU',timezone_id='Asia/Vladivostok')
         page.goto('https://dumdv.ru/namaz.html',wait_until='domcontentloaded',timeout=45000)
-        page.wait_for_timeout(1400)
+        page.wait_for_timeout(1450)
         data={}
         for city in ('Биробиджан','Благовещенск','Южно-Сахалинск','Хабаровск','Комсомольск-на-Амуре'):
             page.get_by_text(city,exact=True).first.click(timeout=5500)
-            page.wait_for_timeout(720)
-            data[city]=page.locator('body').inner_text().split('Дата')[-1][:1900]
-            print(city, page.locator('body').inner_text()[:620])
-        expose("far-east.json",json.dumps(data,ensure_ascii=False,indent=1))
-        buttons=page.locator('button,select').evaluate_all('(elements)=>elements.map(el=>el.outerHTML.slice(0,320))')
-        print(buttons)
-        print(page.locator("script").evaluate_all('(els)=>els.map(e=>[e.src,e.textContent.length])'))
+            page.wait_for_timeout(650)
+            row=page.locator('body').inner_text()
+            data[city]=row[row.find('Фаджр — 18°')-130:][:3500] if 'Фаджр — 18°' in row else row[550:3800]
+            print(city,len(row),row[630:1260])
+            print(page.locator('table').count(),page.locator('tr').count())
+        expose("far-confirm.json",json.dumps(data,ensure_ascii=False,indent=1))
+        print(page.locator("body").inner_text()[-720:])
+        print(page.evaluate("Array.from(document.querySelectorAll('script')).map(e=>e.src).filter(s=>s && s.match(/namaz|prayer/))"))
+        print(page.evaluate("Array.from(document.querySelectorAll('script')).map(e=>e.textContent).filter(s=>s.match(/fajr|dhuhr|asr|namaz/i)).map(s=>s.slice(0,320))"))
         browser.close()
 except Exception:traceback.print_exc()
-for i,url in enumerate(('https://www.cdum.ru/time-namaz/','https://dumkchr.ru/', 'https://www.42islam.ru/images/IMG_20261126_135010.jpg','https://dumdv.ru/namaz.html')):
-    try:
-        b=text(url)
-        print(i,url,len(b))
-        if i==2:
-            (D/'kemerovo.jpg').write_bytes(b)
-            if len(b)<480000: expose("kemerovo.jpg",b)
-            continue
-        soup=BeautifulSoup(b,'html.parser')
-        if i==3:
-            sy=[l.strip()[:250] for l in b.decode().splitlines() if re.search('fetch\\(|\\.js\\b|[mM]onth|[yY]ear|selectCity',l)]
-            print(sy[:55])
-        else:
-            links=[' '.join(a.stripped_strings)+' '+a.get('href','') for a in soup.select('a[href]') if re.search('намаз|время|молитв|time-namaz',str(a),re.I)]
-            print(links[:60])
-            expose(f'links{i}.txt','\n'.join(links))
-    except Exception:traceback.print_exc()
+try:
+    k=Path("download/kemerovo.jpg").read_bytes()
+    print('Kemerovo original',len(k))
+    expose("k-1.part",k[:125000])
+    expose("k-2.part",k[125000:250000])
+except Exception:traceback.print_exc()
