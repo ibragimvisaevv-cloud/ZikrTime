@@ -1,0 +1,59 @@
+name: Android 8 minimum API - x86_64 debug counterpart, no ARM bridge
+on:
+  push:
+    branches: [ci/dec-android-eight]
+    paths: ['tools/verification/launch.py', 'tools/verification/network.sh', '.github/workflows/real-screens.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  screen:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+
+          - { code: 58, api: 26, size: 720x1280, dpi: 320, scale: "1.0", dark: "yes" }
+
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch identical artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir checks
+          gh run download 50551478702 -n Android-58-debug -D input
+          cp "$(find input -type f -name app-debug.apk -print -quit)" 58.apk
+          sha256sum 58.apk | tee checks/apks.txt
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/aapt" dump badging 58.apk > checks/package.txt
+          grep -E "application-debuggable|native-code|sdkVersion:|^package" checks/package.txt
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Real launcher and user controls
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          ram-size: 2800M
+          cores: 2
+          emulator-options: -skin ${{ matrix.size }} -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
+          disable-animations: true
+          script: |
+            bash tools/verification/network.sh
+            adb shell getprop ro.product.cpu.abilist
+            adb install -r ${{ matrix.code }}.apk
+            python3 tools/verification/launch.py ${{ matrix.size }} ${{ matrix.dpi }} ${{ matrix.scale }} ${{ matrix.dark }} ${{ matrix.code }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-minimum-${{ matrix.code }}-to-58-API-${{ matrix.api }}
+          path: checks/
