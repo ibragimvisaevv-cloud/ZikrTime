@@ -308,6 +308,124 @@ def thousand():
  snap('19-restored',ui())
  event('summary',failed=failures,stored=prefs())
 
+from pathlib import Path
+from contextlib import contextmanager
+import numpy as np
+from scipy.signal import correlate,find_peaks
+import tempfile
+MEDIA=folder
+SAMPLE=Path("app/src/main/res/raw/tasbih_bead.wav")
+def run(*a,**kw):return subprocess.run([str(x) for x in a],check=True,timeout=60,**kw)
+def decode_audio(path):
+    result = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(path), '-vn', '-map', '0:a:0',
+                             '-af', 'aresample=12000:async=1:first_pts=0', '-ac', '1', '-ar', '12000', '-f', 'f32le', '-'], capture_output=True)
+    return np.frombuffer(result.stdout, dtype='<f4') if result.returncode == 0 else np.array([])
+
+
+def impact_times(path):
+    waveform = decode_audio(path)
+    sample = decode_audio(SAMPLE)
+    if len(waveform) < len(sample) or np.max(np.abs(waveform)) < .0001:
+        return []
+    match = np.abs(correlate(waveform, sample, mode='valid', method='fft'))
+    times, _ = find_peaks(match, distance=round(.1 * 12000), height=np.max(match) * .30)
+    return [round(float(t) / 12000, 3) for t in times]
+
+
+def numeral_changes(path):
+    # Sample only the white numeral inside the dial, excluding the changing orange arc.
+    data = subprocess.check_output(['ffmpeg', '-v', 'error', '-i', str(path), '-an', '-vf',
+        'fps=30:start_time=0,scale=360:640,crop=52:29:154:411,format=gray', '-f', 'rawvideo', '-'])
+    masks = np.frombuffer(data, dtype=np.uint8).reshape(-1, 29, 52) > 204
+    assert masks[0].sum() > 30, 'Missing initial numeral in the device capture'
+    base = masks[0]
+    times = []
+    for i in range(1, len(masks)-1):
+        if np.sum(base != masks[i]) >= 15 and np.sum(base != masks[i+1]) >= 15:
+            times.append(round(i/30, 3))
+            base = masks[i+1]
+    return times
+
+
+def longest_blank_interval(movie):
+    # Use the actual muxed video timeline. The crop excludes native navigation
+    # icons and bars so they cannot disguise a nearly uniform dark WebView.
+    fps = 20
+    pixels = subprocess.check_output(['ffmpeg','-v','error','-i',str(movie),'-an','-vf',
+        f'fps={fps}:start_time=0,scale=80:144:flags=area,crop=72:112:4:16','-pix_fmt','rgb24','-f','rawvideo','-'])
+    frames = np.frombuffer(pixels,dtype=np.uint8).reshape(-1,72*112,3)
+    assert len(frames), 'The entrance recording has no decodable frames'
+    flat = []
+    for frame in frames:
+        median = np.median(frame, axis=0)
+        contrast = np.max(np.abs(frame-median),axis=1)
+        flat.append(median.max() < 75 and np.mean(contrast > 10) < .02)
+    # Difference across two padded endpoints covers runs at either end of the clip.
+    changes = np.flatnonzero(np.diff(np.r_[False,flat,False])).reshape(-1,2)
+    start,end = max(changes,key=lambda pair: pair[1]-pair[0],default=(0,0))
+    return {'duration_seconds': round((int(end)-int(start))/fps,2),
+            'start_seconds': int(start)/fps if end else None, 'end_seconds': int(end)/fps if end else None,
+            'analysis_fps': fps}
+
+
+@contextmanager
+def device_recording(temp, name):
+    # Both encoders run in the guest. scrcpy preserves their device presentation
+    # timestamps when muxing. Host audio and wall-clock video are never combined.
+    movie = MEDIA / (name + '.mp4')
+    raw = temp / (name + '-guest.mp4')
+    log = MEDIA / (name + '-recorder.txt')
+    with log.open('w') as journal:
+        recorder = subprocess.Popen(['stdbuf', '-oL', '-eL', os.environ['SCRCPY_BIN'], '--no-playback', '--no-window', '--no-control',
+            '--require-audio', '--audio-codec=aac', '--audio-source=output', '--video-codec=h264',
+            '--max-size=960', '--max-fps=30', '--video-bit-rate=4M', '--audio-bit-rate=192K',
+            '--record=' + str(raw)], stdout=journal, stderr=subprocess.STDOUT)
+        try:
+            deadline = time.monotonic()+35
+            while not (raw.exists() and raw.stat().st_size > 0) and 'Recording started to' not in log.read_text(errors='replace'):
+                if recorder.poll() is not None or time.monotonic() >= deadline:
+                    raise RuntimeError('Android recorder did not start: ' + log.read_text()[-1600:])
+                time.sleep(.1)
+            yield
+        finally:
+            if recorder.poll() is None:
+                recorder.send_signal(signal.SIGINT)
+            recorder.wait(timeout=15)
+            if sys.exc_info()[0] is not None and raw.is_file():
+                shutil.copyfile(raw, movie)
+    assert recorder.returncode == 0, log.read_text()[-1600:]
+    run('ffmpeg','-loglevel','error','-y','-i',raw,'-map','0:v:0','-map','0:a:0','-c','copy',
+        '-movflags','+faststart',movie)
+
+
+
+def avsync():
+ reset()
+ assert value()==0
+ # The audio feed is captured only from the Android guest through scrcpy.
+ # The emulator runs headless with -noaudio; nothing is played by the host.
+ for enabled,name in [(False,'mute-audio'),(True,'count-audio')]:
+  if enabled:
+   tap('tasbih_settings');tap('tasbih_sound',4);back();time.sleep(.8)
+  check('sound_enabled_'+name,str(enabled).lower(),prefs().get('tasbih_bead_sound'))
+  with tempfile.TemporaryDirectory() as d:
+   with device_recording(Path(d),name):
+    time.sleep(1.3)
+    for i in range(4):
+     sh('input','tap',340,722);time.sleep(.85)
+    time.sleep(1.25)
+   movie=MEDIA/(name+'.mp4')
+   size=movie.stat().st_size
+   changes=numeral_changes(movie)
+   hits=impact_times(movie)
+   wave=decode_audio(movie)
+   event('media',name=name,bytes=size,numbers=changes,hits=hits,samples=len(wave),peak=float(np.max(np.abs(wave))) if len(wave) else 0)
+   check(name+'_digits',4,len(changes))
+   check(name+'_track',True,len(wave)>12000)
+   check(name+'_sound',4 if enabled else 0,len(hits))
+   if enabled and len(hits)==len(changes)==4:
+    check(name+'_sync',True,all(-.15<q-p<.35 for p,q in zip(changes,hits)))
+
 init=time.monotonic()
 failures=[]
 try:
@@ -315,7 +433,9 @@ try:
  launchFresh()
  mixed()
  burst()
- if 'stress' in sys.argv:thousand()
+ if 'stress' in sys.argv:
+  thousand()
+  avsync()
  if failures:raise AssertionError(str(failures))
 except Exception as e:
  traceback.print_exc()

@@ -58,16 +58,16 @@ internal class TasbihSceneView(
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
         .build()
     private var soundReady = false
-    private var waitingStrikes = 0
+    private var waitingStrike = false
     private val beadSample: Int
 
     init {
         pool.setOnLoadCompleteListener { _, _, status ->
             soundReady = status == 0
             if (soundReady && active && !disposed && Store.tasbihSoundEnabled) {
-                repeat(waitingStrikes) { playBead() }
+                if (waitingStrike && acceptingInput) playBead()
             }
-            waitingStrikes = 0
+            waitingStrike = false
         }
         beadSample = pool.load(context, R.raw.tasbih_bead, 1)
         setBackgroundColor(Color.TRANSPARENT)
@@ -100,6 +100,7 @@ internal class TasbihSceneView(
     }
 
     private fun setSceneInput(enabled: Boolean) {
+        if (!enabled) waitingStrike = false
         if (acceptingInput == enabled) return
         acceptingInput = enabled
         importantForAccessibility = if (enabled) IMPORTANT_FOR_ACCESSIBILITY_AUTO
@@ -131,7 +132,7 @@ internal class TasbihSceneView(
 
     fun pauseScene() {
         active = false
-        waitingStrikes = 0
+        waitingStrike = false
         if (pageReady && !disposed) evaluateJavascript("window.tasbih.settle()", null)
         onPause()
     }
@@ -146,7 +147,7 @@ internal class TasbihSceneView(
     }
 
     private fun playBead() {
-        pool.play(beadSample, 1f, 1f, 1, 0, 1f)
+        pool.play(beadSample, .72f, .72f, 1, 0, 1f)
     }
 
     @Keep
@@ -194,8 +195,8 @@ internal class TasbihSceneView(
         @JavascriptInterface
         fun strike() {
             post {
-                if (!active || disposed || !Store.tasbihSoundEnabled) return@post
-                if (soundReady) playBead() else waitingStrikes++
+                if (!active || disposed || !acceptingInput || !Store.tasbihSoundEnabled) return@post
+                if (soundReady) playBead() else waitingStrike = true
             }
         }
     }

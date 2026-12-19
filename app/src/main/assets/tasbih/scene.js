@@ -9,9 +9,8 @@
     const backdrop = new Image();
     let width, height, unit, skyScale, ratio, viewPixels = null;
     let settings = null, latestTotal = 0, latestGoal = 0;
-    let travel = null, pulses = [], queue = [], animation = 0, turns = 0;
+    let travel = null, pulses = [], animation = 0, turns = 0;
     let strandDirty = true, lastWorlds = -Infinity, worldTime = 0, worldClock = 0;
-    const strikes = new Set();
     let backdropSettled = false, fontSettled = !document.fonts, entryTimeout = 0;
     let skyPainted = false, backgroundReported = false;
 
@@ -370,21 +369,11 @@
             drawWorlds(worldTime);
             lastWorlds=worldClock=now;
         }
-        let phase=0;
-        if (travel) {
-            const t=Math.min(1,Math.max(0,(now-travel.start)/travel.duration));
-            phase=t*t*(3-2*t);
-            if (t>=1) {
-                turns=(turns+1)%glass.length;
-                commitStep(travel,now,!reduced);
-                travel=null;
-                phase=0;
-                startNext(now);
-            }
-        }
+        const wasTravelling=travel!==null;
+        const phase=remainingPhase(now);
         const hadPulse=pulses.length>0;
         pulses=pulses.filter(start => now-start<615);
-        if (travel || hadPulse || strandDirty) {
+        if (wasTravelling || hadPulse || strandDirty) {
             drawStrand(phase,now);
             strandDirty=false;
         }
@@ -407,28 +396,19 @@
         el("beads").setAttribute("aria-label",[settings && settings.tapLabel,countGoal,complete].filter(Boolean).join(", "));
         el("dial-control").setAttribute("aria-label",[settings && settings.settingsLabel,countGoal].filter(Boolean).join(", "));
     }
-    function commitStep(event,now,effects) {
-        renderNumber(event.total,event.goal);
-        if (effects) pulses.push(now);
-        const timer=setTimeout(() => {
-            strikes.delete(timer);
-            if (!document.hidden && window.AndroidTasbih) window.AndroidTasbih.strike();
-        },160);
-        strikes.add(timer);
-        strandDirty=true;
-    }
-    function startNext(now) {
-        if (travel || !queue.length) return;
-        const event=queue.shift();
-        travel={...event,start:now,duration:400/Math.min(5,1+queue.length*.65)};
-        requestFrame();
+    // The total is committed on release. The strand is a continuous movement, not an
+    // input queue. At most one short transition remains after the last release.
+    // Negative phase represents the distance to the latest integer bead position.
+    function remainingPhase(now) {
+        if (!travel) return 0;
+        const t=Math.max(0,(now-travel.start)/travel.duration);
+        if (t>=1) { travel=null; return 0; }
+        return travel.from*(1-t)*(1-t);
     }
     function settle() {
         travel=null;
-        queue=[];
         pulses=[];
-        for (const timer of strikes) clearTimeout(timer);
-        strikes.clear();
+        turns=latestTotal%glass.length;
         renderNumber(latestTotal,latestGoal);
         strandDirty=true;
         requestFrame();
@@ -452,7 +432,7 @@
         latestGoal=data.goal;
         latestTotal=data.count;
         if (refresh) settle();
-        else if (!travel && !queue.length) renderNumber(data.count,data.goal);
+        else renderNumber(data.count,data.goal);
         positionArabic();
         if (document.fonts) document.fonts.ready.then(positionArabic);
         showEntrance();
@@ -464,9 +444,18 @@
         latestTotal=total;
         latestGoal=goal;
         if (document.hidden) { settle(); return; }
-        if (settings.reducedMotion) { commitStep({total,goal},performance.now(),false); requestFrame(); return; }
-        queue.push({total,goal});
-        startNext(performance.now());
+        const now=performance.now();
+        const from=remainingPhase(now)-1;
+        turns=total%glass.length;
+        renderNumber(total,goal);
+        if (!settings.reducedMotion) {
+            travel={start:now,from,duration:Math.max(95,235/Math.abs(from))};
+            if (pulses.length>=3) pulses.shift();
+            pulses.push(now);
+        }
+        if (window.AndroidTasbih) window.AndroidTasbih.strike();
+        strandDirty=true;
+        requestFrame();
     }
     window.tasbih={configure,step,updateCount,settle,setViewport};
 
@@ -485,20 +474,20 @@
     const tap=() => { if (window.AndroidTasbih) window.AndroidTasbih.tap(); };
     button.addEventListener("pointerdown",e => {
         if (gesture || !e.isPrimary || e.button!==0) return;
-        gesture={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,swipedDown:false};
+        gesture={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
         button.setPointerCapture(e.pointerId);
     });
     function trackGesture(e) {
         if (!gesture || gesture.id!==e.pointerId) return;
         const dy=e.clientY-gesture.y;
         if (Math.hypot(e.clientX-gesture.x,dy)>8) gesture.moved=true;
-        if (dy>=46) gesture.swipedDown=true;
     }
     button.addEventListener("pointermove",trackGesture);
     button.addEventListener("pointerup",e => {
         if (!gesture || gesture.id!==e.pointerId) return;
         trackGesture(e); // A fast swipe can reach its endpoint without an intermediate move.
-        const count=!gesture.moved || gesture.swipedDown;
+        const dy=e.clientY-gesture.y, dx=e.clientX-gesture.x;
+        const count=!gesture.moved || (dy>=46 && dy>=Math.abs(dx));
         gesture=null;
         if (count) tap();
     });

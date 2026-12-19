@@ -177,10 +177,7 @@ fun TasbihScreen(entered: Boolean) {
                     val label = stringResource(name)
                     val description = "$label. " + stringResource(meaningId)
                     FilterChip(selected = index == phrase, onClick = {
-                        if (index != phrase) {
-                            Store.tasbihPhrase = index
-                            Store.tasbihCount = 0
-                        }
+                        Store.selectTasbihPhrase(index)
                     }, label = { Text(label) }, modifier = Modifier.testTag("tasbih_phrase_$index")
                         .semantics { contentDescription = description })
                 }

@@ -382,8 +382,26 @@ object Store {
     fun tasbihToday(date: LocalDate = LocalDate.now()): Int = int(K_TASBIH_DAY + date, 0)
 
     fun addTasbih(date: LocalDate = LocalDate.now()) {
-        tasbihCount += 1
-        if (personalProgressEnabled) put(K_TASBIH_DAY + date, tasbihToday(date) + 1)
+        // One accepted release must update both counters in a single preference transaction.
+        val total = tasbihCount.coerceIn(0, Int.MAX_VALUE - 1) + 1
+        val day = if (personalProgressEnabled) tasbihToday(date).coerceIn(0, Int.MAX_VALUE - 1) + 1 else null
+        val editor = prefs.edit().putInt(K_TASBIH_COUNT, total)
+        if (day != null) editor.putInt(K_TASBIH_DAY + date, day)
+        editor.apply()
+        androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot {
+            cache[K_TASBIH_COUNT] = total
+            if (day != null) cache[K_TASBIH_DAY + date] = day
+        }
+    }
+
+    /** A new phrase starts its own count. Daily totals and the selected goal are kept. */
+    fun selectTasbihPhrase(index: Int) {
+        if (index == tasbihPhrase) return
+        prefs.edit().putInt(K_TASBIH_PHRASE, index).putInt(K_TASBIH_COUNT, 0).apply()
+        androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot {
+            cache[K_TASBIH_PHRASE] = index
+            cache[K_TASBIH_COUNT] = 0
+        }
     }
 
     // ---------------- Личный прогресс (отдельно от обучения и рабочих счётчиков) ----------------
