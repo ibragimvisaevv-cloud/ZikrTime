@@ -1,0 +1,17 @@
+{
+  "prayer": [
+    null,
+    {
+      "image": "prayer-2.webp",
+      "width": 720,
+      "height": 1920,
+      "target": [
+        0.281111,
+        0.6,
+        0.573333,
+        0.622083
+      ]
+    },
+    null
+  ]
+}
