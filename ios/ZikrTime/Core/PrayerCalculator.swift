@@ -262,12 +262,30 @@ enum PrayerCalculator {
         return (decl, eqt)
     }
 
+    /** Near a polar tangent, even a small error in the apparent declination
+     * can move the selected reference latitude by one full step. Use the
+     * apparent longitude and corrected obliquity (Meeus, Astronomical Algorithms,
+     * ch. 25) there. Keep the existing ordinary-latitude method unchanged. */
+    private static func declination(_ jd: Double, latitude: Double) -> Double {
+        if abs(latitude) < 60 { return sunPosition(jd).declination }
+        let t = (jd - 2451545.0) / 36525.0
+        let anomaly = fixAngle(357.52911 + t * (35999.05029 - 0.0001537 * t))
+        let mean = fixAngle(280.46646 + t * (36000.76983 + 0.0003032 * t))
+        let center = (1.914602 - t * (0.004817 + t * 0.000014)) * dsin(anomaly) +
+            (0.019993 - t * 0.000101) * dsin(2 * anomaly) + 0.000289 * dsin(3 * anomaly)
+        let node = 125.04 - 1934.136 * t
+        let apparent = mean + center - 0.00569 - 0.00478 * dsin(node)
+        let seconds = 21.448 - t * (46.815 + t * (0.00059 - t * 0.001813))
+        let tilt = 23.0 + (26 + seconds / 60) / 60 + 0.00256 * dcos(node)
+        return darcsin(dsin(tilt) * dsin(apparent))
+    }
+
     private static func midDay(_ time: Double, _ jDate: Double) -> Double {
         fixHour(12.0 - sunPosition(jDate + time).equation)
     }
 
     private static func sunAngleTime(_ angle: Double, _ time: Double, _ jDate: Double, _ lat: Double, ccw: Bool, project: Bool) -> Double {
-        let decl = sunPosition(jDate + time).declination
+        let decl = declination(jDate + time, latitude: lat)
         let noon = midDay(time, jDate)
         let cosArg = (-dsin(angle) - dsin(decl) * dsin(lat)) / (dcos(decl) * dcos(lat))
         if !project && (cosArg < -1 || cosArg > 1) { return Double.nan }
@@ -276,7 +294,7 @@ enum PrayerCalculator {
     }
 
     private static func asrTime(_ factor: Double, _ time: Double, _ jDate: Double, _ lat: Double, project: Bool) -> Double {
-        let decl = sunPosition(jDate + time).declination
+        let decl = declination(jDate + time, latitude: lat)
         let angle = -darccot(factor + dtan(abs(lat - decl)))
         return sunAngleTime(angle, time, jDate, lat, ccw: false, project: project)
     }

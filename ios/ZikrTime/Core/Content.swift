@@ -8,7 +8,7 @@ struct City: Codable, Equatable {
     var longitude: Double
     var timeZoneIdentifier: String? = nil
 
-    static let moscow = City(id: "moscow", name: "Moscow", latitude: 55.7558, longitude: 37.6173)
+    static let moscow = City(id: "moscow", name: "Moscow", latitude: Double(Float(55.7558)), longitude: Double(Float(37.6173)))
 }
 
 /// Список городов из общего файла cities.json (тот же, что в Android-версии).
@@ -27,7 +27,11 @@ struct CityCatalog: Decodable {
         var zone: String? = nil
 
         func name(_ lang: String) -> String { names[lang] ?? names["en"] ?? id }
-        func city(_ lang: String) -> City { City(id: id, name: name(lang), latitude: lat, longitude: lon) }
+        // Android stores catalog coordinates in Float. Match its input precision once at
+        // selection, without reducing the precision of GPS fixes or solar calculations.
+        func city(_ lang: String) -> City {
+            City(id: id, name: name(lang), latitude: Double(Float(lat)), longitude: Double(Float(lon)))
+        }
     }
 
     let groups: [Group]

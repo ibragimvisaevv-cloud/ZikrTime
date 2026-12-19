@@ -46,11 +46,12 @@ jobs:
             printf '#include? "Pods/Target Support Files/Pods-ZikrTime/Pods-ZikrTime.%s.xcconfig"\nYANDEX_MAPKIT_KEY =\n' "$target" > "ios/Local-$config.xcconfig"
           done
           bash ios/Tests/linux_check.sh | tee ci-out/core-tests.log
-          swiftc -O ios/ZikrTime/Core/QuranLibrary.swift ios/ZikrTime/Core/QuranTimeline.swift ios/Tests/Quran56Check.swift -o "$RUNNER_TEMP/quran56-check"
-          "$RUNNER_TEMP/quran56-check" ios/Generated/QuranData | tee ci-out/quran-check.log
           cd ios
           xcodegen generate --spec project.yml
           pod install --deployment
+          cd ..
+          swiftc -O ios/ZikrTime/Core/QuranLibrary.swift ios/ZikrTime/Core/QuranTimeline.swift ios/Tests/Quran56Check.swift -o "$RUNNER_TEMP/quran56-check"
+          "$RUNNER_TEMP/quran56-check" ios/Generated/QuranData | tee ci-out/quran-check.log
 
       - name: Compare six Swift times with the Android export
         id: parity

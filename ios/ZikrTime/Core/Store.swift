@@ -101,7 +101,7 @@ final class Store: ObservableObject {
         let initialCity: City
         if let data = defaults.data(forKey: K.city), let saved = try? JSONDecoder().decode(City.self, from: data) {
             if let id = saved.id, let entry = CityCatalog.shared.cities.first(where: { $0.id == id }) {
-                initialCity = City(id: id, name: saved.name, latitude: entry.lat, longitude: entry.lon)
+                initialCity = entry.city(defaults.string(forKey: K.language) ?? L10n.systemLanguage())
             } else {
                 initialCity = saved
             }

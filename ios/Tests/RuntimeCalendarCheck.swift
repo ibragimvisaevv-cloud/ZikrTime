@@ -19,7 +19,8 @@ struct RuntimeCalendarCheck {
         d.set(try JSONEncoder().encode(old), forKey: "city")
         d.set("KARACHI", forKey: "method")
         let s = Store.shared
-        precondition(s.city == lookup["jalal_abad"]! && s.method == .karachi && !s.preferRegional)
+        precondition(s.city.id == "jalal_abad" && s.city.latitude == lookup["jalal_abad"]!.latitude)
+        precondition(s.method == .karachi && !s.preferRegional)
         let gps = City(id: nil, name: "GPS", latitude: 55.7604, longitude: 37.6007)
         s.city = gps
         precondition(Store(defaults: d).city == gps)
@@ -49,7 +50,7 @@ struct RuntimeCalendarCheck {
         s.alternatePublisher = false
 
         let anchors = ["2026-03-08", "2026-03-29", "2026-06-21", "2026-10-25", "2026-11-01",
-                       "2026-12-19", "2026-12-31", "2027-01-01", "2027-06-21", "2028-02-29"]
+                       "2026-12-19", "2026-12-31", "2027-01-01", "2027-03-27", "2027-06-21", "2028-02-29"]
         let selected = Set(anchors)
         let url = URL(fileURLWithPath: CommandLine.arguments[1])
         var expected: [String: [String]] = [:]

@@ -117,6 +117,9 @@ struct RegionalCheck {
                 } else {
                     if calc.polar { polarCount += 1 }
                     let local = instants.map { cal.component(.hour, from: $0) * 60 + cal.component(.minute, from: $0) }
+                    if e.id == "birobidzhan" && date.key == "2027-03-27" {
+                        precondition(local.last == 20 * 60 + 59, "Half-minute precision at the catalog boundary")
+                    }
                     csv += line(date, calc.polar ? "polar" : "calculated", local, instants: instants)
                 }
             }
