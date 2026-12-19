@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [before, reader]
+        mode: [recheck]
     runs-on: ubuntu-latest
     timeout-minutes: 24
     env:

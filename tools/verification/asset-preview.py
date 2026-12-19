@@ -262,7 +262,11 @@ def script_guide_quran():
         n=next((n for n in root.iter("node") if re.search(r'repeat.*3
     local_setup()
     task=sys.argv[1]
-    if task=="refresh":
+    if task=="recheck":
+        shell("settings","put","secure","immersive_mode_confirmations","confirmed")
+        for fn in (inspect_home,home_controls,journal_home,tasbih,more_azkar,contacts):
+            group(fn.__name__,fn)
+    elif task=="refresh":
         for fn in (home,prayer,limits,access,level,qibla,tasbih,visual):
             group(fn.__name__,fn)
     elif task=="reader":
@@ -295,6 +299,57 @@ def script_places():
     tap_control("place_card_"+first["id"])
     specimen("places",2,"place_details_expand")
     specimen("places",3,"place_details_route")
+
+
+def inspect_home():
+    root=route("home")
+    capture("actual-top",root)
+    nav=[n for n in root.iter("node") if n.get("clickable")=="true" and bounds(n)[1] > 1930 and bounds(n)[3] > 2140]
+    print("nav nodes",[(n.get("text"),n.get("content-desc"),n.get("resource-id"),n.get("bounds"),n.get("clickable")) for n in root.iter("node") if bounds(n)[1]>1900],flush=True)
+    for k,i in [(1,0),(2,3),(3,4)]:
+        assert len(nav)==5, len(nav)
+        n=sorted(nav,key=lambda item:bounds(item)[0])[i]
+        l,t,r,b=bounds(n)
+        assert 0<l<r<1080 and 1920<t<b<2400
+        name=f"guide-source-welcome-{k}"
+        png=OUT/"screens"/(name+".png")
+        png.write_bytes((OUT/"screens"/"actual-top.png").read_bytes())
+        (OUT/(name+".xml")).write_text(ET.tostring(root, encoding="unicode"))
+        target=ASSETS/f"welcome-{k}.webp"
+        subprocess.run(["cwebp","-quiet","-q","91","-m","6","-resize","720","1600",str(png),"-o",str(target)],check=True)
+        MANIFEST.setdefault("welcome",[None,None,None])[k-1]={"image":target.name,"width":720,"height":1600,"target":[round(l/1080,6),round(t/2400,6),round(r/1080,6),round(b/2400,6)]}
+        EVIDENCE.append({"topic":"welcome","step":k,"control":f"bottom-navigation-{i+1}","attribute":"clickable, sorted by x","originalSize":[1080,2400],"bounds":bounds(n),"pngSha256":hashlib.sha256(png.read_bytes()).hexdigest(),"webpSha256":hashlib.sha256(target.read_bytes()).hexdigest()})
+        persist()
+def home_controls():
+    route("home")
+    specimen("prayer",1,"home_change_city")
+    specimen("tools",3,"home_reading_reminders")
+def journal_home():
+    route("home")
+    shell("input","swipe",420,1860,420,1080,500)
+    time.sleep(.8)
+    specimen("prayer",3,"prayer_notification_settings")
+    specimen("journal",2,"home_prayer_journal")
+    specimen("journal",1,"Фаджр: Отметить намаз","content-desc")
+def more_azkar():
+    route("azkar")
+    tap_control("azkar_evening_tab")
+    capture("actual-evening")
+    route("qibla")
+    tap_control("qibla_view_open")
+    capture("actual-kaaba")
+def contacts():
+    shop=json.loads(Path("app/src/main/assets/shop/catalog.json").read_text())
+    shop["demo"]=True
+    shop["sellers"]=[{"id":"only-demo","name":"Тестовый магазин","phone":"000","telegram":"example_demo","whatsapp":"000","instagram":"example_demo","address":"Тестовый адрес","city":"Город"}]
+    shop["products"]=[{"id":"product-"+str(i),"seller":"only-demo","title":cat["names"]["ru"],"category":cat["id"]} for i,cat in enumerate(shop["categories"])]
+    put_pref("shop_catalog","string",json.dumps(shop,ensure_ascii=False))
+    put_pref("shop_catalog_at","string",str(int(time.time()*1000)))
+    capture("actual-contacts",route("shop_seller"))
+    for i in [1,2]:
+        shell("input","swipe",505,1920,505,590,520)
+        time.sleep(.8)
+        capture("actual-products-"+str(i))
 
 if __name__=="__main__":
     local_setup()
