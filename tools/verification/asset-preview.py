@@ -252,131 +252,36 @@ def examples():
         if j<9: tap_from(root,"guide_next")
 
 
-def script_guide_quran():
-    route("quran")
-    specimen("quran",1,"quran_read_entry")
-    tap_control("quran_read_entry")
-    root=observe("quran_mode_translation")
-    if find_control(root,"quran_ayah_actions_1") is None:
-        tap_control("quran_read_mode")
-        root=observe("quran_ayah_actions_1")
-    capture("actual-quran-before-save",root)
-    tap_control("quran_ayah_actions_1")
-    specimen("quran",3,"quran_action_bookmark")
-    tap_control("quran_action_bookmark")
-    capture("actual-quran-saved")
-    tap_control("quran_bookmark_1")
-    tap_control("quran_translation_1")
-    root=capture("actual-reader-player")
-    print("Options:",[(n.get("resource-id"), n.get("content-desc"), n.get("text")[:60]) for n in root.iter("node") if n.get("resource-id") or n.get("content-desc") or n.get("text")][:55])
-    tag=next((n.get("resource-id") for n in root.iter("node") if re.search(r'(quran|audio|ayah).*(option|setting)',n.get("resource-id",""))),None)
-    if not tag and find_control(root,"Настройки прослушивания","content-desc") is not None:
-        tap_control("Настройки прослушивания","content-desc")
-        tag="resolved"
-    if tag:
-        if tag!="resolved": tap_control(tag)
-        root=capture("actual-reader-options")
-        print("Repeats:",[(n.get("resource-id"), n.get("text")[:40]) for n in root.iter("node") if n.get("resource-id") or n.get("text")][:50])
-        n=next((n for n in root.iter("node") if re.search(r'repeat.*3\Z',n.get("resource-id","")) or n.get("text") in ["3 раза","3 раз","3×"]),None)
-        if n is not None:
-            if n.get("resource-id"): specimen("quran",2,n.get("resource-id"))
-            else: specimen("quran",2,n.get("text"),"text")
-    if not MANIFEST["quran"][1]:
-        raise AssertionError("Reader options not identified")
-
-def script_places():
-    places = json.loads(Path("shop-bot/places/berkat_yurt_verified_2026-11-07.json").read_text())["places"]
-    first = places[0]
-    put_pref("places_json", "string", json.dumps({"places": places, "seller_bot": "", "donate_url": ""}, ensure_ascii=False))
-    put_pref("city", "string", "Беркат-Юрт")
-    put_pref("city_id", "string", "")
-    put_pref("lat", "float", str(first["lat"]))
-    put_pref("lon", "float", str(first["lon"]))
-    root=route("places")
-    if find_control(root,"Скрыть карту","text") is not None:
-        tap_control("Скрыть карту","text")
-    specimen("places",1,"places_search")
-    tap_control("place_card_"+first["id"])
-    specimen("places",2,"place_details_expand")
-    specimen("places",3,"place_details_route")
-
-
-def inspect_home():
-    shell("wm","density","420")
-    time.sleep(.65)
-    root=route("home")
-    capture("actual-top",root)
-    nav=[n for n in root.iter("node") if n.get("clickable")=="true" and bounds(n)[1] > 1980 and bounds(n)[3] > 2200 and bounds(n)[2]-bounds(n)[0] < 235]
-    print("nav nodes",[(n.get("text"),n.get("content-desc"),n.get("resource-id"),n.get("bounds"),n.get("clickable")) for n in root.iter("node") if bounds(n)[1]>1900],flush=True)
-    for k,i in [(1,0),(2,3),(3,4)]:
-        if len(nav) not in [3,5]:
-            for j,label in enumerate(["Намаз","Лимиты","Настройки"],1):
-                attr="text" if find_control(root,label,"text") is not None else "content-desc"
-                node=find_control(root,label,attr)
-                assert node is not None
-                navbounds=bounds(node)
-                assert navbounds[1]>1980
-                navrules=[q for q in root.iter("node") if q.get("clickable")=="true" and any(n is node for n in q.iter("node"))]
-                if navrules: node=navrules[-1]
-                if len(navrules)==0: raise ValueError(label)
-                if j==1: newnav=[node,None,None,None,None]
-                else: newnav[3 if j==2 else 4]=node
-            nav=[q for q in newnav if q is not None]
-        assert len(nav) in [3,5],len(nav)
-        n=sorted(nav,key=lambda item:bounds(item)[0])[i if len(nav)==5 else k-1]
-        l,t,r,b=bounds(n)
-        assert 0<l<r<1080 and 1920<t<b<2400
-        name=f"guide-source-welcome-{k}"
-        png=OUT/"screens"/(name+".png")
-        png.write_bytes((OUT/"screens"/"actual-top.png").read_bytes())
-        (OUT/(name+".xml")).write_text(ET.tostring(root, encoding="unicode"))
-        target=ASSETS/f"welcome-{k}.webp"
-        subprocess.run(["cwebp","-quiet","-q","91","-m","6","-resize","720","1600",str(png),"-o",str(target)],check=True)
-        MANIFEST.setdefault("welcome",[None,None,None])[k-1]={"image":target.name,"width":720,"height":1600,"target":[round(l/1080,6),round(t/2400,6),round(r/1080,6),round(b/2400,6)]}
-        EVIDENCE.append({"topic":"welcome","step":k,"control":f"bottom-navigation-{i+1}","attribute":"clickable, sorted by x","originalSize":[1080,2400],"bounds":bounds(n),"pngSha256":hashlib.sha256(png.read_bytes()).hexdigest(),"webpSha256":hashlib.sha256(target.read_bytes()).hexdigest()})
-        persist()
-def home_controls():
-    shell("wm","density","420")
+def full_home():
     route("home")
-    specimen("prayer",1,"home_change_city")
-    specimen("tools",3,"home_reading_reminders")
-def journal_home():
-    route("home")
-    shell("input","swipe",420,1860,420,1080,500)
-    time.sleep(.8)
-    specimen("prayer",3,"prayer_notification_settings")
-    specimen("journal",2,"home_prayer_journal")
-    specimen("journal",1,"Фаджр: Отметить намаз","content-desc")
-def more_azkar():
-    route("azkar")
-    tap_control("azkar_evening_tab")
-    capture("actual-evening")
-    route("qibla")
-    tap_control("qibla_view_open")
-    capture("actual-kaaba")
-def contacts():
-    shop=json.loads(Path("app/src/main/assets/shop/catalog.json").read_text())
-    shop["demo"]=True
-    shop["sellers"]=[{"id":"only-demo","name":"Тестовый магазин","phone":"000","telegram":"example_demo","whatsapp":"000","instagram":"example_demo","address":"Тестовый адрес","city":"Город"}]
-    shop["products"]=[{"id":"product-"+str(i),"seller":"only-demo","title":cat["names"]["ru"],"category":cat["id"]} for i,cat in enumerate(shop["categories"])]
-    put_pref("shop_catalog","string",json.dumps(shop,ensure_ascii=False))
-    put_pref("shop_catalog_at","string",str(int(time.time()*1000)))
-    capture("actual-contacts",route("shop_seller"))
-    for i in [1,2]:
-        shell("input","swipe",505,1920,505,590,520)
-        time.sleep(.8)
-        capture("actual-products-"+str(i))
+    for step in (1,2,3):
+        shell("input","swipe",460,1840,460,890,550)
+        time.sleep(.65)
+        capture("actual-home-"+str(step))
 
+def more():
+    capture("actual-settings",route("more"))
+    for step in (1,2,3,4):
+        shell("input","swipe",480,1940,480,750,500)
+        time.sleep(.6)
+        capture("actual-more-"+str(step))
 
-def missing():
-    shell("wm","density","420")
-    shell("settings","put","secure","immersive_mode_confirmations","confirmed")
-    time.sleep(1)
-    route("more")
-    specimen("prayer",2,"Время намаза","text")
-    route("tasbih")
-    specimen("tools",2,"0","text")
+def appinfo():
+    shell("am","start","-W","-a","android.settings.APPLICATION_DETAILS_SETTINGS","-d","package:"+PKG)
+    time.sleep(.85)
+    capture("actual-app-info")
+
+def language():
+    start("more")
+    tap_control("Язык","text")
+    time.sleep(.5)
+    capture("actual-language")
 
 if __name__=="__main__":
     local_setup()
-    missing()
+    group("home",full_home)
+    group("more",more)
+    group("lang",language)
+    group("appinfo",appinfo)
+    print("Selected examples",len(list((OUT/"screens").glob("actual-*.png"))),flush=True)
+    assert not list(OUT.glob("error-*.txt"))

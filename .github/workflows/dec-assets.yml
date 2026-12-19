@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [missing]
+        mode: [context]
     runs-on: ubuntu-latest
     timeout-minutes: 24
     env:
@@ -56,19 +56,32 @@ jobs:
           name: asset-${{ matrix.mode }}
           path: ci-out/
           retention-days: 7
-      - name: Save measured screens
-        if: always() && hashFiles('ci-out/guide-assets/ru/*.webp') != ''
+      - name: Save synthetic device evidence
+        if: always() && hashFiles('ci-out/screens/*.png') != ''
         run: |
-          set -eu
-          mkdir -p evidence/missing
-          cp ci-out/net-default.txt ci-out/guide-source-*.xml ci-out/guide-capture-provenance.json ci-out/guide-assets/ru/{*.webp,manifest.json} evidence/missing/
-          find evidence/missing -type f -print0 | sort -z | xargs -0 sha256sum > measured.sha256
+          set -euo pipefail
+          mkdir -p evidence/context
+          cp ci-out/net-default.txt evidence/context/
+          if [ -f ci-out/native.csv ]; then cp ci-out/native.csv evidence/context/; fi
+          for shot in ci-out/screens/*.png; do
+            name=$(basename "$shot" .png)
+            case "$name" in
+              example-*|zoom-*|actual-*|failure-*|drawable-*) ;;
+              *) exit 1 ;;
+            esac
+            [ ! -f "ci-out/$name.xml" ] || cp "ci-out/$name.xml" evidence/context/
+            if [[ "$name" == drawable-* ]]; then cp "$shot" "evidence/context/$name.png"; else
+                cwebp -quiet -q 88 "$shot" -o "evidence/context/$name.webp"
+            fi
+          done
+          git grep -n -o -E '(R\.(drawable|mipmap)\.|@(mipmap|drawable)/)ic_[0-9a-z_]+' -- 'app/src/main/java' 'app/src/main/AndroidManifest.xml' 'app/src/main/res' > evidence/context/usage.txt
+          find evidence -type f -print0 | sort -z | xargs -0 sha256sum > ledger.sha256
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f evidence/missing measured.sha256
-          git commit -m "Save offline screen captures and complete Android element bounds"
-      - name: Save on disposable inspection branch
-        if: always() && hashFiles('evidence/missing/*.webp') != ''
+          git add -f evidence ledger.sha256
+          git commit -m "Confirm resource call sites on the original app"
+      - name: Store only test evidence on inspection branch
+        if: always() && hashFiles('evidence/context/*.webp') != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
