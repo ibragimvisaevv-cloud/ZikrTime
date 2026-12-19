@@ -1,0 +1,54 @@
+name: All cities - calendars, independent solar checks, UI and comparison sites
+on:
+  push:
+    branches: [ci/dec-packed-cities]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 331e374436d11920c91b78dceadbdb2567f932a1
+          sparse-checkout: audit-dec/results/workbook
+          path: report-tools
+          persist-credentials: false
+      - name: Fetch dated snapshots only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir deliver
+          gh run download 50549587668 -n core -D core
+          gh run download 50548867383 -n archived-evidence -D src
+          gh run download 50548867383 -n public-reference-inventory -D deliver
+          for v in 57 58;do
+            gh run download 50549729257 -n independent-solar-refined-$v -D model/$v
+            cp model/$v/refined.csv core/$v/
+          done
+          # PUBLISHERS
+      - name: Fail on missing dates, ID gaps or switched columns
+        run: |
+          set -euo pipefail
+          python3 -u audit-cloud/assemble.py
+          book=report-tools/audit-dec/results/workbook
+          python3 "$book/report.py" --root audit-dec/results --output deliver/ZikrTime-58-All-Cities.html --strict
+          python3 "$book/check.py" deliver/ZikrTime-58-All-Cities.html
+          cp -r audit-dec/results/cities/joined deliver/CSV
+          cp -r core deliver/Android-iOS
+          cp -r model deliver/NOAA
+          cp -r audit-cloud deliver/verification
+          find deliver -name '*.pyc' -delete
+          du -h deliver/CSV/* | head -30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZikrTime-58-All-Cities
+          path: deliver/
+          if-no-files-found: error
+          retention-days: 90
