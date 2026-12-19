@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [recheck]
+        mode: [before, reader, recheck]
     runs-on: ubuntu-latest
     timeout-minutes: 24
     env:
@@ -29,6 +29,7 @@ jobs:
           github-token: ${{ github.token }}
       - name: Prepare offline image inspection
         run: |
+          python3 -m py_compile tools/verification/asset-preview.py
           mkdir -p apk
           cp "$(find unpacked -type f -name '*.apk' | head -1)" apk/app-debug.apk
           sha256sum apk/app-debug.apk

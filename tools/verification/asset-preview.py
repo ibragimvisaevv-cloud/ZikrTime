@@ -243,7 +243,7 @@ def script_guide_quran():
     tap_control("quran_read_entry")
     root=observe("quran_mode_translation")
     if find_control(root,"quran_ayah_actions_1") is None:
-        tap_control("quran_mode_translation")
+        tap_control("quran_read_mode")
         root=observe("quran_ayah_actions_1")
     capture("actual-quran-before-save",root)
     tap_control("quran_ayah_actions_1")
@@ -255,29 +255,14 @@ def script_guide_quran():
     root=capture("actual-reader-player")
     print("Options:",[(n.get("resource-id"), n.get("content-desc"), n.get("text")[:60]) for n in root.iter("node") if n.get("resource-id") or n.get("content-desc") or n.get("text")][:55])
     tag=next((n.get("resource-id") for n in root.iter("node") if re.search(r'(quran|audio|ayah).*(option|setting)',n.get("resource-id",""))),None)
+    if not tag and find_control(root,"Настройки прослушивания","content-desc") is not None:
+        tap_control("Настройки прослушивания","content-desc")
+        tag="resolved"
     if tag:
-        tap_control(tag)
+        if tag!="resolved": tap_control(tag)
         root=capture("actual-reader-options")
         print("Repeats:",[(n.get("resource-id"), n.get("text")[:40]) for n in root.iter("node") if n.get("resource-id") or n.get("text")][:50])
-        n=next((n for n in root.iter("node") if re.search(r'repeat.*3
-    local_setup()
-    task=sys.argv[1]
-    if task=="recheck":
-        shell("settings","put","secure","immersive_mode_confirmations","confirmed")
-        for fn in (inspect_home,home_controls,journal_home,tasbih,more_azkar,contacts):
-            group(fn.__name__,fn)
-    elif task=="refresh":
-        for fn in (home,prayer,limits,access,level,qibla,tasbih,visual):
-            group(fn.__name__,fn)
-    elif task=="reader":
-        group("quran",script_guide_quran)
-        group("places",script_places)
-    elif task in ["before","after"]:
-        group("examples",examples)
-    else: raise ValueError(task)
-    print("Count",len(EVIDENCE),"XML files",len(list(OUT.glob("*.xml"))),flush=True)
-    assert not list(OUT.glob("error-*.txt"))
-,n.get("resource-id","")) or n.get("text") in ["3 раза","3 раз","3×"]),None)
+        n=next((n for n in root.iter("node") if re.search(r'repeat.*3\Z',n.get("resource-id","")) or n.get("text") in ["3 раза","3 раз","3×"]),None)
         if n is not None:
             if n.get("resource-id"): specimen("quran",2,n.get("resource-id"))
             else: specimen("quran",2,n.get("text"),"text")
@@ -302,13 +287,28 @@ def script_places():
 
 
 def inspect_home():
+    shell("wm","density","420")
+    time.sleep(.65)
     root=route("home")
     capture("actual-top",root)
-    nav=[n for n in root.iter("node") if n.get("clickable")=="true" and bounds(n)[1] > 1930 and bounds(n)[3] > 2140]
+    nav=[n for n in root.iter("node") if n.get("clickable")=="true" and bounds(n)[1] > 1980 and bounds(n)[3] > 2200 and bounds(n)[2]-bounds(n)[0] < 235]
     print("nav nodes",[(n.get("text"),n.get("content-desc"),n.get("resource-id"),n.get("bounds"),n.get("clickable")) for n in root.iter("node") if bounds(n)[1]>1900],flush=True)
     for k,i in [(1,0),(2,3),(3,4)]:
-        assert len(nav)==5, len(nav)
-        n=sorted(nav,key=lambda item:bounds(item)[0])[i]
+        if len(nav) not in [3,5]:
+            for j,label in enumerate(["Намаз","Лимиты","Настройки"],1):
+                attr="text" if find_control(root,label,"text") is not None else "content-desc"
+                node=find_control(root,label,attr)
+                assert node is not None
+                navbounds=bounds(node)
+                assert navbounds[1]>1980
+                navrules=[q for q in root.iter("node") if q.get("clickable")=="true" and any(n is node for n in q.iter("node"))]
+                if navrules: node=navrules[-1]
+                if len(navrules)==0: raise ValueError(label)
+                if j==1: newnav=[node,None,None,None,None]
+                else: newnav[3 if j==2 else 4]=node
+            nav=[q for q in newnav if q is not None]
+        assert len(nav) in [3,5],len(nav)
+        n=sorted(nav,key=lambda item:bounds(item)[0])[i if len(nav)==5 else k-1]
         l,t,r,b=bounds(n)
         assert 0<l<r<1080 and 1920<t<b<2400
         name=f"guide-source-welcome-{k}"
@@ -321,6 +321,7 @@ def inspect_home():
         EVIDENCE.append({"topic":"welcome","step":k,"control":f"bottom-navigation-{i+1}","attribute":"clickable, sorted by x","originalSize":[1080,2400],"bounds":bounds(n),"pngSha256":hashlib.sha256(png.read_bytes()).hexdigest(),"webpSha256":hashlib.sha256(target.read_bytes()).hexdigest()})
         persist()
 def home_controls():
+    shell("wm","density","420")
     route("home")
     specimen("prayer",1,"home_change_city")
     specimen("tools",3,"home_reading_reminders")
