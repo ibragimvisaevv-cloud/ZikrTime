@@ -16,6 +16,6 @@
     <string name="guide_visual_quran_control2">Oyatni takrorlash</string>
     <string name="guide_visual_quran_control3">Xatcho‘plar va qaydlar</string>
     <string name="guide_visual_quran_step1">Qur’on bo‘limida O‘qish yoki Tinglashni tanlang. O‘qish uchun kerakli surani bosing.</string>
-    <string name="guide_visual_quran_step2">Oyatni bosing, so‘ng Ushbu oyatni tinglashni tanlang. Panelda tezlik va takrorlash sonini belgilang.</string>
-    <string name="guide_visual_quran_step3">Shu oyat panelida pastga suring: joyni saqlash yoki qayd yozish mumkin. Oyat matnda belgilangan bo‘lib qoladi.</string>
+    <string name="guide_visual_quran_step2">Oyatni bosing. Pleyerda tinglash sozlamalarini oching va takrorlash sonini tanlang.</string>
+    <string name="guide_visual_quran_step3">Xatcho‘p yoki qayd qo‘shish uchun oyatni bosib turing.</string>
 </resources>

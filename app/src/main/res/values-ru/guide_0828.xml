@@ -16,6 +16,6 @@
     <string name="guide_visual_quran_control2">Повторять аят</string>
     <string name="guide_visual_quran_control3">Закладки и заметки</string>
     <string name="guide_visual_quran_step1">В разделе «Коран» выберите «Читать» или «Слушать». Для чтения нажмите нужную суру.</string>
-    <string name="guide_visual_quran_step2">Нажмите на аят, затем «Слушать этот аят». В панели выберите скорость и число повторов.</string>
-    <string name="guide_visual_quran_step3">Ниже в панели нажмите «В закладки» или «Заметка». Сохранённые аяты отмечаются в тексте и доступны в разделах «Закладки» и «Мои заметки».</string>
+    <string name="guide_visual_quran_step2">Коснитесь аята. Откройте настройки прослушивания в плеере и выберите число повторов.</string>
+    <string name="guide_visual_quran_step3">Удерживайте аят, чтобы добавить его в закладки или оставить заметку.</string>
 </resources>

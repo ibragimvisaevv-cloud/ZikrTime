@@ -16,6 +16,6 @@
     <string name="guide_visual_quran_control2">Ayeti tekrarla</string>
     <string name="guide_visual_quran_control3">Yer imleri ve notlar</string>
     <string name="guide_visual_quran_step1">Kur’an bölümünde Oku veya Dinle’yi seçin. Okumak için istediğiniz sureye dokunun.</string>
-    <string name="guide_visual_quran_step2">Ayete dokunup Bu ayeti dinle’yi seçin. Panelden hızı ve tekrar sayısını ayarlayın.</string>
-    <string name="guide_visual_quran_step3">Aynı ayet panelini aşağı kaydırın: yer imi ekleyebilir veya not yazabilirsiniz. Ayet metinde işaretli kalır.</string>
+    <string name="guide_visual_quran_step2">Ayete dokunun. Oynatıcıda dinleme ayarlarını açın ve tekrar sayısını seçin.</string>
+    <string name="guide_visual_quran_step3">Yer imi veya not eklemek için ayete basılı tutun.</string>
 </resources>

@@ -16,6 +16,6 @@
     <string name="guide_visual_quran_control2">Аятты қайталау</string>
     <string name="guide_visual_quran_control3">Бетбелгілер мен жазбалар</string>
     <string name="guide_visual_quran_step1">«Құран» бөлімінде «Оқу» немесе «Тыңдау» таңдаңыз. Оқу үшін қажетті сүрені басыңыз.</string>
-    <string name="guide_visual_quran_step2">Аятты басып, «Осы аятты тыңдау» таңдаңыз. Панельде жылдамдық пен қайталау санын орнатыңыз.</string>
-    <string name="guide_visual_quran_step3">Осы аят панелін төмен айналдырыңыз: орынды сақтауға немесе жазба қосуға болады. Аят мәтінде белгіленіп қалады.</string>
+    <string name="guide_visual_quran_step2">Аятты түртіңіз. Ойнатқыштағы тыңдау баптауларын ашып, қайталау санын таңдаңыз.</string>
+    <string name="guide_visual_quran_step3">Аятқа бетбелгі немесе жазба қосу үшін оны басып тұрыңыз.</string>
 </resources>

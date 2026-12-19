@@ -109,15 +109,33 @@ fun AppearanceSegments() {
                 Box(Modifier.heightIn(min = 52.dp).onGloballyPositioned { optionOrigin = it.boundsInWindow().center }.testTag("appearance_$value").semantics { testTagsAsResourceId = true }
                     .selectable(selected = selected, role = Role.RadioButton, onClick = {
                         change(value, optionOrigin)
-                    }).padding(horizontal = 12.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
-                    Text(stringResource(label), style = MaterialTheme.typography.labelLarge)
+                    }).padding(horizontal = 6.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
+                    Text(stringResource(label), style = MaterialTheme.typography.labelLarge,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
             }
         }
-        if (large) Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            options.forEach { (v, l) -> option(v, l, Modifier.fillMaxWidth()) }
-        } else Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            options.forEach { (v, l) -> option(v, l, Modifier.weight(1f)) }
+        // Use the translated labels at the actual font scale. In particular,
+        // the last letter of «Системная» must not occupy a line on its own.
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val style = MaterialTheme.typography.labelLarge
+        val widths = options.map { (_, id) ->
+            measurer.measure(stringResource(id), style = style, softWrap = false).size.width
+        }
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val available = (constraints.maxWidth - with(androidx.compose.ui.platform.LocalDensity.current) {
+                6.dp.roundToPx() * (options.size - 1)
+            }) / options.size
+            val padding = with(androidx.compose.ui.platform.LocalDensity.current) { 6.dp.roundToPx() * 2 }
+            if (large || widths.any { it + padding > available }) {
+                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    options.forEach { (v, l) -> option(v, l, Modifier.fillMaxWidth()) }
+                }
+            } else {
+                Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    options.forEach { (v, l) -> option(v, l, Modifier.weight(1f)) }
+                }
+            }
         }
     }
 }
