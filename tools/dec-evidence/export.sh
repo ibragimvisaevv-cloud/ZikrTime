@@ -23,6 +23,13 @@ if [ "$job" = 50543962486 ]; then
   mkdir -p "$in/screens"
   find "$in" -type f -name '*.png' -not -path "$in/screens/*" -exec cp {} "$in/screens/" \;
 fi
+if [ "$job" = 50546180257 ]; then
+  for f in "$in"/friday-*-disabled.txt; do
+    [ -s "$f" ] || continue
+    awk '/^  [A-Z][A-Za-z ]+[: ]/ || /FridayReceiver/ || /RTC_WAKEUP #[0-9]+: Alarm/ {print NR " " substr($0,1,190)}' "$f" > "$out/$(basename "$f").sections"
+  done
+  { head -n 3 "$in/iptables.txt"; head -n 3 "$in/ip6tables.txt"; cat "$in/isolated.txt"; grep '^default' "$in/routes.txt" || true; } > "$out/isolation.txt"
+fi
 if [ "$job" = 50540251469 ]; then
   for f in "$in"/notification-friday*.txt; do
     [ -s "$f" ] || continue
