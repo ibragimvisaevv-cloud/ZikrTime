@@ -241,6 +241,7 @@ def nizhny():
         text=book.pages[mn+1].extract_text()
         assert text.startswith(mo[mn-1]+', 2026')
         for line in text.splitlines():
+            line=re.sub('^Cр ', 'Ср ', line)
             if not re.match(r'^(?:Пн|Вт|Ср|Чт|Пт|Сб|Вс)\s+\d{1,2}\s',line):continue
             timecells=re.findall(r'(?<!\d)\d{2}:\d{2}(?!\d)',line)
             if len(timecells)!=7:continue
@@ -258,7 +259,8 @@ def annual_gregorian():
         for n,r in enumerate(data):
             d=date(2026,1,1)+timedelta(days=n)
             assert d==datetime.strptime(r[1]+' 2026','%b %d %Y').date(),r
-            assert d.strftime('%A')==r[0]
+            assert d.strftime('%A')==r[0].removesuffix(' Today'),(d,r)
+            if ' Today' in r[0]:assert d==date(2026,12,19)
             vals=[datetime.strptime(t.strip(),'%I:%M %p').time() for t in r[3:]]
             put(slug,d,vals,'Umm al-Qura','https://ummulqura.org.sa/en/prayer-times/'+suffix,p,'годовая выгрузка на 2026 год, григорианская дата')
 @run
@@ -357,6 +359,133 @@ def tajikistan():
                 url='https://shuroiulamo.tj/ru/namaz'
                 origin='время Душанбе, издатель' if shift==0 else f'Душанбе {shift:+d} мин по примечанию издателя в raw/50535562617/tj.html'
                 put(city,d,[(minutes(tm(t))+shift)%1440 for t in vals],'Маркази исломии Тоҷикистон',url,p,origin)
+
+
+@run
+def kabardino_balkaria():
+    from pypdf import PdfReader
+    p=R/'50550332911/2026.pdf'
+    info=read(p.parent/'metadata.json')
+    assert info['sha256']=='3276f1f302e364d0a92fdf01438abeb713434649ec834048d46156675521758c'
+    index(p,info['url'],info['utc'],info['sha256'])
+    book=PdfReader(p)
+    assert len(book.pages)==12
+    mo='ЯНВАРЬ ФЕВРАЛЬ МАРТ АПРЕЛЬ МАЙ ИЮНЬ ИЮЛЬ АВГУСТ СЕНТЯБРЬ ОКТЯБРЬ НОЯБРЬ ДЕКАБРЬ'.split()
+    for mn,pg in enumerate(book.pages,1):
+        content=pg.extract_text()
+        assert '2026' in content and mo[mn-1] in content.upper().replace(' ','') and 'КБР' in content,content[:149]
+        present=set()
+        for row in content.splitlines():
+            row=norm(row)
+            if not re.match(r'\d{1,2}\s',row):continue
+            bits=re.findall(r'(?<!\d)\d{2}:\d{2}(?!\d)',row)
+            if len(bits)!=6:
+                print('WARNING incomplete KBR',mn,row[:155])
+                continue
+            d=date(2026,mn,int(row.split()[0]))
+            assert row.split()[1].replace('C','С')=='Пн Вт Ср Чт Пт Сб Вс'.split()[d.weekday()],row
+            put('nalchik',d,bits,'ДУМ Кабардино-Балкарской Республики',info['url']+f'#page={mn}',p,'PDF на 2026 г. по КБР, общий республиканский календарь')
+            present.add(d.day)
+        if len(present)!=calendar.monthrange(2026,mn)[1]:
+            print('WARNING missing day in KBR',mn,set(range(1,calendar.monthrange(2026,mn)[1]+1))-present)
+
+# Dated JPGs were independently read, left to right, prior to comparison.
+@run
+def checked_images():
+    for city,month,source,url,file,sha in [
+      ('tyumen',11,'ДУМ Тюменской области','https://www.al-hakk.ru/namaz/','50536665575/Public-calendar-evidence/tyumen-11.jpg','807e39b77a8a19c0dcc3e26cac8c0568e9f00e7cfb75b6e26989a46169688ee5'),
+      ('tyumen',12,'ДУМ Тюменской области','https://www.al-hakk.ru/namaz/','50536665575/Public-calendar-evidence/tyumen-12.jpg','2e178a3d25d3a6160691b06f69d48a57e18ea9ed1a359d5bbadc7d4f95592b80'),
+      ('kemerovo',12,'ДУМ Кемеровской области','https://www.42islam.ru/raspisanie.html','50536291599/northru-sources/kemerovo.jpg','7e11c71d7cab49f6b06fa5e8056b1724cfdcafb1fa9695465d557834e88066df')]:
+        p=R/file
+        index(p,url,'',sha)
+        lines=Path('audit-publishers/visual',f'{city}{month}.txt').read_text().splitlines()
+        assert len(lines)==calendar.monthrange(2026,month)[1]
+        for j,s in enumerate(lines,1):
+            values=[a[:2]+':'+a[2:] for a in s.split()]
+            put(city,date(2026,month,j),values,source,url,p,'визуальное чтение исходного JPEG за месяц')
+
+
+@run
+def chechnya():
+    import shutil
+    from zoneinfo import ZoneInfo
+    paper=R/'155927522001'
+    m=R/'155925580898'
+    meta={e['key']:e for e in read(m/'requests.json')}
+    zori=next(e for e in read(paper/'requests.json') if e['key']=='zori-islam-1-2026')
+    dig=zori['sha256']
+    assert dig=='be4d601cbbfef07c1eec025f7dfc64963413a8a3063e3c07cbcc1dcf4773a5a1'
+    link=zori['url']+'#page=4'
+    index(paper/'p4.png',link,zori['at'],'08612b693fb514275780089442c9f30733bae53920ed5ed94880d571885ee0c1')
+    index(paper/'positions-page-4.json',link,zori['at'])
+    out=O/'print'
+    out.mkdir(exist_ok=True)
+    for fn in ('p4.png','requests.json','positions-page-4.json','times-page-4.txt','dum.json','mosque.json'):
+        shutil.copyfile(paper/fn,out/fn)
+    mirror={}
+    for city in ('grozny','gudermes'):
+        for mon in range(1,13):
+            stamp=f'{city}-2026-{mon:02d}'
+            p=m/(stamp+'.json')
+            info=meta[stamp]
+            index(p,info['url'],info['at'],info['sha256'])
+            v=read(p)
+            assert v['city']==city and v['year']==2026 and v['month']==mon and len(v['data'])==calendar.monthrange(2026,mon)[1]
+            for day,r in enumerate(v['data'],1):
+                d=date(2026,mon,day)
+                assert date.fromisoformat(r['date'])==d
+                vals=[tm(r[k])for k in events]
+                put(city,d,vals,'Assolat',info['url'],p,'посредник для сопоставления с печатным выпуском',target=supplement)
+                mirror[city,d]=vals
+    cols=[[96,134,170,207,246,286],[366,404,438,469,508,552],[628,667,704,741,780,820],[902,940,973,1004,1043,1088]]
+    positions=read(paper/'positions-page-4.json')
+    manual={}
+    disagreements=[]
+    cells=[]
+    mismatches=[]
+    for mon in range(1,13):
+        row,col=divmod(mon-1,4)
+        top=[218,635,1045][row]
+        end=[615,1027,1445][row]
+        ys=sorted(y for x,y,z in positions if abs(x-cols[col][2])<10 and top<y<end)
+        assert len(ys)==calendar.monthrange(2026,mon)[1]
+        for j,y in enumerate(ys,1):
+            d=date(2026,mon,j)
+            vals=[]
+            for pos,x in enumerate(cols[col]):
+                q=[z for xx,yy,z in positions if abs(xx-x)<10 and abs(yy-y)<5.7]
+                raw=''.join(q)
+                rendered=''
+                if len(q)==1 and re.fullmatch(r'\d{1,2}:?\d{2}',raw):
+                    v=raw.replace(':','')
+                    rendered=tm(v[:-2]+':'+v[-2:])
+                key=d.strftime('%m-%d')+'/'+events[pos]
+                source='визуально' if key in manual else 'позиции PDF'
+                val=manual.get(key,rendered)
+                if not val:
+                    val='?'
+                if val!=mirror['grozny',d][pos]:
+                    mismatches.append([d,events[pos],val,mirror['grozny',d][pos]])
+                if val!=rendered:disagreements.append([key,raw,val])
+                cells.append([d,events[pos],x,y,raw,val,source])
+                vals.append(val)
+            if '?' in vals: continue
+            for city in ('grozny','gudermes'):
+                put(city,d,vals,'ДУМ ЧР · «Зори ислама», 08.01.2026 №1 (593), стр. 4',link,paper/'p4.png','расписание Чеченской Республики на 2026 г., координаты PDF и визуальная проверка')
+    print('RECOVERED print',len(cells),'manual',len(manual),'corrected',len(disagreements),'disagreements vs mirror',mismatches[:75])
+    write('print/cells.csv',['date','event','x','y','pdf_text','verified','method'],cells)
+    write('print/visual.csv',['key','text_layer','visible'],disagreements)
+    write('print/mirror.csv',['date','field','printed','assolat_grozny'],mismatches)
+    widget=read(paper/'dum.json')
+    mosque=json.loads(read(paper/'mosque.json'))
+    assert 'Времена Намазов в Грозном' in widget and mosque.get('status')=='OK'
+    places={r['key']:r for r in read(paper/'requests.json')}
+    for title,key,clocks in [('ДУМ ЧР','dum',re.findall(r'\d\d:\d\d',widget)),('Сердце Чечни','mosque',[r['time'] for r in mosque['times']])]:
+        src=places[key]
+        day=parsedate_to_datetime(src['server']).astimezone(ZoneInfo('Europe/Moscow')).date()
+        assert day==date(2026,12,19)
+        assert clocks==ref['grozny',day.isoformat(),'main'][2:8],(title,clocks)
+        put('grozny',day,clocks,title,src['url'],paper/(key+'.json'),'ежедневное время в момент HTTP Date',target=supplement)
 
 
 # End of reference extraction. Nothing above depends on time values exported by the app.
