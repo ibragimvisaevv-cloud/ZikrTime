@@ -1,0 +1,44 @@
+name: Retrieve one public 2026 calendar for Nalchik
+on:
+  push:
+    branches: [ci/dec-publisher-rebuild]
+    paths: ['.github/workflows/nalchik-source.yml']
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Fetch once, without user context, no retry and no credentials
+        run: |
+          set -euo pipefail
+          mkdir publisher
+          python3 -m pip install --quiet pypdf
+          python3 - <<'PY'
+          import hashlib,urllib.request,json,datetime as dt
+          from pathlib import Path
+          from pypdf import PdfReader
+          from io import BytesIO
+          u='https://dinri-duneiri.ru/azan/2026.pdf'
+          t=dt.datetime.now(dt.timezone.utc).isoformat()
+          with urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'ZikrTime calendar interoperability/1.0','Accept':'application/pdf'}),timeout=30) as r:
+              raw=r.read(30_000_000)
+              assert r.status==200 and raw.startswith(b'%PDF')
+              info={'url':u,'utc':t,'date':r.headers.get('Date'),'lastModified':r.headers.get('Last-Modified'),'actualUrl':r.url,'status':r.status,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
+          print("SOURCE",info)
+          Path('publisher/2026.pdf').write_bytes(raw)
+          Path('publisher/metadata.json').write_text(json.dumps(info,ensure_ascii=False,indent=2))
+          doc=PdfReader(BytesIO(raw))
+          print("DOC",len(doc.pages))
+          for n,p in enumerate(doc.pages):
+              if n>14:break
+              s=p.extract_text()
+              print("PAGE",n,len(s),repr(s[:1530]if n<3 else s[:110]))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nalchik-public-calendar-2026
+          path: publisher/
+          if-no-files-found: warn
