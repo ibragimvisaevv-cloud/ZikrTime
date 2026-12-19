@@ -114,6 +114,11 @@ internal fun CityScheduleCard() {
             Text(publisher.substringAfter(" · "), style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.testTag("city_schedule_origin"))
         }
+        if (id == null) CoordinateZoneChoice(city) {
+            edit = false
+            advanced = false
+            applyChanges()
+        }
         val status = when {
             updated != null -> stringResource(R.string.prayer_source_updated, Instant.ofEpochMilli(updated).atZone(zone)
                 .format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withLocale(Lang.locale(context))))
@@ -288,6 +293,48 @@ private fun AdjustmentControls(times: PrayerTimes, date: LocalDate, onChange: ()
                     }
                 }
             }
+        }
+    }
+}
+
+
+/** Name and time-zone are separate decisions: a nearby town need not share a timetable. */
+@Composable
+private fun CoordinateZoneChoice(city: com.zikrtime.app.data.City, onChange: () -> Unit) {
+    val context = LocalContext.current
+    val manual = OnlineTimes.manualZone()
+    val automatic = OnlineTimes.cachedZone()
+    if (manual != null) {
+        TextButton(onClick = { OnlineTimes.setManualZone(null); onChange() },
+            modifier = Modifier.testTag("gps_zone_reset")) {
+            Text(stringResource(R.string.action_reset) + " · " + manual.id)
+        }
+        return
+    }
+    val candidate = remember(city, context) {
+        nearbyForConfirmation(city, Cities.load(context).second)
+    }
+    if (automatic == null) {
+        Text(stringResource(R.string.gps_zone_review), style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp))
+    }
+    if (candidate == null) return
+    val entry = candidate.entry
+    val nearby = entry.toCity(Lang.content(context))
+    if (candidate.canOfferCity) {
+        OutlinedButton(onClick = { Store.setLocation(nearby); onChange() },
+            modifier = Modifier.testTag("gps_use_catalog_city")) {
+            Text(stringResource(R.string.gps_city_select, nearby.name))
+        }
+    }
+    if (automatic == null) {
+        val nearbyZone = CityZones.known(entry.id) ?: return
+        val now = Instant.now()
+        val actual = CityZones.civil(nearbyZone, now.atZone(nearbyZone).toLocalDate())
+        val offset = actual.rules.getOffset(now).id.replace("Z", "+00:00")
+        TextButton(onClick = { OnlineTimes.setManualZone(nearbyZone); onChange() },
+            modifier = Modifier.testTag("gps_use_nearby_zone")) {
+            Text(stringResource(R.string.gps_zone_select, nearby.name, "UTC$offset"))
         }
     }
 }

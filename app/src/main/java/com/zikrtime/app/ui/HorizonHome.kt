@@ -8,6 +8,9 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -72,6 +75,9 @@ fun HorizonHome(now: ZonedDateTime, prayer: Prayer, at: ZonedDateTime, times: Pr
         val collapsePx = (if (measuredHero > 0) measuredHero - with(density) { compactHeight.toPx() }
             else with(density) { (revealHeight - compactHeight).toPx() }).coerceAtLeast(1f)
         val compact by remember(collapsePx) { derivedStateOf { scroll.value / collapsePx >= .86f } }
+        // A transparent composable still owns a hit target. Retain the measured space
+        // during collapse but stop placing its content once it is fully invisible.
+        val shortcutsHidden by remember(collapsePx) { derivedStateOf { scroll.value >= collapsePx * .72f } }
         // A light sheet uses dark status icons only once it reaches the system bar.
         if (nav.stack.isEmpty() && nav.tab == Tab.PRAYER) SideEffect {
             (view.context as? android.app.Activity)?.let { activity ->
@@ -105,15 +111,17 @@ fun HorizonHome(now: ZonedDateTime, prayer: Prayer, at: ZonedDateTime, times: Pr
             Box(Modifier.matchParentSize().drawBehind {
                 val p = (scroll.value / collapsePx).coerceIn(0f, 1f)
                 // Local protection for typography, leaving the mosque and warm light exposed.
-                drawRect(topScrim)
-                drawRect(sideScrim)
-                val tint = when (period) {
-                    NaturalPeriod.DAWN -> Color(0x12E6B18D)
-                    NaturalPeriod.SUNSET -> Color(0x28C67A49)
-                    else -> Color.Transparent
+                clipRect(bottom = minOf(artHeight.toPx(), size.height)) {
+                    drawRect(topScrim)
+                    drawRect(sideScrim)
+                    val tint = when (period) {
+                        NaturalPeriod.DAWN -> Color(0x12E6B18D)
+                        NaturalPeriod.SUNSET -> Color(0x28C67A49)
+                        else -> Color.Transparent
+                    }
+                    if (tint != Color.Transparent) drawRect(tint)
+                    if (p > 0f) drawRect(Color(0xFF061D24).copy(alpha = p * .28f))
                 }
-                drawRect(tint)
-                drawRect(Color(0xFF061D24).copy(alpha = p * .28f))
             })
         }
 
@@ -123,11 +131,17 @@ fun HorizonHome(now: ZonedDateTime, prayer: Prayer, at: ZonedDateTime, times: Pr
             .verticalScroll(scroll)) {
             Column(Modifier.fillMaxWidth().heightIn(min = revealHeight).onSizeChanged { measuredHero = it.height }.padding(horizontal = 24.dp)
                 .padding(top = status + 8.dp)
+                .layout { child, constraints ->
+                    val placeable = child.measure(constraints)
+                    layout(placeable.width, placeable.height) {
+                        if (!shortcutsHidden) placeable.place(0, 0)
+                    }
+                }
                 .graphicsLayer {
                     compositingStrategy = CompositingStrategy.ModulateAlpha
                     alpha = ((.72f - scroll.value / collapsePx) / .12f).coerceIn(0f, 1f)
                 }
-                .then(if (compact) Modifier.clearAndSetSemantics {} else Modifier),
+                .then(if (shortcutsHidden) Modifier.clearAndSetSemantics {} else Modifier),
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.app_name), color = Porcelain, modifier = Modifier.weight(1f),
@@ -181,8 +195,12 @@ fun HorizonHome(now: ZonedDateTime, prayer: Prayer, at: ZonedDateTime, times: Pr
         val compactAlpha by remember(collapsePx) { derivedStateOf {
             ((scroll.value / collapsePx - .72f) / .22f).coerceIn(0f, 1f)
         } }
-        if (compactAlpha > 0f) {
-            Column(Modifier.fillMaxWidth().height(compactHeight).graphicsLayer { compositingStrategy = CompositingStrategy.ModulateAlpha; alpha = compactAlpha }
+        val showCompact by remember(collapsePx) { derivedStateOf { scroll.value > collapsePx * .72f } }
+        if (showCompact) {
+            Column(Modifier.fillMaxWidth().height(compactHeight)
+                // Intercept touches above the schedule while allowing a drag to reveal the artwork.
+                .scrollable(state = scroll, orientation = Orientation.Vertical, reverseDirection = true)
+                .graphicsLayer { compositingStrategy = CompositingStrategy.ModulateAlpha; alpha = compactAlpha }
                 .background(scheme.background)
                 .padding(top = status).padding(horizontal = 20.dp)
                 .testTag("horizon_compact").semantics { testTagsAsResourceId = true },

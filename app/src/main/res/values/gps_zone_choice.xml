@@ -1,0 +1,5 @@
+<resources>
+    <string name="gps_zone_review">Check the time zone. This location currently uses your phone’s time zone.</string>
+    <string name="gps_city_select">Select city · %1$s</string>
+    <string name="gps_zone_select">Use time zone only · %1$s (%2$s)</string>
+</resources>

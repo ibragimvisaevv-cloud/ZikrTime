@@ -1,0 +1,5 @@
+<resources>
+    <string name="gps_zone_review">Убакыт алкагын текшериңиз. Азыр телефондун убакыт алкагы колдонулууда.</string>
+    <string name="gps_city_select">Шаарды тандоо · %1$s</string>
+    <string name="gps_zone_select">Убакыт алкагы гана · %1$s (%2$s)</string>
+</resources>

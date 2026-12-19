@@ -1,0 +1,5 @@
+<resources>
+    <string name="gps_zone_review">Уақыт белдеуін тексеріңіз. Қазір телефонның уақыт белдеуі қолданылады.</string>
+    <string name="gps_city_select">Қаланы таңдау · %1$s</string>
+    <string name="gps_zone_select">Тек уақыт белдеуі · %1$s (%2$s)</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="gps_zone_review">Saat qurşağını yoxlayın. Hazırda telefonun saat qurşağı istifadə olunur.</string>
+    <string name="gps_city_select">Şəhəri seçin · %1$s</string>
+    <string name="gps_zone_select">Yalnız saat qurşağı · %1$s (%2$s)</string>
+</resources>

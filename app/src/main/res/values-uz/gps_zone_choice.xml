@@ -1,0 +1,5 @@
+<resources>
+    <string name="gps_zone_review">Vaqt mintaqasini tekshiring. Hozir telefoningizning vaqt mintaqasi ishlatilmoqda.</string>
+    <string name="gps_city_select">Shaharni tanlash · %1$s</string>
+    <string name="gps_zone_select">Faqat vaqt mintaqasi · %1$s (%2$s)</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="gps_zone_review">Saat dilimini kontrol edin. Şu anda telefonunuzun saat dilimi kullanılıyor.</string>
+    <string name="gps_city_select">Şehri seç · %1$s</string>
+    <string name="gps_zone_select">Yalnızca saat dilimi · %1$s (%2$s)</string>
+</resources>

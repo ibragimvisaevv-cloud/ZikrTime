@@ -142,6 +142,15 @@ fun PlacesScreen() {
             if (!tilesLoaded) slowMap = true
         }
     }
+    fun useChosenCity() {
+        // A failed retry must not leave the previous GPS pin or distances
+        // visible beside a message promising the selected prayer city.
+        if (here != null) {
+            here = null
+            focusMe++
+        }
+        locationUnavailable = true
+    }
     fun locate() {
         if (locating) return
         locating = true
@@ -151,11 +160,11 @@ fun PlacesScreen() {
                 here = loc.latitude to loc.longitude
                 focusMe++
                 locationUnavailable = false
-            } else locationUnavailable = true
+            } else useChosenCity()
         }
     }
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
-        if (granted.values.any { it }) locate() else locationUnavailable = true
+        if (granted.values.any { it }) locate() else useChosenCity()
     }
     fun whereAmI() {
         if (LocationHelper.hasPermission(context)) locate()

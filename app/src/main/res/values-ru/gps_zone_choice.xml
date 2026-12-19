@@ -1,0 +1,5 @@
+<resources>
+    <string name="gps_zone_review">Сверьте часовой пояс. Для этой точки пока используется время телефона.</string>
+    <string name="gps_city_select">Выбрать город %1$s</string>
+    <string name="gps_zone_select">Только часовой пояс · %1$s (%2$s)</string>
+</resources>

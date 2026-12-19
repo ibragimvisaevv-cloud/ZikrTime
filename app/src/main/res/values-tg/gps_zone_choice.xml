@@ -1,0 +1,5 @@
+<resources>
+    <string name="gps_zone_review">Минтақаи вақтро санҷед. Ҳоло минтақаи вақти телефон истифода мешавад.</string>
+    <string name="gps_city_select">Интихоби шаҳр · %1$s</string>
+    <string name="gps_zone_select">Танҳо минтақаи вақт · %1$s (%2$s)</string>
+</resources>

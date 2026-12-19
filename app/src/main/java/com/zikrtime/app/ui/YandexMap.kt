@@ -240,11 +240,11 @@ internal fun YandexPlacesMap(
         meMark[0] = me?.let { addMe(map, it, density) }
     }
     LaunchedEffect(focusMe, me) {
-        if (focusMe > cameraMemory.lastFocus && me != null) {
+        if (focusMe > cameraMemory.lastFocus) {
             cameraMemory.lastFocus = focusMe
             cameraMemory.beforeSearch = null
             mapView.mapWindow.map.move(
-                CameraPosition(Point(me.first, me.second), 13.5f, 0f, 0f),
+                CameraPosition(Point(centerLat, centerLon), if (me != null) 13.5f else 11.5f, 0f, 0f),
                 com.yandex.mapkit.Animation(com.yandex.mapkit.Animation.Type.SMOOTH, 0.8f),
                 null,
             )
