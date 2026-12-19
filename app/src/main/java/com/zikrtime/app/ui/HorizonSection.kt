@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.*
@@ -26,7 +28,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.*
 import com.zikrtime.app.ui.theme.LocalDarkTheme
 
@@ -49,9 +52,17 @@ fun HorizonSection(title: String, subtitle: String? = null, image: Int, heroHeig
         if (heroPx == 0) 0f else if (!motion) { if (collapsed) 1f else 0f }
         else ((scroll.value - (heroPx - compactPx - transitionPx)) / transitionPx).coerceIn(0f, 1f)
     } }
+    // Observe thresholds during composition. Alpha changes stay on the graphics layer.
+    val headerVisible by remember(compactPx, transitionPx, motion) {
+        derivedStateOf { headerProgress > 0f }
+    }
+    val darkIcons by remember(compactPx, transitionPx, motion, dark) {
+        derivedStateOf { !dark && headerProgress > .6f }
+    }
+    val useDarkIcons = darkIcons
     SideEffect { (view.context as? android.app.Activity)?.let {
         androidx.core.view.WindowCompat.getInsetsController(it.window, view).apply {
-            isAppearanceLightStatusBars = headerProgress > .6f && !dark
+            isAppearanceLightStatusBars = useDarkIcons
             isAppearanceLightNavigationBars = !dark
         }
     } }
@@ -73,8 +84,7 @@ fun HorizonSection(title: String, subtitle: String? = null, image: Int, heroHeig
                     .padding(horizontal = 24.dp).padding(top = status + 8.dp, bottom = 30.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(title, style = MaterialTheme.typography.headlineLarge, fontSize = 40.sp,
-                            modifier = Modifier.weight(1f), color = Porcelain)
+                        SectionHeading(title, compact = false, modifier = Modifier.weight(1f))
                         ThemeQuickButton(compact = true, onLandscape = true)
                     }
                     if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Porcelain)
@@ -90,15 +100,41 @@ fun HorizonSection(title: String, subtitle: String? = null, image: Int, heroHeig
                 Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
             }
         }
-        if (headerProgress > 0f) Surface(color = scheme.background, modifier = Modifier.fillMaxWidth()
+        if (headerVisible) Surface(color = scheme.background, modifier = Modifier.fillMaxWidth()
+            .scrollable(state = scroll, orientation = Orientation.Vertical, reverseDirection = true)
             .graphicsLayer { alpha = headerProgress }) {
             Row(Modifier.padding(top = status).heightIn(min = 60.dp).padding(horizontal = 24.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f),
-                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                SectionHeading(title, compact = true, modifier = Modifier.weight(1f))
                 ThemeQuickButton(compact = true)
             }
         }
+    }
+}
+
+/** Measure the translated title in the width remaining beside the theme button. */
+@Composable
+private fun SectionHeading(title: String, compact: Boolean, modifier: Modifier) {
+    val base = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineLarge
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier) {
+        val width = constraints.maxWidth
+        // Respect font scaling. If even the lower bound is too wide, let the text wrap.
+        val range = if (compact) 18..22 else 24..40
+        var low = range.first
+        var high = range.last
+        while (low < high) {
+            val mid = (low + high + 1) / 2
+            val measured = measurer.measure(title, style = base.copy(fontSize = mid.sp), softWrap = false)
+            if (measured.size.width <= width) low = mid else high = mid - 1
+        }
+        Text(
+            text = title,
+            modifier = Modifier.testTag(if (compact) "section_compact_title" else "section_title")
+                .semantics { heading() },
+            style = base.copy(fontSize = low.sp, lineHeight = (low * 1.18f).sp, lineBreak = LineBreak.Heading),
+            color = if (compact) LocalContentColor.current else Porcelain,
+        )
     }
 }
 

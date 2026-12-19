@@ -79,10 +79,11 @@ fun HorizonHome(now: ZonedDateTime, prayer: Prayer, at: ZonedDateTime, times: Pr
         // during collapse but stop placing its content once it is fully invisible.
         val shortcutsHidden by remember(collapsePx) { derivedStateOf { scroll.value >= collapsePx * .72f } }
         // A light sheet uses dark status icons only once it reaches the system bar.
+        val lightStatus = compact && !dark
         if (nav.stack.isEmpty() && nav.tab == Tab.PRAYER) SideEffect {
             (view.context as? android.app.Activity)?.let { activity ->
                 androidx.core.view.WindowCompat.getInsetsController(activity.window, view).apply {
-                    isAppearanceLightStatusBars = compact && !dark
+                    isAppearanceLightStatusBars = lightStatus
                     isAppearanceLightNavigationBars = !dark
                 }
             }
