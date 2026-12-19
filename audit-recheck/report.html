@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' file:; base-uri 'none'; form-action 'none'">
+<title>ZikrTime · Проверка вопросов и азкаров</title>
+<style>
+:root{color-scheme:light;--bg:#f4f4ef;--paper:#fff;--ink:#172e2c;--soft:#516660;--rule:#d8e2dd;--brand:#006855;--selected:#deefe9;--hint:#8b4e14;--wheat:#f8ecd8;--deep:#073e38;--glow:#124e43;--gold:#ffdf9e;--shadow:0 12px 45px #173a3510;--accent:#b9edda}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e1e1e;--paper:#162929;--ink:#e7f2eb;--soft:#b6cac4;--rule:#364c48;--brand:#8bdfc4;--selected:#193d35;--hint:#f8cb91;--wheat:#433223;--deep:#0f3834;--glow:#14463e;--shadow:none}}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.53 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
+h1,h2,h3,p{margin:0}a{color:var(--brand);text-underline-offset:.18em}
+button,input,select{min-width:0;max-width:100%;font:inherit;color:inherit;border:1px solid var(--rule);background:var(--paper);border-radius:11px;padding:10px 12px;min-height:44px}
+button,select{cursor:pointer}button:disabled{opacity:.42;cursor:default}
+button:hover:enabled,.item:hover{border-color:var(--brand)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #ca8739;outline-offset:3px}
+main,.inner{width:min(1024px,calc(100% - 44px));margin:auto}
+header{background:linear-gradient(116deg,var(--deep) 10%,var(--glow));color:white;position:relative;overflow:hidden;padding:32px 0 29px}
+header .inner{position:relative;z-index:1}
+header svg{position:absolute;right:2%;bottom:-50px;opacity:.16;width:336px;height:370px}
+.mark{font-size:.875rem;letter-spacing:.04em;color:var(--accent);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+.mark b{font-size:1.13rem;letter-spacing:-.02em;color:white}
+h1{font-size:clamp(1.95rem,4.7vw,3rem);line-height:1.07;letter-spacing:-.045em;margin:28px 0 10px;font-weight:650}
+header p{max-width:630px;color:#dcf4ea}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);margin-top:24px;gap:10px}
+.stats div{border-top:1px solid #b4e1d74d;padding-top:10px;color:#d9ebe5;line-height:1.35}
+.stats strong{display:block;color:var(--gold);font-size:1.68rem;letter-spacing:-.03em;line-height:1.2;font-variant-numeric:tabular-nums;margin-bottom:3px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0;align-items:center}
+nav button{font-weight:600;background:transparent;border-color:transparent;padding-inline:16px}
+nav button[aria-pressed=true],button.on{color:white;background:#07624f;border-color:#07624f}
+nav select{margin-left:auto}
+.tiny{font-size:.85rem;color:var(--soft)}
+.filters{display:grid;grid-template-columns:1.6fr repeat(3,minmax(110px,1fr));gap:8px;align-items:end}
+label{min-width:0;color:var(--soft);font-size:.82rem;font-weight:650}
+label input,label select{display:block;margin-top:4px;width:100%;font-weight:400;font-size:1rem;color:var(--ink);text-overflow:ellipsis}
+input::placeholder{color:var(--soft);opacity:.85}
+.summary,.pager,.overline,.line,.end,.head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.summary{margin:15px 0 12px}
+.softButton{border:none;background:none;color:var(--brand);font-weight:600;padding:6px}
+#results{display:grid;gap:10px}
+.item{border:1px solid var(--rule);border-radius:17px;padding:18px 20px;display:grid;grid-template-columns:1fr 30px;text-align:left;gap:16px;box-shadow:0 2px 6px #0f33290a;align-items:center;width:100%}
+.item b{display:block;margin:7px 0;font-weight:630;line-height:1.36;font-size:1.11rem}
+.item>div{min-width:0}
+.item .arrow{font-size:1.55rem;font-weight:400;color:var(--brand);text-align:right}
+.overline{justify-content:flex-start;gap:7px;color:var(--soft);font-size:.85rem}
+.badge{font-size:.8rem;background:var(--selected);color:var(--brand);padding:3px 9px;border-radius:6px;display:inline-block;font-weight:600}
+.badge.ink{background:var(--wheat);color:var(--hint)}
+.pager{margin:22px 0}
+#page{font-size:.92rem;font-variant-numeric:tabular-nums;color:var(--soft)}
+.end{font-size:.83rem;color:var(--soft);padding:22px 0 34px;border-top:1px solid var(--rule);margin-top:25px}
+h2{font-size:1.45rem;letter-spacing:-.03em;line-height:1.25}
+h3{font-size:1rem;line-height:1.35;margin-top:14px}
+.box,article{background:var(--paper);border:1px solid var(--rule);border-radius:18px;padding:20px;box-shadow:var(--shadow);margin-bottom:12px}
+article p{margin:8px 0 14px;max-width:76ch}article ol,article ul{padding-left:1.3em}article li{margin-bottom:8px}
+.downloads{display:flex;flex-wrap:wrap;gap:8px 15px;margin-top:12px}
+.downloads a{padding:9px 0}
+[hidden]{display:none!important}
+dialog{background:var(--paper);border:1px solid var(--rule);color:var(--ink);width:min(790px,calc(100% - 30px));border-radius:21px;padding:0;max-height:92vh;max-height:92dvh;overscroll-behavior:contain}
+dialog::backdrop{background:#071d1bbb}
+body:has(dialog[open]){overflow:hidden}
+.head{position:sticky;top:0;background:var(--paper);z-index:2;padding:10px 22px;border-bottom:1px solid var(--rule)}
+.head strong{font-size:.9rem;letter-spacing:.015em}
+#panel{padding:22px}
+#panel h2{margin:10px 0 14px}
+#panel p{margin:8px 0}
+#panel .note{border-left:3px solid var(--brand);padding:6px 12px;background:var(--selected);color:var(--ink);margin:14px 0}
+#panel details{padding:12px 0;border-top:1px solid var(--rule);margin-top:16px}
+summary{cursor:pointer;color:var(--brand);font-weight:630;min-height:44px;display:flex;gap:8px;align-items:center}
+summary::before{content:'＋';font-size:1.3em}details[open] summary::before{content:'−'}
+.options{padding:0;list-style:none;display:grid;gap:6px}
+.options li{display:flex;align-items:baseline;gap:10px;border:1px solid var(--rule);padding:10px 12px;border-radius:10px}
+.options small{color:var(--soft);flex-shrink:0;min-width:14px;font-variant-numeric:tabular-nums}
+.options li.good{background:var(--selected);border-color:var(--brand);font-weight:600}
+.options li.good>span:last-child{margin-left:auto;font-size:.84rem;color:var(--brand)}
+.ar{font:1.55rem/2.05 "Noto Naskh Arabic",Tahoma,"Times New Roman",serif;text-align:right;direction:rtl}
+.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:15px}
+.gallery img{width:100%;height:auto;border-radius:10px;border:1px solid var(--rule);overflow:hidden}
+figure{margin:0}figcaption{text-align:center;color:var(--brand);font-size:.83rem}
+.code{font: .85rem/1.4 ui-monospace,Consolas,monospace;color:var(--soft)}
+.links a{display:inline-block;min-height:38px;line-height:1.55;margin-right:12px}
+#azkar .box{padding:16px 18px}
+#azkar h2{margin:6px 0 10px}
+#azkar .ar{margin-block:8px}
+#azkar .line{justify-content:flex-start;margin:12px 0}
+@media(max-width:770px){.filters{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr 1fr;gap:14px}nav button{padding-inline:11px}nav select{max-width:160px}.mark{font-size:.8rem}}
+@media(max-width:545px){main,.inner{width:calc(100% - 28px)}header{padding:20px 0 22px}header svg{right:-170px;opacity:.09}.mark{gap:4px}.mark b{width:100%}h1{margin-top:16px}.stats strong{font-size:1.45rem}.stats div{font-size:.87rem}nav{display:grid;grid-template-columns:repeat(3, minmax(0,1fr));gap:6px;margin:14px 0}nav button{font-size:.92rem;padding:8px 4px}nav select{grid-column:span 3;width:100%;max-width:none}#queryLabel{grid-column:span 2}#levelLabel{grid-column:span 2}.item{padding:14px;gap:8px;grid-template-columns:1fr 16px}.item b{font-size:1.04rem}.overline{gap:5px;font-size:.8rem}.badge{padding-inline:6px}.head{padding:6px 14px}.head strong{font-size:.83rem}#panel{padding:15px}#panel h2{font-size:1.22rem}dialog{border-radius:16px;width:calc(100% - 14px);max-height:95dvh}.pager button{padding:7px 10px}.options li{padding:9px 10px;gap:8px;flex-wrap:wrap}.options li bdi{flex:1;min-width:50%}.box,article{padding:15px}.line button{flex:1}.gallery{gap:6px}figcaption{font-size:.77rem}}
+@media(max-width:355px){.head strong{max-width:50%}.pager button{font-size:.85rem}.item .arrow{font-size:1.2rem}.gallery{grid-template-columns:1fr}.gallery img{max-height:60vh;object-fit:contain}}
+</style>
+</head>
+<body>
+<header>
+<svg aria-hidden="true" viewBox="0 0 320 360" fill="none" stroke="#f6db9d" stroke-width="1.25">
+<path d="M22 351V202C22 123 119 95 160 19C201 95 298 123 298 202V351M41 351V208C41 139 126 116 160 53C195 116 279 139 279 208V351M61 351V213C61 154 131 138 160 90C189 138 259 154 259 213V351"/>
+<g transform="translate(160 223)"><path d="M0-88L26-61H61V-26L88 0 61 26V61H26L0 88-26 61H-61V26L-88 0-61-26V-61H-26Z"/><path d="M0-88L61 61-88 0 61-61 0 88-61-61 88 0-61 61Z"/></g></svg>
+<div class="inner">
+<div class="mark"><b>ZikrTime</b><span>Android · 0.8.28 · Сборки 57 и 58</span></div>
+<h1>Вопросы и азкары</h1><p>@@LABEL@@</p>
+<p>У 52 вопросов изменились формулировки, варианты или пояснения. Ещё у 49 обновился только источник.</p>
+<div class="stats">
+<div><strong>450</strong>вопросов на 8 языках</div><div><strong>101</strong>исправлен и проверен</div>
+<div><strong>14 400</strong>выборов в тестах</div><div><strong>1 616</strong>ответов на Android</div>
+</div>
+</div>
+</header>
+<main>
+<nav aria-label="Разделы">
+<button id="questionsTab" aria-pressed="true" onclick="switchView('questions')">Вопросы</button><button id="azkarTab" aria-pressed="false" onclick="switchView('azkar')">Азкары</button><button id="methodTab" aria-pressed="false" onclick="switchView('method')">Проверки</button>
+<select aria-label="Язык материала" id="lang"></select>
+</nav>
+<section id="questions">
+<div class="line" style="margin:0 0 16px"><a href="repeat/Android-26.html">Повторные снимки · 26 пар</a></div>
+<div class="filters">
+<label id="queryLabel">Поиск<input id="search" type="search" placeholder="Вопрос, ответ, ID" autocomplete="off"></label>
+<label>Изменения<select id="change"><option value="">Все вопросы</option><option value="changed">Все правки</option><option value="text">Текст и ответы</option><option value="source">Источники</option><option value="fixedlang">На этом языке</option><option value="same">Без правок</option></select></label>
+<label>Тема<select id="topic"><option value="">Все темы</option></select></label>
+<label id="levelLabel">Уровень<select id="level"><option value="">Все уровни</option><option value="1">Уровень 1</option><option value="2">Уровень 2</option><option value="3">Уровень 3</option></select></label>
+</div>
+<div class="summary"><span id="found" aria-live="polite"></span><button class="softButton" onclick="reset()">Сбросить</button></div>
+<div id="results"></div>
+<div class="pager"><button id="prev" onclick="flip(-1)">← Назад</button><span id="page"></span><button id="next" onclick="flip(1)">Дальше →</button></div>
+</section>
+<section id="azkar" hidden>
+<div class="box"><h2>Утренние и вечерние азкары</h2><p>В каждой подборке 9 карточек и 118 повторений. Шесть карточек общие. Всего 12 разных текстов.</p>
+<div class="line"><button class="on" aria-pressed="true" id="morning" onclick="period('morning')">Утро</button><button aria-pressed="false" id="evening" onclick="period('evening')">Вечер</button></div><p class="tiny">Пояснения передают смысл. Арабский текст и источник показаны отдельно.</p></div>
+<div id="azcards"></div>
+</section>
+<section id="method" hidden>
+<article><h2>Что проверено</h2>
+<h3>Содержание</h3>
+<p>В каждом языке три уровня по 150 вопросов. В сборке 57 у 83 вопросов отсутствовала веб-ссылка, у 51 из них не было записи об издании. В сборке 58 ссылки и записи есть у всех 450 вопросов на каждом языке.</p>
+<p>349 вопросов сохранены после проверки. У 101 вопроса исправлена хотя бы одна локализация. Всего изменились 774 записи из 3 600. Два исправления затронули только азербайджанский перевод. Индекс верного варианта в исходных данных сохранился у всех вопросов.</p>
+<p class="tiny">Статус относится к проверке внутри проекта. Он не означает независимого богословского заключения. Материалы не получили метки внешнего рецензирования.</p>
+<h3>На каком языке открываются источники</h3>
+<p>Во всех восьми версиях вопроса указан один и тот же адрес. На 450 вопросов приходится 123 разных адреса. У 394 вопросов ссылка ведёт к русскому переводу суры целиком, в том числе из других языков приложения. Во всех 394 случаях номер суры совпал с указанным в источнике. Номер аята можно найти в пояснении к ссылке.</p>
+<h3>Работа логики приложения</h3>
+<p>На виртуальной машине Java каждый из четырёх вариантов выбран по очереди. Исполнялся код сборки 58. Вместо хранилища телефона использована временная память. Проверены перемешивание, пояснение, повторное касание и восстановление результата.</p>
+<p>В 1 200 отдельных раундах по три верных ответа выдали по 10 минут. Повторное завершение сохранило 10 минут в каждом тестовом профиле.</p>
+<h3>Что нажимали на Android</h3>
+<p>На эмуляторах Android 12 для каждого из 101 изменённого вопроса на восьми языках выбрали по верному и одному неверному варианту. После верного ответа пересоздали экран. Полный перебор всех кнопок для всех 450 вопросов проводился в тестах логики.</p>
+<p>Пройдено 48 сценариев. В каждом языке это обычный раунд, тематические карточки, повторная игра, повторение, тренировка и викторина из лимитов. Переход на внешние сайты из экранов с источником не выполнялся.</p>
+<h3>Снимки и повторяющиеся файлы</h3>
+<p>В первой подборке 2 424 снимка, из них 2 408 уникальны по контрольной сумме. Совпадения обнаружены у 26 кадров вопроса на пяти языках. Для них повторены 52 действия, по одному верному и одному ошибочному выбору на вопрос. Эти действия учитываются отдельно от 1 616 первоначальных.</p>
+<p>В галерее для затронутых вопросов показаны повторные кадры. Все 2 424 файла в текущей подборке имеют разные контрольные суммы. Изначальные материалы и их хеши сохранены. Повторные снимки получены на изолированных эмуляторах с проверкой видимого текста. Причина первоначальных совпадений не установлена.</p>
+<div class="downloads"><a href="repeat/Android-26.html">Повторные снимки и первые файлы</a><a href="repeat/selected-2424.csv">Указатель 2 424 кадров</a><a href="repeat/index.csv">Указатель 26 пар</a><a href="repeat/attempts.csv">Дополнительные 52 ответа</a></div>
+<p class="tiny">Для основного сценария остаются доступны исходные данные в screens.csv и screen-matches.csv.</p>
+<h3>Чтение азкаров</h3>
+<p>Две последовательности по 118 повторов проверены с восстановлением каждого шага. Пропущенная карточка не закрывает подборку. Второй вызов завершения не зачисляет её повторно. Раскладка включает 144 позиции с учётом периодов и переводов.</p>
+</article>
+<article><h2>Файлы проверки</h2>
+<p>@@FILES@@</p><div id="allScreens" class="downloads"></div>
+<div class="downloads" id="download"></div>
+<h3>Архивы экранов по языкам</h3><div class="downloads" id="urls"></div>
+</article>
+</section>
+<div class="end"><span>Аудит ZikrTime · 19 и 20 декабря 2026 года</span><span>Открывается без интернета</span></div>
+</main>
+<dialog id="detail" aria-labelledby="modalTitle">
+<div class="head"><strong id="modalTitle">Карточка проверки</strong><button onclick="by('detail').close()">Закрыть</button></div>
+<div id="panel"></div>
+</dialog>
+<script id="data" type="application/json">@@DATA@@</script>
+<script>
+'use strict';
+window.addEventListener('error',function(e){ if(e.message)window.qaError=e.message });
+function by(x){return document.getElementById(x)}
+const data=JSON.parse(by('data').textContent), display=by('results'), pageSize=20;
+let view='questions',current=0,found=[],when='morning';
+const code=()=>by('lang').value;
+const element=(tag,txt,cls='')=>{
+ const v=document.createElement(tag);if(txt!=null)v.textContent=txt;if(cls)v.className=cls;
+ return v
+};
+function put(parent,tag,txt,cls){
+ const node=element(tag,txt,cls);parent.append(node);return node
+}
+function web(parent,url,title='Открыть источник'){
+ if(!url||!/^https:\/\//.test(url))return;
+ const a=put(parent,'a',title);a.href=url;a.target='_blank';a.rel='noopener noreferrer'
+}
+const full=@@FULL@@, external='@@ARCHIVE@@';
+if(!full)web(by('allScreens'),external,'Полный отчёт · 2 424 снимка');
+for(const [k,v] of Object.entries(data.l)){
+ by('lang').add(new Option(v,k));
+ web(by('urls'),data.u[k],v)
+}
+for(const [k,v] of Object.entries(data.c))by('topic').add(new Option(v,k))
+for(const item of ['questions-ru','translations','all-choices','reward-once','ui-attempts','ui-rounds','languages','azkar','source-index','screens','screen-matches','hashes']){
+ const a=put(by('download'),'a',item+'.csv');a.href='data/'+item+'.csv';a.download=item+'.csv'
+}
+function switchView(k){
+ view=k;
+ for(const n of ['questions','azkar','method']){by(n).hidden=n!==view;by(n+'Tab').setAttribute('aria-pressed',String(n===view))}
+ by('lang').hidden=k==='method';
+ if(view==='azkar')period(when);
+ if(view==='questions')render()
+}
+function badge(e,parent,labels){
+ put(parent,'span',e.x?(e.s?'Источник':'Содержание'):'Подтверждён',e.x?'badge ink':'badge');
+ if(labels)put(parent,'span',data.c[e.c]+' · Уровень '+e.l)
+}
+const normalize=s=>String(s??'').normalize('NFKC').toLowerCase().replace(/ё/g,'е');
+function matcher(e){
+ const q=by('search').value.trim(),a=e.t[code()],tag=by('change').value,c=by('topic').value,l=by('level').value;
+ if(c&&e.c!==c||l&&e.l!==+l)return false;
+ if(tag==='changed'&&!e.x||tag==='text'&&(!e.x||e.s)||tag==='source'&&!e.s||tag==='same'&&e.x||tag==='fixedlang'&&!a.a)return false;
+ if(q&&!normalize([e.i,...a.b,...(a.a||[]),...e.t.ru.b].join(' ')).includes(normalize(q)))return false;
+ return true
+}
+function update(){current=0;render()}
+function reset(){for(const key of ['search','change','level','topic'])by(key).value='';update()}
+function flip(d){current+=d;render();by('questions').scrollIntoView({block:'start'})}
+function render(){
+ found=data.b.filter(matcher);
+ const weight=e=>e.s?1:e.x?0:2;
+ found.sort((a,b)=>weight(a)-weight(b));
+ const pages=Math.max(1,Math.ceil(found.length/pageSize));current=Math.max(0,Math.min(pages-1,current));
+ by('found').textContent='Найдено '+found.length+' из '+data.b.length;
+ by('prev').disabled=current===0;by('next').disabled=current===pages-1;
+ by('page').textContent=(current+1)+' из '+pages;
+ by('page').parentElement.hidden=pages<=1;
+ display.replaceChildren()
+ if(!found.length)put(display,'p','Попробуйте другое слово или сбросьте фильтры.','box')
+ for(const e of found.slice(current*pageSize,(current+1)*pageSize)){
+   const a=e.t[code()],row=put(display,'button',null,'item'),body=put(row,'div');
+   const head=put(body,'div',null,'overline');badge(e,head,true)
+   const title=put(body,'b',a.b[0]);title.lang=code();title.dir='auto'
+   const cap=e.x?(a.d?'Изменено в этом языке · '+a.d:'Изменены переводы · '+e.m):'Проверены все четыре варианта';
+   put(body,'div',cap,'tiny');put(row,'span','›','arrow').setAttribute('aria-hidden','true');
+   row.onclick=()=>openCard(e);
+ }
+}
+function optionSet(target,a){
+ const [question,arabic,answers,right,info,reference,link]=a;
+ const box=put(target,'div'),h=put(box,'h2',question);h.dir='auto';h.lang=code();
+ if(arabic){const t=put(box,'p',arabic,'ar');t.lang='ar';t.dir='rtl'}
+ const list=put(box,'ol',null,'options')
+ answers.forEach((v,i)=>{
+   const li=put(list,'li',null,i===right?'good':'');put(li,'small',i+1);
+   const answer=put(li,'bdi',v);answer.dir='auto';answer.lang=code();
+   if(i===right)put(li,'span','✓ Верно')
+ })
+ put(box,'h3','Пояснение')
+ const exp=put(box,'p',info);exp.dir='auto';exp.lang=code()
+ put(box,'h3','Источник');const ref=put(box,'p',reference||'В этой версии нет записи об издании.');ref.dir='auto'
+ if(link)web(box,link);else put(box,'p','Отдельной ссылки нет.','tiny')
+}
+function openCard(e){
+ const a=e.t[code()],panel=by('panel'),dialog=by('detail');panel.replaceChildren();
+ by('modalTitle').textContent=data.l[code()]+' · '+data.c[e.c];
+ const head=put(panel,'div',null,'overline');badge(e,head,false);put(head,'span','Уровень '+e.l+' · Сборка 58');put(panel,'div',e.i,'code')
+ optionSet(panel,a.b)
+ if(e.x){
+    const summary=put(panel,'div',null,'note');
+    put(summary,'strong','Исправлен и перепроверен');
+    put(summary,'p',a.a?'В выбранной локализации изменены поля «'+a.d+'».':'На выбранном языке текст остался прежним.');
+    put(summary,'span','Изменённые языки · '+e.m,'tiny');
+    if(a.a){
+      const diff=put(panel,'details');put(diff,'summary','До исправления · сборка 57');optionSet(diff,a.a)
+    }
+ }
+ put(panel,'h3','Перебор вариантов');
+ put(panel,'p','На этом языке проверены четыре позиции. При повторном нажатии число ответов не увеличилось. После загрузки из тестового хранилища выбор и порядок сохранились.','tiny');
+ if(a.u){
+   put(panel,'h3','Экран Android 12');
+   put(panel,'p','Нумерация вариантов соответствует данным вверху. На экране варианты перемешаны.','tiny');
+   for(const [n,b] of a.u.entries()){
+     put(panel,'p',(n===0?'Верный ответ':'Неверный ответ')+' · '+b[2]+' · выбрана кнопка '+b[0]+' (вариант '+b[1]+') · '+(n===0?'1 балл':'0 баллов'));
+   }
+   const repeat=!!(data.checked[code()] && data.checked[code()][e.i])
+   if(repeat){
+     const note=put(panel,'div',null,'note');
+     put(note,'strong','Вопрос снят повторно');
+     put(note,'p','Первый кадр совпал с файлом другого вопроса. Новый кадр проверен в отдельном прохождении. Порядок кнопок выше записан при первой проверке.');
+     const link=put(note,'a','Сравнить оба снимка');link.href='repeat/Android-26.html#'+code()+'-'+e.i;link.className='pair'
+   }
+   if(full || code()==='ru' || repeat){
+     const grid=put(panel,'div',null,'gallery');
+     for(const [file,title] of [['prompt','Вопрос'],['feedback','Ответ'],['source','Источник']]){
+       if(!full && code()!=='ru' && file!=='prompt') continue;
+       const fresh=repeat && file==='prompt';
+       const figure=put(grid,'figure'),a=put(figure,'a');
+       a.href=(fresh?'repeat/new/'+code()+'/':'screens/'+(full?code()+'/':''))+e.i+'-'+file+'.jpg';a.target='_blank';a.rel='noopener';
+       const pic=put(a,'img');pic.alt=title;pic.src=a.href;
+       put(figure,'figcaption',fresh?'Вопрос · повтор':title)
+     }
+   }else put(panel,'p','Ищите в архиве имена файлов, начинающиеся с «'+e.i+'».','tiny');
+   const ext=put(panel,'div',null,'links');if(!full)web(ext,external,'Отчёт со всеми снимками');
+   web(ext,data.u[code()],'Архив экранов · '+data.l[code()]);
+ }else put(panel,'p','Для этого ID отдельного нажатия на экране в контрольной выборке нет.','tiny');
+ dialog.showModal();dialog.scrollTop=0
+}
+function period(k){
+ when=k;
+ for(const key of ['morning','evening']){
+  by(key).classList.toggle('on',key===k);by(key).setAttribute('aria-pressed',String(key===k))
+ }
+ const root=by('azcards');root.replaceChildren();
+ for(const x of data.az.filter(q=>q.lang===code()&&q.period===k)){
+   const card=put(root,'div',null,'box'),row=put(card,'div',null,'overline')
+   put(row,'span',x.position+' из 9');put(row,'span',x.count+' из '+x.target+' повторов','badge');
+   const name=put(card,'h2',x.title);name.lang=code();
+   const ar=put(card,'p',x.arabic,'ar');ar.lang='ar';ar.dir='rtl'
+   const body=put(card,'p',x.meaning);body.lang=code();
+   if(x.prescribed!=='true')put(card,'p','В источнике нет заданного числа повторов. В приложении достаточно одного чтения.','note');
+   put(card,'h3','Источник');web(card,x.url,x.ref)
+ }
+}
+by('search').addEventListener('input',update);
+for(const id of ['topic','level','change'])by(id).addEventListener('change',update);
+by('lang').addEventListener('change',()=>view==='azkar'?period(when):update());
+render()
+</script>
+</body></html>

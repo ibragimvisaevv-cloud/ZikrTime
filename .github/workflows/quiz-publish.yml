@@ -1,0 +1,77 @@
+name: Preserve original Android evidence and add the 26 repeat captures
+on:
+  push:
+    branches: [ci/dec-question-backup]
+    paths: ['.github/workflows/quiz-publish.yml','audit-recheck/**']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch and verify the original reports plus repeat captures
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 50551287500 -n ZikrTime-58-Questions-2424-Screens -D archive
+          gh run download 50551763200 -n ZikrTime-58-Questions -D deliver
+          (cd archive && sha256sum -c SHA256SUMS.txt --quiet)
+          (cd deliver && sha256sum -c SHA256SUMS.txt --quiet)
+          for lang in az en kk ky ru; do
+            gh run download 50552089392 -n "reshoot-results-$lang" -D "proof/$lang"
+          done
+      - name: Validate isolation and the 26 corresponding image pairs with 52 interactions
+        run: |
+          set -euo pipefail
+          python3 audit-recheck/reconcile.py
+          java -Xmx600m -Djava.awt.headless=true audit-recheck/CheckRepeat.java
+          python3 audit-recheck/check-gallery.py
+          (cd additional && sha256sum -c SHA256SUMS.txt --quiet)
+      - name: Update the complete gallery and validate every selected hash
+        run: |
+          set -euo pipefail
+          python3 audit-recheck/expand.py archive
+          python3 audit-recheck/check.py archive
+          (cd archive && sha256sum -c SHA256SUMS.txt --quiet)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZikrTime-58-Questions-26-Recheck
+          path: additional/
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        id: gallery
+        with:
+          name: ZikrTime-58-Questions-2424-Screens
+          path: archive/
+          if-no-files-found: error
+          retention-days: 90
+      - name: Complete compact report with all 26 extra image pairs
+        env:
+          GALLERY_URL: ${{ steps.gallery.outputs.artifact-url }}
+        run: |
+          set -euo pipefail
+          python3 audit-recheck/expand.py deliver
+          python3 audit-recheck/check.py deliver
+          (cd deliver && sha256sum -c SHA256SUMS.txt --quiet)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZikrTime-58-Questions
+          path: deliver/
+          if-no-files-found: error
+          retention-days: 90
+      - name: Display unaltered isolated Android test captures for verification
+        run: |
+          set -euo pipefail
+          for lang in ru en az kk ky; do
+            for source in additional/new/"$lang"/*-prompt.jpg; do
+              echo "REVIEW_FRAME $source $(stat -c %s "$source")"
+              base64 -w 1800 "$source" | sed 's/^/IMAGE_BYTES /'
+            done
+          done
