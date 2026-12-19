@@ -13,7 +13,8 @@ jobs:
       max-parallel: 3
       matrix:
         include:
-          - { area: focus, mode: a11y }
+          - { area: focus, mode: overlay }
+          - { area: pauses, mode: overlay }
     runs-on: ubuntu-latest
     timeout-minutes: 38
     steps:
