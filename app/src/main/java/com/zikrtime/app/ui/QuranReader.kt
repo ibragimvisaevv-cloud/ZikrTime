@@ -14,6 +14,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -110,6 +111,7 @@ internal fun QuranReader(book: QuranBook, surahId: Int, firstAyah: Int, scale: F
     var followAudio by rememberSaveable(surahId) { mutableStateOf(true) }
     var showPlayer by rememberSaveable(surahId) { mutableStateOf(false) }
     var startRequested by remember(surahId) { mutableStateOf(false) }
+    var listenRequest by remember(surahId) { mutableIntStateOf(0) }
     var tapWhileConnecting by remember(surahId) { mutableStateOf(false) }
     var repeats by rememberSaveable(surahId) { mutableIntStateOf(1) }
     var speed by rememberSaveable(surahId) { mutableFloatStateOf(1f) }
@@ -127,10 +129,12 @@ internal fun QuranReader(book: QuranBook, surahId: Int, firstAyah: Int, scale: F
         else selectedAyah.takeIf { it > 0 } ?: visibleAyah
     val currentAyah = if (showPlayer || activeHere) target else selectedAyah.takeIf { it > 0 } ?: visibleAyah
     val playerVisible = showPlayer || (activeHere && !playback.ended && activeAyah != null)
+    val readerPlayerVisible by rememberUpdatedState(playerVisible)
     val liveHere = activeHere && !playback.ended && (playback.playing || playback.buffering && playback.playWhenReady)
     LaunchedEffect(liveHere, playback.error, startRequested) {
         if (liveHere) followAudio = true
         if (liveHere || playback.error != null) startRequested = false
+        if (playback.error != null) listenRequest = 0
     }
     val pendingAyah = selectedAyah.takeIf { !followAudio && !liveHere && it > 0 }
     val pausedAyah = activeAyah.takeIf { activeHere && !playback.playWhenReady && !playback.ended }
@@ -159,7 +163,7 @@ internal fun QuranReader(book: QuranBook, surahId: Int, firstAyah: Int, scale: F
     var keepAwake by rememberSaveable { mutableStateOf(progress.keepAwake) }
     var orientation by rememberSaveable { mutableIntStateOf(-100) }
     val followingPlayback = playback.playing && activeHere
-    val session = rememberQuranSession(progress, sheet.isEmpty() && !followingPlayback) { elapsed ->
+    val session = rememberQuranSession(progress, sheet.isEmpty() && !followingPlayback && !list.isScrollInProgress) { elapsed ->
         geometry.firstAyah()?.let { visibleAyah = it }
         if (elapsed > 0 && !list.isScrollInProgress && Store.personalProgressEnabled) {
             val observed = tracker.observe(elapsed, geometry.visibleText())
@@ -210,15 +214,44 @@ internal fun QuranReader(book: QuranBook, surahId: Int, firstAyah: Int, scale: F
             selectedWord = word
             audioOpened = true
             showPlayer = true
-            tapWhileConnecting = !startRequested && !QuranAudioPlayer.state.value.connected && QuranPlaybackService.hasActiveSession
-            applyWordTap(number, word)
+            if (listenRequest != 0) {
+                listenRequest = number
+            } else {
+                tapWhileConnecting = !startRequested && !QuranAudioPlayer.state.value.connected && QuranPlaybackService.hasActiveSession
+                applyWordTap(number, word)
+            }
+        }
+    }
+    // The first Play button is visible before a text gesture. Only a deliberate tap may
+    // connect a silent reader and request sound. Back and Pause cancel a pending request.
+    val listenHere: () -> Unit = {
+        if (listenRequest == 0) {
+            session.tick(false)
+            tracker.pause()
+            selectedAyah = currentAyah
+            selectedWord = null
+            followAudio = false
+            tapWhileConnecting = false
+            audioOpened = true
+            showPlayer = true
+            startRequested = true
+            listenRequest = selectedAyah
+        }
+    }
+    LaunchedEffect(playback.connected, listenRequest) {
+        val requested = listenRequest
+        if (playback.connected && requested > 0 && startRequested && showPlayer) {
+            listenRequest = 0
+            QuranAudioPlayer.playAyahFromWord(surahId, requested, selectedWord, repeats, speed, continueAfter)
         }
     }
     val playOrPause: () -> Unit = {
+        val stillConnecting = listenRequest > 0
+        listenRequest = 0
         tapWhileConnecting = false
         if (startRequested || activeTarget && playback.playWhenReady && !playback.ended && playback.error == null) {
             startRequested = false
-            QuranAudioPlayer.pause()
+            if (!stillConnecting) QuranAudioPlayer.pause()
         } else {
             startRequested = true
             selectedAyah = target
@@ -234,7 +267,8 @@ internal fun QuranReader(book: QuranBook, surahId: Int, firstAyah: Int, scale: F
         }
     }
     val closePlayer: () -> Unit = {
-        if (activeHere || startRequested) QuranAudioPlayer.stop()
+        if (activeHere || startRequested && listenRequest == 0) QuranAudioPlayer.stop()
+        listenRequest = 0
         startRequested = false
         tapWhileConnecting = false
         showPlayer = false
@@ -261,12 +295,21 @@ internal fun QuranReader(book: QuranBook, surahId: Int, firstAyah: Int, scale: F
             .distinctUntilChanged().collect { (scrolling, _) ->
             geometry.firstAyah()?.let { visibleAyah = it }
             if (scrolling) {
+                if (!moved) session.tick(false)
                 moved = true
                 tracker.pause()
             }
             else if (moved) {
                 withFrameNanos { }
-                geometry.firstAyah()?.let { visibleAyah = it; progress.save(QuranProgress.Location(surahId, it)) }
+                geometry.firstAyah()?.let {
+                    visibleAyah = it
+                    if (!readerPlayerVisible && selectedAyah > 0 &&
+                        geometry.visibleText(false).none { part -> part.ayah == selectedAyah }) {
+                        selectedAyah = 0
+                        selectedWord = null
+                    }
+                    progress.save(QuranProgress.Location(surahId, it))
+                }
                 moved = false
             }
         }
@@ -327,6 +370,10 @@ internal fun QuranReader(book: QuranBook, surahId: Int, firstAyah: Int, scale: F
                         style = MaterialTheme.typography.labelMedium, color = colors.muted)
                 } else if (!compact) Text(stringResource(R.string.qp_selected_ayah, surahId, currentAyah),
                         style = MaterialTheme.typography.labelMedium, color = colors.muted)
+            }
+            if (compact && !playerVisible) FilledIconButton(onClick = listenHere,
+                modifier = Modifier.size(48.dp).testTag("quran_listen_here")) {
+                Icon(Icons.Filled.PlayArrow, stringResource(R.string.qaudio_listen) + " · $surahId:$currentAyah")
             }
             QuranQuickBookmark(QuranProgress.Location(surahId, currentAyah) in bookmarks, quickBookmark)
             if (!fullscreen) IconButton(onClick = { fullscreen = true }, modifier = Modifier.testTag("quran_fullscreen")) {
@@ -450,6 +497,12 @@ internal fun QuranReader(book: QuranBook, surahId: Int, firstAyah: Int, scale: F
         if (playerVisible) QuranInlinePlayer(surahId, target, startRequested || activeTarget && playback.playWhenReady && !playback.ended,
             startRequested || activeTarget && playback.buffering, playback.error, playOrPause,
             options = { openSheet("audioOptions") }, close = closePlayer)
+        else if (!compact) FilledTonalButton(onClick = listenHere,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("quran_listen_here")) {
+            Icon(Icons.Filled.PlayArrow, null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.qaudio_listen) + " · $surahId:$currentAyah")
+        }
     }, dialogs = {
         when (sheet) {
             "audioOptions" -> QuranInlineOptions(actualRepeats, actualSpeed, actualContinue, ::configure) { sheet = "" }
@@ -508,7 +561,9 @@ internal fun QuranReader(book: QuranBook, surahId: Int, firstAyah: Int, scale: F
                 PersonalProgressSetting()
             }
             "size" -> HorizonSheet(stringResource(R.string.reader_text_size), { sheet = "" }) {
-                Text(book.verses(1).first().arabic, style = ArabicStyle.copy(fontSize = (30 * scale).sp))
+                QuranPaperPicker()
+                Text(book.verses(1).first().arabic, style = ArabicStyle.copy(fontSize = (30 * scale).sp,
+                    textDirection = TextDirection.Rtl))
                 Slider(scale, onScale, valueRange = .85f..1.5f, steps = 12, modifier = Modifier.testTag("reader_scale"))
                 Text((scale * 100).toInt().toString() + "%")
                 PrimaryButton(stringResource(R.string.action_done), onClick = { sheet = "" })

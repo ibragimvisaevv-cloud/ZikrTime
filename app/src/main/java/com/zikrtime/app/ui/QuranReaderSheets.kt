@@ -30,13 +30,13 @@ internal fun QuranJumpSheet(count: Int, current: Int, close: () -> Unit, jumpTo:
     var value by rememberSaveable { mutableStateOf(current.toString()) }
     var invalid by rememberSaveable { mutableStateOf(false) }
     HorizonSheet(stringResource(R.string.qf_jump), close) {
-        OutlinedTextField(value, { value = it.take(3); invalid = false }, singleLine = true, isError = invalid,
+        OutlinedTextField(value, { value = it.take(12); invalid = false }, singleLine = true, isError = invalid,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             label = { Text(stringResource(R.string.quran_ayah)) }, modifier = Modifier.fillMaxWidth().testTag("quran_ayah_input"))
         if (invalid) Text(stringResource(R.string.quran_jump_error, count), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("quran_jump_error"))
         PrimaryButton(stringResource(R.string.quran_go), modifier = Modifier.testTag("quran_go"), onClick = {
-            val number = value.toIntOrNull()
-            if (number == null || number !in 1..count) invalid = true else jumpTo(number)
+            val number = QuranIndexSearch.positive(value, count)
+            if (number == null) invalid = true else jumpTo(number)
         })
     }
 }
@@ -72,7 +72,7 @@ internal fun QuranNoteSheet(surahName: String, location: QuranProgress.Location,
             }
             Text(surahName + " · " + location.key, style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.testTag("quran_note_location"))
-            OutlinedTextField(note, { note = it.take(2000) }, minLines = 3, maxLines = 6,
+            OutlinedTextField(note, { note = QuranProgress.limitNote(it) }, minLines = 3, maxLines = 6,
                 label = { Text(stringResource(R.string.qf_note)) },
                 supportingText = { Text(stringResource(R.string.qp_note_counter, note.length)) },
                 modifier = Modifier.fillMaxWidth().testTag("quran_stop_note"))
@@ -136,13 +136,13 @@ internal fun QuranTimerSheet(progress: QuranProgress, session: QuranSession, clo
                 FilterChip(minutes == m.toString(), { minutes = m.toString(); invalid = false }, label = { Text(stringResource(R.string.qf_minutes, m)) })
             }
         }
-        OutlinedTextField(minutes, { minutes = it.take(3); invalid = false }, singleLine = true, isError = invalid,
+        OutlinedTextField(minutes, { minutes = it.take(12); invalid = false }, singleLine = true, isError = invalid,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             label = { Text(stringResource(R.string.qf_duration)) }, modifier = Modifier.fillMaxWidth().testTag("quran_timer_minutes"))
         if (invalid) Text(stringResource(R.string.qf_duration_error), color = MaterialTheme.colorScheme.error)
         PrimaryButton(stringResource(R.string.qf_timer_start), modifier = Modifier.testTag("quran_timer_start"), onClick = {
-            val count = minutes.toIntOrNull()
-            if (count == null || count !in 1..180) invalid = true
+            val count = QuranIndexSearch.positive(minutes, 180)
+            if (count == null) invalid = true
             else { session.changeTimer(QuranReadingTimer(count * 60_000L)); close() }
         })
         if (session.timer.remaining > 0 || session.timer.paused) ReaderAction(

@@ -7,6 +7,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.testTag
+import com.zikrtime.app.data.QuranProgress
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,10 +56,20 @@ private val NightPaper = QuranPaperColors(
 @Composable
 internal fun quranPaperColors(): QuranPaperColors = if (LocalDarkTheme.current) NightPaper else DayPaper
 
+private val LocalPaperMode = compositionLocalOf { "app" }
+private val LocalPaperChange = compositionLocalOf<(String) -> Unit> { {} }
+
 @Composable
 internal fun QuranReadingTheme(content: @Composable () -> Unit) {
-    val p = quranPaperColors()
-    val dark = LocalDarkTheme.current
+    val context = LocalContext.current
+    val prefs = remember(context) { QuranProgress(context) }
+    val mode = remember(prefs) { mutableStateOf(prefs.paperTheme) }
+    val dark = when (mode.value) {
+        "light" -> false
+        "dark" -> true
+        else -> LocalDarkTheme.current
+    }
+    val p = if (dark) NightPaper else DayPaper
     val scheme = MaterialTheme.colorScheme.copy(
         primary = p.accent, onPrimary = if (dark) NightPaper.canvas else DayPaper.paper,
         primaryContainer = p.selection, onPrimaryContainer = p.ink,
@@ -70,7 +85,27 @@ internal fun QuranReadingTheme(content: @Composable () -> Unit) {
         outline = p.muted, outlineVariant = p.rule,
     )
     MaterialTheme(colorScheme = scheme) {
-        CompositionLocalProvider(LocalContentColor provides p.ink, content = content)
+        CompositionLocalProvider(
+            LocalContentColor provides p.ink,
+            LocalDarkTheme provides dark,
+            LocalPaperMode provides mode.value,
+            LocalPaperChange provides { value: String -> prefs.paperTheme = value; mode.value = value },
+            content = content,
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun QuranPaperPicker() {
+    val current = LocalPaperMode.current
+    val change = LocalPaperChange.current
+    FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf("app" to R.string.widget_theme_app, "light" to R.string.appearance_light,
+            "dark" to R.string.appearance_dark).forEach { (value, label) ->
+            FilterChip(selected = current == value, onClick = { change(value) },
+                label = { Text(stringResource(label)) }, modifier = Modifier.testTag("quran_paper_" + value))
+        }
     }
 }
 

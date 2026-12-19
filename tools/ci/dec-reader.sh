@@ -11,7 +11,10 @@ adb shell wm density 400
 adb shell svc data disable
 adb shell svc wifi disable
 adb shell logcat -c
+adb shell logcat -s DecReader:I AndroidRuntime:E > reader-out/record.log &
+watchdog=$!
 adb shell am instrument -w -r -e class com.zikrtime.app.DecReaderTest com.zikrtime.app.test/androidx.test.runner.AndroidJUnitRunner | tee reader-out/unit.log
+kill "$watchdog" || true
 adb shell logcat -d -b crash > reader-out/crash.log
 adb shell logcat -d -s DecReader:I AndroidRuntime:E | tee reader-out/reader.log
 adb pull /sdcard/Android/data/com.zikrtime.app/files/audit reader-out/
