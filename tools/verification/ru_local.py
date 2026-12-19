@@ -50,15 +50,20 @@ def snapshot(k,u,kind,transform=None):
     except Exception as e:
         result['error']=str(e)[:140]
         print(k,result['error'],flush=True)
-snapshot('saratov','https://dumso.ru/raspisanie','html')
-snapshot('moscow','https://dumrf.ru/','html')
-snapshot('kazan','https://dumrt.ru/netcat_files/391/638/Kazan.csv','csv')
-for k,slug in dict(makhachkala='mahashkala',derbent='derbent',khasavyurt='hasavyurt').items():
-    snapshot(k,'https://muftiyatrd.ru/json/namaz/'+slug+'.json','json')
-for y in [2026,2027]:
-    snapshot('nn'+str(y),f'https://islamnn.ru/namazy/{y}/nn{y}.pdf','pdf')
-for n,u in cdum.items():
-    snapshot('cdum_'+n,u,'html')
+
+            elif k.startswith("dumrt"):
+                result['links']={clean(x):x.get('href') for x in root.xpath('//a[@href]') if re.search(r'namaz|namas|time|намаз|вакыт|csv|pdf',str(x.get('href'))+clean(x),re.I)}
+                result['scripts']=[e.get('src') for e in root.xpath('//script[@src]')][:35]
+                result['text']=[x.strip()[:360] for x in root.xpath('//text()') if re.search(r'вакыт|намаз|Зухр|Фаджр|Аср|завершени|Казань|өйле|ӨЙЛӘ|Таң|Икенде|Кояш|12:00',x,re.I)][:80]
+                result['refs']=[x.strip()[:400] for x in body.decode('utf-8-sig',errors='ignore').splitlines() if re.search(r'\.csv|namaz_time|12:00|/netcat_files/391/638/',x,re.I)][:45]
+            elif k.startswith("dag"):
+                result['towns']=[(x.get("value"),clean(x)) for x in root.xpath('//option') if re.search(r'дербент|махачкала|хасавюрт',clean(x),re.I)]
+                result['links']=[x.get("src") for x in root.xpath('//script') if x.get('src') and not x.get('src').startswith('http')][:26]
+snapshot('cdum_kazan','https://www.cdum.ru/time-namaz/Kazan/Kazan.php','html')
+snapshot('dumrt_ru','https://dumrt.ru/ru/','html')
+snapshot('dumrt_tt','https://dumrt.ru/tt/','html')
+snapshot('dumrt_prayer','https://dumrt.ru/ru/namaz/','html')
+snapshot('dag','https://muftiyatrd.ru/vremya-namaza','html')
 (raw/'data.json').write_text(json.dumps(data,ensure_ascii=False))
 b=base64.b64encode(zlib.compress((raw/'data.json').read_bytes(),9)).decode()
 print('RESULT',len(b),flush=True)
