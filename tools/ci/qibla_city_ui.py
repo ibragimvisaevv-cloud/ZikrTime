@@ -41,7 +41,7 @@ def seed(theme):
 import threading
 def preferences():
  p=prefs()
- return {k:v for k,v in p.items() if k in ('city_id','city','lat','lon','online_times') or k.startswith('prayer_v1_')}
+ return {k:v for k,v in p.items() if k in ('city_id','city','lat','lon','online_times') or k.startswith('prayer_v1_') or k.startswith('manual_ot_zone_')}
 
 def collect_city(label):
  for _ in range(13):
@@ -81,10 +81,10 @@ def denied_city():
  assert preferences()['city']=='Беркат-Юрт'
  return dict(old_selection_preserved=True)
 
-def choose_position(label,lat,lon):
+def choose_position(label,lat,lon,precise=True):
  shell('cmd','location','set-location-enabled','true')
  shell('pm','grant',PKG,'android.permission.ACCESS_COARSE_LOCATION')
- shell('pm','grant',PKG,'android.permission.ACCESS_FINE_LOCATION')
+ if precise:shell('pm','grant',PKG,'android.permission.ACCESS_FINE_LOCATION')
  event=threading.Event()
  def position():
   for i in range(65):
@@ -98,7 +98,7 @@ def choose_position(label,lat,lon):
   tap_control(russian('city_locate'),'text')
   result=collect_city(label)
   v=result['state']
-  assert abs(float(v['lat'])-lat)<.00025 and abs(float(v['lon'])-lon)<.00025, v
+  if precise:assert abs(float(v['lat'])-lat)<.00025 and abs(float(v['lon'])-lon)<.00025, v
   assert not v.get('city_id'),v
   return result
  finally:
@@ -150,6 +150,28 @@ def gudermes():
  assert result['state']['city']=='Гудермес',result
  assert not any('Грозный' in t for t in result['visible']),result
  return dict(right_city=True)
+def coarse():
+ profile_reset()
+ result=choose_position('grozny-coarse',43.3178,45.6949,precise=False)
+ values=result['state']
+ assert values.get('city_id','')==''
+ assert values['city']!='Беркат-Юрт',result
+ assert 'UTC' in ' '.join(result['visible']),result
+ return dict(city=values['city'],coordinates=[values['lat'],values['lon']],correct_no_silent_substitution=True)
+def manualzone():
+ profile_reset()
+ root=prefs_tree()
+ key='manual_ot_zone_43.3256_45.8225'
+ ET.SubElement(root,'string',name=key).text='Europe/Moscow'
+ write_tree(root)
+ result=choose_position('village-with-zone',43.32563,45.82248)
+ assert result['state'][key]=='Europe/Moscow'
+ assert any('UTC+03:00' in v for v in result['visible']),result
+ assert not any('ДУМ ЧР' in v for v in result['visible']),result
+ after=start('prayer_settings')
+ capture('village-zone-reopened')
+ assert preferences()[key]=='Europe/Moscow' and any('UTC+03:00' in v for v in texts(after))
+ return dict(manual_zone_persisted=True,no_neighbor_source=True)
 def checks():
  adb('install','debug.apk')
  assert shell('getprop','ro.kernel.qemu').strip()=='1' and shell('run-as',PKG,'id').strip()
@@ -168,14 +190,8 @@ def checks():
  assert 'android.permission.INTERNET' not in requested, requested[:800]
  note('isolation',dict(internet_permission=False,clock=shell('date','-u').strip()))
  shell('settings','put','system','time_12_24','24')
- if profile=='grozny':
-  trial('grozny',fresh_grozny)
- elif profile=='village':
-  trial('denied',denied_city)
-  trial('gps-off',panel)
-  trial('berkat',village)
- else:
-  trial('gudermes',gudermes)
+ if profile=='coarse':trial('approximate',coarse)
+ else:trial('manual-zone',manualzone)
  crashes=adb('logcat','-d','-b','crash')
  if PKG in crashes:failures.append('app-crash')
  note('failures',failures)

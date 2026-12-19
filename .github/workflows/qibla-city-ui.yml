@@ -1,4 +1,4 @@
-name: ZikrTime • City source by synthetic GPS without network 58
+name: ZikrTime • Approximate GPS and saved offline timezone 58
 on:
   push:
     branches: [ci/dec-qiblamap]
@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        sensor: [grozny, village, gudermes]
+        sensor: [coarse, manualzone]
     timeout-minutes: 30
     env:
       SENSOR_PROFILE: ${{ matrix.sensor }}
