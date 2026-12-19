@@ -118,14 +118,17 @@ def run():
   if 'mInputShown=true' in sh('dumpsys','input_method'):
    sh('input','keyevent',4)
    time.sleep(.8)
- for attempt in range(3):
+ for attempt in range(5):
   tr=ui()
   if node(tr,'onboarding_step_3') is not None:break
   if node(tr,'onboarding_step_2') is None:raise AssertionError('Expected city search')
   x=node(tr,'choose_city_grozny')
-  if x is None:swipe();continue
-  if rect(x)[1] > H*.80:swipe();continue
-  click(x,'choose_city_grozny')
+  event('target-bounds',attempt=attempt,position=rect(x) if x is not None else [],window=sh('dumpsys','window','windows').split('mCurrentFocus=')[-1][:115])
+  snap('04-position-'+str(attempt),tr)
+  if x is not None and rect(x)[1]<H*.925 and rect(x)[3]-rect(x)[1]>8:
+   click(x,'choose_city_grozny')
+  else:
+   sh('input','swipe',W//2,int(H*.875),W//2,int(H*.50),450)
   time.sleep(1.0)
  see('05-selection','onboarding_step_3')
  tap('onboarding_next')
@@ -200,9 +203,9 @@ def run():
   finish_record(rec,'upgrade')
  rec=start_record('daily')
  def top():
-  for n in range(10):
+  for n in range(6):
    tr=ui()
-   if node(tr,'home_change_city') is not None and node(tr,'home_quran_open') is not None:return
+   if node(tr,'home_change_city') is not None:return
    swipe(False)
   raise AssertionError('top of home not found')
  top()
@@ -216,10 +219,10 @@ def run():
  if not tabs:raise RuntimeError('No prayer tab on limits screen '+str([n.get('text') for n in tr.iter('node') if n.get('text')][-12:]))
  click(tabs[-1],'Намаз')
  top()
- tap('home_quran_listen')
+ tap('home_quran_listen',4)
  see('16-audio','audio_screen')
  back();top()
- tap('home_quran_open')
+ tap('home_quran_open',4)
  see('17-index','quran_index_list')
  tap('quran_surah_1',6)
  see('18-first-sura','quran_tools')
