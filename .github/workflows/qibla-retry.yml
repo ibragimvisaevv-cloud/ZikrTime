@@ -2,7 +2,7 @@ name: ZikrTime • GPS retry before and after fix
 on:
   push:
     branches: [ci/dec-qiblamap]
-    paths: ['.github/workflows/qibla-retry.yml', 'tools/ci/qibla_retry.py', 'tools/ci/qibla_setup.sh']
+    paths: ['.github/workflows/qibla-retry.yml', 'tools/ci/qibla_retry_offline.py', 'tools/ci/qibla_setup.sh']
 permissions:
   contents: read
   actions: read

@@ -84,6 +84,15 @@ def synthetic_gps():
   worker.join()
   shell('cmd','location','set-location-enabled','false')
   time.sleep(1)
+  dialog=ui()
+  if 'No location access' in texts(dialog):
+   close=next(n for n in dialog.iter('node') if n.get('text')=='Close' and n.get('package')!=PKG)
+   l,t,r,b=bounds(close)
+   shell('input','tap',(l+r)//2,(t+b)//2)
+   time.sleep(.8)
+   assert 'No location access' not in texts(ui())
+   note('location-dialog',dict(dismissed=True,enabled_again=False))
+  assert shell('cmd','location','is-location-enabled').strip()=='false'
   tap_control(russian('places_where_am_i'),'content-desc')
   for i in range(8):
    retry=ui()
