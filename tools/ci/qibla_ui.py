@@ -64,6 +64,8 @@ def compass():
  shell('input','keyevent','KEYCODE_BACK')
  assert find_control(ui(),'qibla_view_scene') is None
  assert all('Кибла найдена' not in x for x in result['view']) if profile=='absent' else True
+ if profile=='absent':
+  assert not sensor_names and '195°' in ' '.join(labels[0])
  return result
 def sheet():
  profile_reset()
@@ -86,6 +88,7 @@ def sheet():
  tap_control('place_details_collapse')
  preview_geometry('collapsed')
  close_sheet()
+ assert gesture, 'Header swipe did not expand details'
  return {'preview':prev,'one_finger_expanded':gesture,'scroll_region':area,'reviews':True,'collapse':True,'close':True}
 def gps():
  profile_reset()
@@ -106,6 +109,95 @@ def zoom():
  after=camera(capture('zoom'))
  assert after[2]>before[2],(before,after)
  return [before,after]
+legacy_seed=seed
+def seed(theme):
+ # Override only synthetic seed timestamps. Offline fixtures must be valid at the device time.
+ legacy_seed(theme)
+ root=prefs_tree()
+ stamp=shell('date','+%s').strip()+'000'
+ for node in root:
+  if node.get('name') in ('places_at','reviews_at'):node.text=stamp
+ write_tree(root)
+
+def extra_seed():
+ profile_reset()
+ root=prefs_tree()
+ for node in root:
+  if node.get("name")=='places_json':
+   data=json.loads(node.text)
+   samples=json.loads(Path('shop-bot/places/berkat_yurt_verified_2026-11-07.json').read_text())['places']
+   sample=[{k:p[k] for k in ('id','name','kind','lat','lon','address','source_details')} for p in samples]
+   sample.append(dict(id='osmw1300587065',kind='mosque',lat=43.247785,lon=45.912997,name='Мескер-Эвлар доккха маьждиг',src='osm',source_url='https://www.openstreetmap.org/way/1300587065'))
+   sample.append(dict(id='qa_room',kind='room',name='QA ROOM',lat=43.32,lon=45.84))
+   sample.append(dict(id='qa_overlap',kind='room',name='QA SAME POSITION',lat=43.247785,lon=45.912997))
+   sample.append(dict(id='qa_overlap',kind='room',name='QA REPEATED IDENTIFIER',lat=43.2,lon=45.8))
+   data['places']=sample
+   node.text=json.dumps(data,ensure_ascii=False)
+ write_tree(root)
+
+def type_query(text):
+ tap_control('places_search')
+ shell('input','text',text)
+ time.sleep(.65)
+ shell('input','keyevent','KEYCODE_BACK')
+ time.sleep(.4)
+
+def rural():
+ extra_seed()
+ start()
+ type_query('Berkat%sYurt')
+ tap_control('place_card_'+EMPTY_ID)
+ tap_control('place_details_expand')
+ locate_control(russian('places_open_source'),'text')
+ ref=capture('source-action')
+ assert any('Яндекс Карты' in t for t in texts(ref))
+ assert not any('https://yandex.ru' in t for t in texts(ref))
+ close_sheet()
+ extra_seed()
+ start()
+ type_query('Mesker-Yurt')
+ tap_control('mesker_index')
+ locate_control('Аргунская','text')
+ direct=capture('street-directory')
+ assert find_control(direct,'Аргунская','text') is not None
+ return dict(berkat_name_query=True,mesker_alias=True,source_action=True,municipal_streets=True,external_actions=0)
+
+def filters():
+ extra_seed()
+ start()
+ type_query('Berkat')
+ tap_control('places_clear')
+ # Search focus may reopen the keyboard after the clear button was tapped.
+ if 'mInputShown=true' in shell('dumpsys','input_method'):
+  shell('input','keyevent','KEYCODE_BACK')
+ locate_control('places_search')
+ top=capture('query-empty')
+ assert not any(t=='Berkat' for t in texts(top))
+ # On narrow phones the trailing categories can be off-screen.
+ lbl=russian('places_all')
+ n=locate_control(lbl,'text');l,t,r,b=bounds(n)
+ shell('input','swipe',870,(t+b)//2,130,(t+b)//2,500)
+ tap_control(russian('places_rooms'),'text')
+ locate_control('place_card_qa_room')
+ room=capture('room-filter')
+ assert not any(t=='Мечеть' for t in texts(room))
+ tap_control(russian('places_mosques'),'text')
+ locate_control('place_card_'+EMPTY_ID)
+ assert find_control(ui(),'place_card_qa_room') is None
+ return dict(clear=True,rooms=True,mosques=True)
+
+def overlap():
+ extra_seed()
+ start()
+ tap_control('place_card_osmw1300587065')
+ tap_control('place_details_expand')
+ tap_control('place_link_qa_overlap')
+ second=capture('linked-place')
+ assert 'QA SAME POSITION' in texts(second)
+ assert 'QA REPEATED IDENTIFIER' not in texts(second)
+ close_sheet()
+ return dict(second_id_reachable=True,identical_id_skipped=True)
+
 def checks():
  adb('install','debug.apk')
  assert shell('getprop','ro.kernel.qemu').strip()=='1' and shell('run-as',PKG,'id').strip()
@@ -118,10 +210,15 @@ def checks():
  summary=shell('dumpsys','package',PKG)
  assert 'versionCode='+str(version) in summary and 'android.permission.CAMERA' not in summary
  note('environment',dict(model=shell('getprop','ro.product.model').strip(),api=shell('getprop','ro.build.version.sdk').strip(),camera_permission=False,airplane=True,profile=profile,version=version))
+ if profile=='standard':
+  trial('mock-route-and-sensor',lambda: subprocess.run(['bash','tools/ci/qibla_probe.sh'],check=True).returncode)
  trial('compass',compass)
  profile_reset()
  if profile=='standard':
   trial('gesture',sheet)
+  trial('rural',rural)
+  trial('filter',filters)
+  trial('co-located',overlap)
   trial('location-denied',gps)
   trial('zoom',zoom)
   trial('pan-marker-and-page',map_gestures)
