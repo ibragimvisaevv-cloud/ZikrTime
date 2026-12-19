@@ -44,6 +44,10 @@ class AuditCalendarExport {
     write(b,listOf("id","ru","region","lat","lon","zone","aliases","method","madhab","fajr_angle","isha_angle","isha_minutes","offsets","feed","feed_url"))
     for(c in ids.sortedBy{it.id}) {
       val id=c.id
+      // Store persists Android locations with SharedPreferences.putFloat. The precision
+      // determines which minute gets displayed for events right on the rounding boundary.
+      val lat=c.lat.toFloat().toDouble()
+      val lon=c.lon.toFloat().toDouble()
       val zone=c.tz?.let{ZoneId.of(it)}?:checkNotNull(CityZones.known(id)){id}
       val method=when {
         id=="cairo" -> CalcMethod.EGYPT
@@ -75,10 +79,10 @@ class AuditCalendarExport {
         val result=if(row!=null && feed!=null) {
           pub++
           PrayerSchedule.fromOnline(day,OnlineTimes.Day(feed.zone,Prayer.entries.zip(row).toMap()),civil)
-        } else PrayerCalculator.calculate(day,c.lat,c.lon,method,madhab,civil)
+        } else PrayerCalculator.calculate(day,lat,lon,method,madhab,civil)
         if(result.polarEstimate)polar++
         val stamp=day.atTime(12,0).atZone(civil).offset
-        write(a,listOf(id,day,zone,c.lat,c.lon,method,madhab,if(row==null)"CALC" else feed!!.name,result.polarEstimate)+
+        write(a,listOf(id,day,zone,lat,lon,method,madhab,if(row==null)"CALC" else feed!!.name,result.polarEstimate)+
           Prayer.entries.map{result[it].toLocalTime().toString().take(5)}+
           Prayer.entries.map{result[it].toLocalDate().toEpochDay()-day.toEpochDay()}+listOf(stamp,if(row==null)"" else feed!!.url))
       }
