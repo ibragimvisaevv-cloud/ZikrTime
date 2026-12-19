@@ -1,0 +1,62 @@
+name: ZikrTime • synthetic Android evidence
+on:
+  push:
+    branches: [ci/dec-qiblamap]
+    paths: ['.github/workflows/qibla-evidence.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      RUN: 50541880774
+      LABEL: before-57
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch synthetic UI evidence only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$RUN" --repo "$GITHUB_REPOSITORY" -n observed-standard -D input/normal
+          gh run download "$RUN" --repo "$GITHUB_REPOSITORY" -n observed-absent -D input/absent
+      - name: Prepare compact preview and muted motion evidence
+        run: |
+          command -v convert && command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends imagemagick ffmpeg)
+          mkdir -p selected
+          for sample in normal/{compass-start,view-portrait,preview,after-drag,reviews,query-empty,street-directory,source-action,linked-place,clarity-map-panned,denied} absent/{compass-start,view-portrait,view-landscape,clarity-compact-light-preview,clarity-landscape-preview,clarity-landscape-reviews}; do
+            folder="${sample%%/*}"; name="${sample#*/}"
+            src="input/$folder/screens/$name.png"
+            if [ -f "$src" ]; then
+              convert "$src" -strip -resize '620x1102>' -quality 83 "selected/$folder-$name.jpg"
+            fi
+          done
+          for p in normal absent; do
+            cp "input/$p/checks.json" "selected/$p-checks.json"
+            cp "input/$p/debug.sha256" "selected/$p-debug.sha256"
+          done
+          if [ -s input/normal/expand-sheet.mp4 ]; then
+            ffmpeg -hide_banner -loglevel error -i input/normal/expand-sheet.mp4 -an -vf 'fps=12,scale=404:-2' -c:v libx264 -preset fast -crf 26 -movflags +faststart selected/panel.mp4
+          fi
+          if [ -s input/normal/probe.log ]; then cp input/normal/probe.log selected/; fi
+          (cd selected; sha256sum * > ../index.sha256)
+          mv index.sha256 selected/
+          (cd selected; zip -q "../$LABEL.zip" *)
+          ls -l selected
+          sha256sum "$LABEL.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compact-${{ env.LABEL }}
+          path: selected/
+      - name: Transfer archive of exclusively synthetic debug screenshots
+        run: |
+          test "$(stat -c%s "$LABEL.zip")" -lt 1350000
+          test "$GITHUB_REF_NAME" = ci/dec-qiblamap
+          mkdir -p "samples/$LABEL"
+          sha256sum "$LABEL.zip" > "samples/$LABEL/checksum.txt"
+          base64 -w 0 "$LABEL.zip" | split -b 75000 -d - "samples/$LABEL/part"
+          git add -- "samples/$LABEL"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Save compact synthetic evidence $LABEL"
+          git push origin HEAD:refs/heads/ci/dec-qiblamap
+          echo "EVIDENCE_SHA=$(git rev-parse HEAD)"
