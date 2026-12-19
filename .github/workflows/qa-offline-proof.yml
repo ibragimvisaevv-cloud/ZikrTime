@@ -1,0 +1,56 @@
+name: Preserve offline AVD evidence, screenshots and network routing records
+on:
+  push:
+    branches: [ci/dec-focus-offline]
+    paths: ['.github/workflows/qa-offline-proof.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  proof:
+    name: proof-${{ matrix.label }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - {rid: 50545161639, target: 'permission', label: 'permission-50545161639', samples: '08-overlay-revoked 09-overlay-back 10-settings 11-accessibility 11b-accessibility-again failure-permission_paths'}
+          - {rid: 50545161639, target: 'overlap', label: 'overlap-50545161639', samples: '02-daily-limit 03-prayer-started 04-still-exhausted 05-restored 06-awarded 07-restored-balance failure'}
+    steps:
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RID: ${{ matrix.rid }}
+          CASE: ${{ matrix.target }}
+          SAMPLES: ${{ matrix.samples }}
+        run: |
+          set -eu
+          gh run download "$RID" -R "$GITHUB_REPOSITORY" -n "offline-$CASE" -D fixture
+          if ! command -v convert >/dev/null; then
+            sudo apt-get -qq update
+            sudo apt-get -qq install --no-install-recommends imagemagick
+          fi
+          mkdir result
+          cp fixture/isolation.jsonl result/
+          if [[ -f fixture/events.json ]]; then cp fixture/events.json result/; fi
+          for file in fixture/*-routes.txt; do if [[ -f "$file" ]]; then cp "$file" result/; fi; done
+          for n in $SAMPLES; do
+            test -f "fixture/$n.png" || continue
+            convert "fixture/$n.png" -resize 550x -quality 83 "result/$n.jpg"
+          done
+          if [[ -f fixture/frames.txt ]]; then
+            grep -E "[Tt]otal frames|Janky frames|percentile|deadline missed|missed vsync" fixture/frames.txt | head -40 > result/frames.txt || true
+          fi
+          if [[ -f fixture/memory.txt ]]; then
+            grep -E "^ *TOTAL|^ *Activities:|Native Heap|Java Heap" fixture/memory.txt | head -20 > result/memory.txt || true
+          fi
+          if [[ -f fixture/crashes.txt ]]; then
+            grep -c 'FATAL EXCEPTION' fixture/crashes.txt > result/fatal-count.txt || true
+          fi
+          cd result
+          zip -q -9 ../sample.zip *
+          cd ..
+          sha256sum sample.zip
+          base64 -w 3200 sample.zip | sed -e 's/^/IMAGE_ZIP /'
