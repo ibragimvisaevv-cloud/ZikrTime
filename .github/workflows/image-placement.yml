@@ -1,0 +1,100 @@
+name: Test optional landscape crop with an offline Android emulator
+on:
+  push:
+    branches: ['ci/dec-assets-landscape-check']
+    paths: ['tools/verification/assetplacement*', '.github/workflows/image-placement.yml', 'audit-dec/patches/assetreview/HorizonHome-wide.diff']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  inspect:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [after]
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    env:
+      GUIDE_APK_SOURCE_SHA: ${{ github.sha }}
+      GUIDE_APK_SOURCE_RUN: ${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build the diagnostic debug app
+        run: |
+          git apply --check audit-dec/patches/assetreview/HorizonHome-wide.diff
+          git apply audit-dec/patches/assetreview/HorizonHome-wide.diff
+          bash gradlew :app:assembleDebug --console=plain
+      - name: Prepare offline image inspection
+        run: |
+          python3 -m py_compile tools/verification/assetplacement.py
+          mkdir -p apk
+          cp app/build/outputs/apk/debug/app-debug.apk apk/app-debug.apk
+          sha256sum apk/app-debug.apk
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo apt-get -qq update
+          sudo apt-get -qq install webp
+          python3 -m pip install -q Pillow
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          ram-size: 3072M
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash tools/verification/assetplacement.sh ${{ matrix.mode }}
+      - name: Pair with the same prior Android session setup
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 50554234587 -n image-104-placements -D prior
+          mkdir -p landscape
+          cp ci-out/net-default.txt landscape
+          for name in wide-home-{light,dark}; do
+            cp "prior/screens/$name.png" "landscape/before-$name.png"
+            cp "ci-out/screens/$name.png" "landscape/after-$name.png"
+          done
+          cp audit-dec/patches/assetreview/HorizonHome-wide.diff landscape/
+          python3 - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          files=list(Path("landscape").glob("*.png"))
+          assert len(files)==4
+          for p in files:
+              with Image.open(p) as i:
+                  assert i.size==(1920,1080)
+                  i.verify()
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZikrTime-landscape-crop-optional
+          path: landscape/
+          retention-days: 30
+      - name: Keep a compact copy on this test branch only
+        run: |
+          mkdir -p previews
+          for shot in landscape/*.png; do
+            name=$(basename "$shot" .png)
+            cwebp -quiet -q 91 "$shot" -o "previews/$name.webp"
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f previews
+          git commit -m "Keep landscape pairs with unchanged image content"
+      - name: Save synthetic evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git push origin HEAD:refs/heads/ci/dec-assets-landscape-check

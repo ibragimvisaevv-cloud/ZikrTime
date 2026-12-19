@@ -1,0 +1,13 @@
+diff --git a/app/src/main/java/com/zikrtime/app/ui/HorizonHome.kt b/app/src/main/java/com/zikrtime/app/ui/HorizonHome.kt
+--- a/app/src/main/java/com/zikrtime/app/ui/HorizonHome.kt
++++ b/app/src/main/java/com/zikrtime/app/ui/HorizonHome.kt
+@@ -107,7 +107,8 @@
+                     // Image overfill keeps the frame covered throughout its small parallax travel.
+                     scaleX = 1.04f; scaleY = 1.04f
+                     translationY = if (motion) -scroll.value.coerceAtMost(collapsePx.toInt()) * .055f else 0f
+-                }, contentScale = ContentScale.Crop, alignment = if (wideArt) Alignment.Center else BiasAlignment(0f, .34f))
++                // Leave sky above the right minaret when the wide scene is cropped vertically.
++                }, contentScale = ContentScale.Crop, alignment = if (wideArt) BiasAlignment(0f, -.34f) else BiasAlignment(0f, .34f))
+             }
+             Box(Modifier.matchParentSize().drawBehind {
+                 val p = (scroll.value / collapsePx).coerceIn(0f, 1f)
