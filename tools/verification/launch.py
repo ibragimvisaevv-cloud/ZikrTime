@@ -114,8 +114,19 @@ def run():
  sh('input','text','Grozny')
  time.sleep(.75)
  snap('04-search',ui())
- if sys.argv[5]=='57':sh('input','keyevent',4)
- tap('Грозный',5)
+ if sys.argv[5]=='57' or api()==26:
+  if 'mInputShown=true' in sh('dumpsys','input_method'):
+   sh('input','keyevent',4)
+   time.sleep(.8)
+ for attempt in range(3):
+  tr=ui()
+  if node(tr,'onboarding_step_3') is not None:break
+  if node(tr,'onboarding_step_2') is None:raise AssertionError('Expected city search')
+  x=node(tr,'choose_city_grozny')
+  if x is None:swipe();continue
+  if rect(x)[1] > H*.80:swipe();continue
+  click(x,'choose_city_grozny')
+  time.sleep(1.0)
  see('05-selection','onboarding_step_3')
  tap('onboarding_next')
  see('06-permissions','onboarding_step_4')
@@ -195,7 +206,7 @@ def run():
    swipe(False)
   raise AssertionError('top of home not found')
  top()
- tap('home_set_limits',3)
+ tap('home_set_limits',7)
  tr=ui()
  if node(tr,'home_set_limits') is not None:tr=ui()
  snap('15-limits',tr)
