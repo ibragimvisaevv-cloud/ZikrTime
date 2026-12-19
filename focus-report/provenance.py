@@ -1,6 +1,6 @@
 """Assemble evidence. This does not start Android or contact the app."""
 from pathlib import Path
-import csv, json, html, collections, sys, hashlib, re
+import csv, json, html, collections, sys, hashlib, re, struct
 from xml.etree import ElementTree as ET
 root=Path(sys.argv[1])
 groups=sorted(p for p in root.iterdir() if p.is_dir() and (p/'isolation.jsonl').is_file())
@@ -8,13 +8,14 @@ html0=['''<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewp
 <style>body{margin:auto;padding:3vw;background:#f8f6f1;max-width:1120px;color:#143233;font:16px/1.5 system-ui,sans-serif}h1{font-size:clamp(28px,5vw,62px);letter-spacing:-.04em;margin-bottom:8px}article{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:18px}article a{background:#fff;padding:6px;border-radius:12px;overflow-wrap:anywhere;font-size:13px}a{color:#0a7068;text-underline-offset:3px}img{width:100%;height:auto;border-radius:9px}hr{border:none;border-top:1px solid #c0cccc}nav{display:flex;flex-wrap:wrap;gap:14px;padding-block:16px}summary{cursor:pointer;color:#0a7068;margin-block:12px}code{overflow-wrap:anywhere}table{width:100%;border-collapse:collapse;font-size:14px}td{padding:10px;border-bottom:1px solid #d5dad6}.warning{color:#8f2f28}.success{color:#006852}</style><h1>ZikrTime · Лимиты</h1>
 <p>Android 15 · подписанная версия 0.8.28 (58) · одноразовые профили Грозного без доступа к сети.</p>
 <p>Два выбранных приложения Fixture blue и Fixture green делят лимит. Fixture control не выбрано. Для просмотра откройте нужный фрагмент и нажмите на кадр. Подробные результаты с фактическим временем доступны в журнале каждого устройства.</p>
-<nav><a href="checks.csv">Реестр проверок CSV</a><a href="events.csv">Журнал событий CSV</a><a href="runs.csv">Версии и задания GitHub</a></nav>
+<nav><a href="checks.csv">Реестр проверок CSV</a><a href="events.csv">Журнал событий CSV</a><a href="runs.csv">Версии и задания GitHub</a><a href="frames.csv">Размеры кадров</a></nav>
 <p>Все устройства созданы с пустым хранилищем. Профиль «Разрешения через настройки Android» проверяет нажатия в системных окнах. Для остальных сценариев права выдаются средствами Android на эмуляторе. Устройство принимает команды по ADB, у приложения нет выхода в интернет. Проверки работают без доступа к хранилищу ZikrTime. Подпись проверена до установки. Хэш установленного файла сверен с исходным.</p>
 <p>Один режим использует службу специальных возможностей, другой работает с разрешением на показ поверх окон. Во время выгрузки дерева UI Automator Android может временно отсоединить службу. Для проверки показаны отдельные кадры до, во время и после выгрузки.</p>''']
 esc=html.escape
 csvrows=[]
 coverage=[]
 verifyjob=[]
+frames=[]
 hashes=set()
 known='fc1c65dec3d69679f89a8a351f3c7ce95bb09407bda861cd1e9c1adcb9b69bc5'
 for folder in groups:
@@ -74,6 +75,12 @@ for folder in groups:
   check('Повторный предел 20 минут',any(s.count('20 мин')>=2 for s in words('18-bonus-exhausted')),'18-bonus-exhausted.xml',complete)
   pic('Ограничение повторно применяется к первому приложению','19-exhausted-again')
   check('Запись прохождения викторины', (folder/'round.mp4').is_file() and (folder/'round.mp4').stat().st_size>10000,'round.mp4',False)
+ if tag=='signed-continuity-overlay':
+  check('После первой остановки тот же вопрос с ответом',any(v['index']==1 and v['same'] for v in by('restored')),'restored-1.xml',complete)
+  check('После третьего ответа восстановление до нажатия «Завершить»',any(v['index']==3 and v['same'] for v in by('restored')),'restored-3.xml',complete)
+  check('Один результат на 10 минут',len(by('credited'))==1 and any('10 мин' in z for z in words('receipt')),'receipt.xml',complete)
+  check('Смена конфигурации и возврат в портретную ориентацию',len(set(yt('configuration','root')))==2,'rotation-1.xml, rotation-0.xml',complete)
+  check('Одна надбавка до и после холодного старта',len(by('continuity-balance'))==2 and all('заработано сегодня +10 мин' in d for d in yt('continuity-balance','value')),'balance-before-stop.xml, balance-after-stop.xml',complete)
  if tag.startswith('signed-pauses-'):
   pic('Длительность паузы на намаз','06-zuhr-settings')
   pic('Время до зухра, учебное приложение доступно','07-before-dhuhr')
@@ -92,10 +99,16 @@ for folder in groups:
    check('Переключение через системную панель '+op,any(e['action']=='user-grant' and e['op']==op and 'allow' in e['verified'] for e in events),'native-'+op+'-result.png, events.json',complete)
   pic('Открытие пояснения о службе','disclosure')
  if tag=='signed-settings-a11y':
+  validation.append('На трёх снимках до, во время и после команды выгрузки видно «Настройка завершена». В XML при этом временно появляется «Защита не активна». В этом состоянии учитывайте фактическую блокировку и видимый экран.')
   for phase in ('before','during','after'):pic('Состояние службы и подписи · '+phase,'probe-0-'+phase)
  check('Сценарий закончен',complete,'events.json · complete',False)
  for item in events:
   kind=item['action']
+  if kind=='restored':validation.append(f"Вопрос № {item['index']} восстановлен после остановки процесса вместе с ответом.")
+  if kind=='disabled-by-android-after-force-stop':
+   validation.append('После принудительной остановки Android очистил разрешение службы специальных возможностей. Панель показала «Нужны разрешения телефона». Баланс +10 сохранился. Для проверки второго лимита служба была включена повторно средствами Android на эмуляторе.')
+   check('Предупреждение при потере разрешения после остановки процесса',any('Нужны разрешения телефона' in z for z in words('15-after-force-stop')),'15-after-force-stop.xml',complete)
+   check('Автоматическое возобновление работы службы специальных возможностей после принудительной остановки',False,'events.json · disabled-by-android-after-force-stop',False)
   if kind=='signed-round':
    assert sections['question']==sections['response']==4 and sections['balance']>=2 and sections['award']==1
    assert yt('response','expectedRight')==[False,True,True,True]
@@ -106,7 +119,7 @@ for folder in groups:
   if kind=='strict-expired':validation.append(f"Минута в строгом режиме. Прошло {item['elapsed']} с, включая переключение на контрольное приложение.")
   if kind=='failed':validation.append('Проверить место остановки в журнале событий и в failure.png.')
   csvrows.append([tag,kind,item['t'],json.dumps(item,ensure_ascii=False)])
- labels={'signed-focus-a11y':'Блокировка через службу специальных возможностей','signed-focus-overlay':'Блокировка поверх окон','signed-settings-overlay':'Разрешения через настройки Android','signed-settings-a11y':'Влияние UI Automator на службу','signed-pauses-overlay':'Намаз и осмысленная пауза'}
+ labels={'signed-continuity-overlay':'Сохранение ответа и защита от повторного начисления','signed-focus-a11y':'Блокировка через службу специальных возможностей','signed-focus-overlay':'Блокировка поверх окон','signed-settings-overlay':'Разрешения через настройки Android','signed-settings-a11y':'Влияние UI Automator на службу','signed-pauses-overlay':'Намаз и осмысленная пауза'}
  html0.append(f'<hr><h2>{esc(labels.get(tag,tag))}</h2><p>{status} · {max(times):.1f} с · {len(events)} событий</p>')
  html0.extend('<p>'+esc(v)+'</p>' for v in validation)
  html0.append('<nav>')
@@ -119,21 +132,31 @@ for folder in groups:
   html0.append(f'<tr><td>{esc(ttl)}</td><td class="{result}">{state}</td><td>{esc(proof)}</td></tr>')
  html0.append('</table></details><details><summary>Посмотреть кадры</summary><article>')
  used=set()
- for e in events:
-  if e['action']!='screen':continue
+ # A repeated locator capture has the same file name; only the last capture survives.
+ latest={e['name']:e for e in events if e['action']=='screen'}
+ for e in sorted(latest.values(),key=lambda d:d['t']):
   name=e['name'];fn=folder/(name+'.png')
   if not fn.is_file() or fn in used:continue
   used.add(fn)
+  with fn.open('rb') as png:
+   first=png.read(24)
+  assert first[:4]==b'\x89PNG',fn
+  width,height=struct.unpack('>II',first[16:24])
+  frames.append([tag,name,e['t'],width,height,fn.stat().st_size])
   ref=f'{tag}/{name}.png'
   html0.append(f'<a href="{ref}"><img loading="lazy" alt="{name}" src="{ref}">{e["t"]:.1f} с · {name}</a>')
  html0.append('</article></details>')
  print(tag,status,max(times),len(used),validation)
- for name in ['probe-0-before','probe-0-during','probe-0-after','07-settings-restored-before-dump','07-settings-restored-during-dump','14-balance-before-dump','14-balance-during-dump','failure']:
+ for name in ['probe-0-before','probe-0-during','probe-0-after','07-settings-restored-before-dump','07-settings-restored-during-dump','14-balance-before-dump','14-balance-during-dump','15-after-force-stop-before-dump','failure']:
+  if tag not in ('signed-focus-a11y','signed-settings-a11y') and name!='failure':continue
   file=folder/(name+'.png')
   if not file.exists():continue
   import subprocess as sp, base64
   data=sp.check_output(['java','-Djava.awt.headless=true','-cp','focus-report','Thumb',str(file)])
   print('PAIR',tag,name,base64.b64encode(data).decode())
+with (root/'frames.csv').open('w',encoding='utf-8-sig',newline='') as f:
+ w=csv.writer(f);w.writerow(['Профиль','Кадр','Секунды','Ширина','Высота','Байты']);w.writerows(frames)
+print('SIZES',collections.Counter((x[0],x[3],x[4]) for x in frames))
 assert len(hashes)==1,hashes
 with (root/'events.csv').open('w',encoding='utf-8-sig',newline='') as f:
  w=csv.writer(f);w.writerow(['Профиль','Событие','Секунды','Данные']);w.writerows(csvrows)
