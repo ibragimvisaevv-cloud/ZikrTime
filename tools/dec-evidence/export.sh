@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Export a synthetic evidence subset on the test branch. All raw logs, PNGs, APKs remain in Actions.
+# Export a synthetic evidence subset on the test branch. Raw logs, full PNGs and APKs remain in Actions.
 set -euo pipefail
 job="$1"
 source="$2"
@@ -14,7 +14,12 @@ for f in "$in"/pin-*.xml "$in"/failed-*.xml; do
   grep -Eo '(resource-id|content-desc|text|package)="[^"]+"' "$f" | grep -v '=""' | sort -u >"$out/$(basename "$f").labels.txt" || true
 done
 grep -hE '(ZikrWidgets|FATAL EXCEPTION|Exception: |E AndroidRuntime:)' "$in"/{crashes,widget-errors}.txt | head -80 > "$out/problems.txt" || true
-if [ -d "$in/screens" ]; then
+if [ -s "$in/prayer-boundary.mp4" ]; then
+  # The Android screenrecord command records this synthetic launcher surface without audio.
+  cp "$in/prayer-boundary.mp4" "$out/"
+fi
+if [ -s "$in/source-states.json" ]; then cp "$in/source-states.json" "$out/"; fi
+if [ "$job" != 50538723754 ] && [ -d "$in/screens" ]; then
   mkdir -p "$out/screens"
   for image in "$in"/screens/*.png; do
     [ -s "$image" ] || continue
