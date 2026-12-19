@@ -1,4 +1,4 @@
-name: Scene composition and accessibility checks
+name: Scene memory and system bar verification
 on:
   push:
     branches: [ci/dec-scenes]
@@ -15,6 +15,8 @@ jobs:
       matrix:
         include:
           - { name: tablet, api: 34, size: 1600x2560, density: 260, scale: "1.1" }
+          - { name: tall, api: 35, size: 1440x3120, density: 560, scale: "1.0" }
+          - { name: large-type, api: 35, size: 720x1280, density: 320, scale: "1.4" }
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -22,22 +24,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          name: isolated-debug
-          run-id: 50533722652
-          github-token: ${{ github.token }}
-          path: before
       - name: Confirm exact build before comparing
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
           for n in {1..25}; do
-            info=$(gh api repos/${{ github.repository }}/actions/runs/50542845717 --jq '[.head_sha, .status, (.conclusion // "-")] | join(" ")')
+            info=$(gh api repos/${{ github.repository }}/actions/runs/50544594571 --jq '[.head_sha, .status, (.conclusion // "-")] | join(" ")')
             echo "$info"
             read -r sha status outcome <<<"$info"
-            test "$sha" = b6824d6bb2e767c76a63cb99cabfd8960b8796b0
+            test "$sha" = 7bb13fb4b6c2847bac94fba9b30da689697fa97d
             if [ "$status" = completed ]; then test "$outcome" = success; exit 0; fi
             sleep 15
           done
@@ -45,13 +41,12 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: Android-58-debug
-          run-id: 50542845717
+          run-id: 50544594571
           github-token: ${{ github.token }}
           path: after
       - name: KVM and input verification
         run: |
           set -eux
-          (cd before && sha256sum -c debug.sha256)
           sha256sum after/*.apk
           if ! command -v convert >/dev/null; then
             sudo apt-get -qq update
@@ -84,6 +79,7 @@ jobs:
           test -d scene-results || exit 0
           mkdir -p review
           cp scene-results/events.json review/
+          if [ -d scene-results/samples ]; then cp -r scene-results/samples review/; fi
           for d in before after; do
             mkdir -p review/"$d"
             for f in scene-results/"$d"/*.png; do
