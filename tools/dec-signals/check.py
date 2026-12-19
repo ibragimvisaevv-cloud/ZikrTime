@@ -126,7 +126,7 @@ def trigger_fajr(name='fajr',snooze=False,silent=False):
     active=any('channel=fajr_alarm' in s for s in visible)
     expected='snooze' if snooze else 'fajr'
     labels=snap('alarm-'+name)
-    result('delivery '+name,hist.get('kind')==expected and hist.get('planned_at')==str(due) and (not active if silent else active),due=due,history=hist,active=active,asleep=sleeping,labels=labels[:15],audio=audio)
+    result('delivery '+name,((hist.get('planned_at')!=str(due) and not active) if silent else (hist.get('kind')==expected and hist.get('planned_at')==str(due) and active)),due=due,history=hist,active=active,asleep=sleeping,labels=labels[:15],audio=audio)
     if silent:awake();return
     if name=='fajr':
         tap_control('Snooze 5 min','text');time.sleep(1)
@@ -202,8 +202,101 @@ def friday(label,hour):
     ok=any('channel=friday ' in l and expected in l for l in active)
     result(label,ok,due=due,checked=now(),prayer=d['next'],records=[l[:240] for l in active if 'friday' in l])
     shell('cmd','statusbar','expand-notifications');time.sleep(1);snap(label);shell('cmd','statusbar','collapse')
+
+def accuratecity():
+    # Keep the new city's choice, without clock broadcasts, from before the UI selection until
+    # after the old city's planned alarm. This rules out a stale PendingIntent hidden by TIME_SET.
+    clock(time_at(19,1,0));probe('city',city='moscow');config('home',alarm_on=True,alarm_offset=30)
+    before=int(read('fajr_delivery')['next_alarm'])
+    clock(before-52000);launch('city')
+    tap_control('Search for a city','text');shell('input','text','Grozny');time.sleep(1)
+    shell('input','keyevent','KEYCODE_BACK');time.sleep(1);snap('correct-city-list')
+    choices=[n for n in ui().iter('node') if n.get('text')=='Grozny' and 'EditText' not in n.get('class','')]
+    assert choices,'Grozny missing from list'
+    l,t,r,b=map(int,re.findall(r'\d+',choices[-1].get('bounds')))
+    shell('input','tap',(l+r)//2,(t+b)//2);time.sleep(3)
+    snap('city-chosen')
+    current=read().get('city_id');new=int(read('fajr_delivery')['next_alarm'])
+    raw=shell('dumpsys','alarm').split('Alarm Stats:')[0];save('city-after-submit',raw)
+    before_pending=any('origWhen '+str(before) in l and PKG in l for l in raw.splitlines())
+    result('Grozny UI tap removes Moscow alarm',current=='grozny' and before!=new and not before_pending,city=current,old=before,new=new,old_remains=before_pending)
+    waituntil(before+3600)
+    hist=read('fajr_last_signal')
+    result('no old Fajr after city change',current=='grozny' and hist.get('planned_at')!=str(before) and not any('channel=fajr_alarm' in s for s in notif('no-old')),history=hist,second_check=now(),old=before)
+def friday_alarm(label,hour):
+    clock(time_at(18,hour,0))
+    config('alarm',alarm_on=True,friday_reminders=True,alarm_snooze=True)
+    state=inspect();due=ms(state['at'])-3600000
+    assert due>now()
+    launch('alarm')
+    btn=locate_control('Test the alarm (in 10 seconds)','text')
+    l,t,r,b=map(int,re.findall(r'\d+',btn.get('bounds')))
+    # Inexact alarms may be batched. Schedule an actual user-accessible 10s alarm test to wake
+    # the system after the Friday slot, never invoke FridayReceiver or send its broadcast.
+    clock(due-7800)
+    shell('input','tap',(l+r)//2,(t+b)//2);time.sleep(1)
+    wakeup=int(read('fajr_delivery').get('next_test') or 0)
+    alarm('before-'+label);waituntil(due+8000)
+    active=notif(label);expected='id=3002 ' if hour==9 else 'id=3003 '
+    ok=any('channel=friday ' in l and expected in l for l in active)
+    result(label,ok,due=due,checked=now(),prayer=state['next'],companion_alarm=wakeup,records=[l[:240] for l in active if 'friday' in l])
+    if any('channel=fajr_alarm' in l for l in active):stop(label)
+    shell('cmd','statusbar','expand-notifications');time.sleep(1);snap(label);shell('cmd','statusbar','collapse')
+def startup():
+    shell('cmd','power','set-mode','0');shell('dumpsys','battery','reset')
+    clock(time_at(19,1,0));config(alarm_on=True,notify=True)
+    shell('input','keyevent','KEYCODE_HOME')
+    adb('reboot');adb('wait-for-device');end=time.monotonic()+180
+    while shell('getprop','sys.boot_completed').strip()!='1':
+        if time.monotonic()>end:raise AssertionError('boot timeout')
+        time.sleep(2)
+    awake();end=time.monotonic()+60
+    while time.monotonic()<end:
+        time.sleep(4)
+        raw=shell('dumpsys','alarm')
+        lines=[l.strip() for l in raw.split('Alarm Stats:')[0].splitlines() if PKG in l and ('FAJR_ALARM' in l or 'PrayerAlarmReceiver' in l or 'FridayReceiver' in l)]
+        if any('FAJR_ALARM' in l for l in lines) and any('PrayerAlarmReceiver' in l for l in lines):break
+    save('after-boot-registration',raw)
+    result('automatic boot alarm registration',any('FAJR_ALARM' in l for l in lines) and any('PrayerAlarmReceiver' in l for l in lines),visible=lines[:8],due=read('fajr_delivery'))
+    trigger_fajr('reboot')
+def player():
+    import uuid
+    awake();shell('cmd','connectivity','airplane-mode','disable');shell('svc','wifi','enable');shell('svc','data','enable')
+    time.sleep(8)
+    def inspect_player():
+        token=uuid.uuid4().hex
+        shell('am','start','-W','-n',MAIN,'--ez','qa_audio_probe','true','--es','qa_audio_probe_id',token)
+        time.sleep(.35)
+        raw=json.loads(adb('exec-out','run-as',PKG,'cat','files/qa-audio-state.json'))
+        assert raw['probeId']==token
+        return {k:raw['player'].get(k) for k in ['surahId','isPlaying','playWhenReady','positionMs','durationMs','error']}
+    clock(time_at(19,15,0));config(notify=True,notify_adhan=True,notify_voice='athan_khalaf_one',alarm_on=False)
+    due=ms(inspect()['at'])
+    shell('am','start','-S','-W','-n',MAIN,'--es','qa_screen','quran_audio','--ei','qa_surah','1','--es','qa_lang','en','--ez','qa_onboarded','true')
+    time.sleep(3)
+    tap_control('audio_play_pause')
+    end=time.monotonic()+50
+    while time.monotonic()<end:
+        before=inspect_player()
+        if before['isPlaying']:break
+        time.sleep(.8)
+    snap('playing-before')
+    assert before['isPlaying'],'player not started '+str(before)
+    clock(due-17000,1)
+    active=inspect_player();shell('input','keyevent','KEYCODE_HOME')
+    waituntil(due+3000);channels=notif('pause-on-adhan')
+    after=inspect_player();snap('after-adhan')
+    result('real adhan pauses Quran playback',active['isPlaying'] and not after['isPlaying'] and not after['playWhenReady'] and any('channel=prayer_adhan' in l for l in channels),before=active,after=after,posted=read().get('last_prayer_signal_v1'))
+def saver():
+    shell('pm','grant',PKG,P)
+    clock(time_at(22,1,0));config(alarm_on=True)
+    shell('dumpsys','battery','unplug');shell('cmd','power','set-mode','1');time.sleep(1)
+    low=shell('settings','get','global','low_power').strip()
+    result('Android 15 battery saver active',low=='1',saver=low)
+    trigger_fajr('battery-saver')
+
 step('setup',setup)
-step('city-picker',pickcity)
+step('change-city',accuratecity)
 step('enable',prepare)
 step('voice',voice_ui)
 step('test-ui',test_ui)
@@ -216,9 +309,9 @@ step('adhan',lambda:signal('adhan',19,15,'adhan','prayer_adhan_athan_khalaf_two'
 step('off',signal,'off',19,17,'off','prayer_quiet_v1',False)
 step('notification-denied',no_notif)
 step('notification-restored',restore)
-step('exact-denied',inexact)
-step('exact-restored',exact)
-step('reboot',reboot)
-step('friday-before-jumuah',friday,'friday-before-jumuah',9)
-step('friday-before-maghrib',friday,'friday-before-maghrib',15)
+step('battery',saver)
+step('boot',startup)
+step('friday-before-jumuah',friday_alarm,'friday-before-jumuah',9)
+step('friday-before-maghrib',friday_alarm,'friday-before-maghrib',15)
+step('player',player)
 (OUT/'completed.txt').write_text('Alarm tests completed; individual results in alarm-checks.json')

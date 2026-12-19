@@ -175,16 +175,40 @@ def pages(label):
     probe('wallpaper',theme=label);show_provider(C)
     for i in range(4):
         snap(label+'-desktop-'+str(i));page_swipe()
+
+def roundtrip(target):
+    put_pref('tasbih_count','int',str(target-1));put_pref('tasbih_target','int',str(target))
+    probe('refresh')
+    p='TasbihWidget'
+    r=show_provider(p);click(find_control(r,'w_count'))
+    time.sleep(1);r=snap('round-'+str(target))
+    visible=find_control(r,'w_count').get('text')
+    check('completed '+str(target)+' remains visible',visible==str(target) and int(prefs().get('tasbih_count','0'))==target)
+    shell('am','start','-W','-n',PKG+'/.MainActivity','--es','qa_screen','tasbih','--es','qa_lang','ru','--ez','qa_onboarded','true')
+    time.sleep(4);r=snap('shared-counter-'+str(target))
+    total=find_control(r,'tasbih_total_value')
+    check('app shows widget count '+str(target),total is not None and str(target) in total.get('text',''))
+    tap_control('tasbih_reset');tap_control('tasbih_reset_cancel')
+    check('cancel reset '+str(target),int(prefs().get('tasbih_count','0'))==target)
+    tap_control('tasbih_reset');tap_control('tasbih_reset_confirm');time.sleep(1)
+    r=show_provider(p);snap('app-reset-'+str(target))
+    check('widget reflects app reset '+str(target),find_control(r,'w_count').get('text')=='0' and int(prefs().get('tasbih_count','0'))==0)
+
 step('start',start)
-for p in ['TasbihWidget','ScreenTimeWidget',C,W,Q,T]:
+for p in [C,W,Q,T,'TasbihWidget','ScreenTimeWidget']:
     step('install-'+p,foreground_pin,p)
     step('light-'+p,show,p,p+'-light')
     step('dark-'+p,night,p)
 record('all-bound',data())
 step('dark-wall',pages,'dark')
+set_time(dt.datetime(2026,12,19,21,tzinfo=dt.timezone(dt.timedelta(hours=3))))
+step('tomorrow-row',show,W,'wide-next-day')
+step('tomorrow-square',show,Q,'square-next-day')
+set_time(dt.datetime(2026,12,19,10,tzinfo=dt.timezone(dt.timedelta(hours=3))))
 step('light-wall',pages,'light')
 step('changers',boundaries)
 step('tasbih',tasbih)
+for target in [33,99]:step('round-'+str(target),roundtrip,target)
 step('grid',grid)
 step('taps',taps)
 step('upgrade',upgrade)
