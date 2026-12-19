@@ -133,7 +133,18 @@ def run():
  else:
   see('11-settings','prayer_regional_mode')
  back()
- tap('home_quran_open',7)
+ for _ in range(5):
+  tree=ui()
+  if node(tree,'home_change_city') is not None and node(tree,'home_quran_open') is not None:break
+  swipe(False)
+ snap('13-top',ui())
+ tap('home_quran_listen',-3)
+ see('13-audio','audio_screen')
+ tap('audio_storage_open')
+ snap('13-storage',ui())
+ back()
+ back()
+ tap('home_quran_open',-7)
  see('14-quran','quran_index_list')
  tap('quran_surah_1',6)
  see('15-reader','quran_tools')

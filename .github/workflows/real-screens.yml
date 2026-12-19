@@ -28,7 +28,7 @@ jobs:
           if [[ "${{ matrix.code }}" == 57 ]]; then
             gh run download 44958811949 -n ZikrTime-signed-apk-57 -D fetched
           else
-            gh run download 50540974833 -n Android-58-debug -D fetched
+            gh run download 50544594571 -n Android-58-debug -D fetched
           fi
           cp "$(find fetched -name '*.apk' -print -quit)" target.apk
           sha256sum target.apk
@@ -46,6 +46,7 @@ jobs:
           emulator-options: -skin ${{ matrix.size }} -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
           disable-animations: true
           script: |
+            bash tools/verification/network.sh
             adb install -r target.apk
             python3 tools/verification/launch.py ${{ matrix.size }} ${{ matrix.dpi }} ${{ matrix.scale }} ${{ matrix.dark }} ${{ matrix.code }}
       - if: always()
