@@ -1,0 +1,40 @@
+name: List Android and iOS audit evidence
+on:
+  push:
+    branches: [ci/dec-records]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Record workflow versions, outcomes and artifacts only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir metadata
+          gh run list --repo "$GITHUB_REPOSITORY" -L 600 --created '>=2026-12-19' --json name,headSha,headBranch,databaseId,conclusion,startedAt,updatedAt,url > metadata/runs.json
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --jq '.artifacts[]|select(.created_at>="2026-12-19T20:01:00Z")|[.workflow_run.id,.name,.id,.size_in_bytes,.digest,.expires_at]|@tsv' > metadata/files.tsv
+          python3 - <<'PY'
+          import json, pathlib
+          p=pathlib.Path("metadata")
+          data=json.loads((p/"runs.json").read_text())
+          valid={q["databaseId"]:q for q in data if (q["headBranch"].startswith(("ci/dec-", "ci/audit-","codex/zikrtime-audit-dec")) and q["startedAt"]>="2026-12-19T20:01:00Z")}
+          (p/"runs.json").write_text(json.dumps(list(valid.values()),indent=1))
+          rows=[]
+          for line in (p/'files.tsv').read_text().splitlines():
+           n,name,id,size,sha,expiry=line.split('\t')
+           if int(n) in valid:
+            rows.append(line)
+            branch=valid[int(n)]['headBranch']
+            print("FILE",n,branch,name,id,size)
+          (p/'files.tsv').write_text('\n'.join(rows)+'\n')
+          for n,v in valid.items():
+           print('CHECKS',n,v['headBranch'],v['conclusion'],v['name'])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: index
+          path: metadata
