@@ -1,0 +1,69 @@
+name: Check the opt-in public calendar exporter against Grozny 2026
+on:
+  push:
+    branches: [ci/dec-calendar-export-proof]
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Opt-in once for a single city, read-only public data
+        env:
+          ZIKR_PRAYER_EXPORT_CITIES: grozny
+          ZIKR_PRAYER_EXPORT_YEAR: "2026"
+          ZIKR_PRAYER_EXPORT_FILE: ${{ github.workspace }}/checks/grozny-assolat.tsv
+        run: |
+          set -euo pipefail
+          mkdir checks
+          date --utc -Iseconds > checks/time.txt
+          bash gradlew :app:testDebugUnitTest --tests com.zikrtime.app.prayer.RegionalCalendarExportTest --console=plain
+          python3 - <<'PY'
+          import datetime as dt,csv,xml.etree.ElementTree as ET
+          from pathlib import Path
+          t=ET.parse(next(Path("app/build/test-results/testDebugUnitTest").glob('TEST*RegionalCalendarExportTest.xml'))).getroot()
+          assert t.get('tests')=='1' and t.get('skipped')=='0' and t.get('errors')=='0' and t.get('failures')=='0'
+          def rows(files):
+              res={}
+              for f in files:
+                  for line in f.read_text(encoding="utf-8-sig").splitlines():
+                      x=line.split('\t')
+                      if x[0]!='grozny' or not x[1].startswith('2026-'):continue
+                      assert len(x)==8 and x[1] not in res
+                      res[x[1]]=x[2:]
+              return res
+          api=rows([Path('checks/grozny-assolat.tsv')])
+          primary=rows(Path('app/src/main/assets/prayer').glob('*.tsv'))
+          assert len(api)==365 and api.keys()==primary.keys()
+          assert primary['2026-12-19']=='06:03 07:23 12:30 14:23 16:26 17:55'.split()
+          changed=[]
+          with open('checks/compare.csv','w',encoding='utf-8-sig',newline='') as fp:
+              w=csv.writer(fp)
+              w.writerow(['date','primary','api','differences'])
+              for day in sorted(api):
+                  diff=[key for key,a,p in zip('fajr sunrise dhuhr asr maghrib isha'.split(),api[day],primary[day]) if a!=p]
+                  w.writerow([day,' '.join(primary[day]),' '.join(api[day]),' '.join(diff)])
+                  if diff:
+                      changed.append(day)
+                      if len(changed)<12:print('DIFFERENCE',day,primary[day],api[day])
+          print('COMPARED',len(api),'DIFFERENT',len(changed))
+          PY
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZikrTime-calendar-export
+          path: |
+            checks
+            app/build/test-results/testDebugUnitTest/TEST*.xml
+          retention-days: 90
