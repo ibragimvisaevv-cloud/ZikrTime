@@ -19,6 +19,7 @@ jobs:
             app/src/main
             evidence104
             tools/verification
+            audit-dec/results/assetreview
       - name: Read the supplemental placement fixtures
         uses: actions/checkout@v4
         with:
@@ -32,6 +33,9 @@ jobs:
         run: |
           set -euo pipefail
           gh run download 50551470003 -n asset-review-75-final -D package
+          gh run download 50544588918 -n synthetic-store -D shop
+          mkdir -p package/synthetic
+          cp shop/ci-out/catalog/{03-product,03-product-2}.png package/synthetic/
           cp -a evidence104 package/
           cp -a supplemental/placements package/
           python3 -m pip install --quiet Pillow
@@ -61,7 +65,7 @@ jobs:
       - name: Archive graphics with original sources and captures
         uses: actions/upload-artifact@v4
         with:
-          name: ZikrTime-Android-Images-104
+          name: ZikrTime-Android-Images-104-plus
           path: package/
           retention-days: 30
           if-no-files-found: error
