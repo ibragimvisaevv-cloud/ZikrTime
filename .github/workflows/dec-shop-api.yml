@@ -1,0 +1,39 @@
+name: Offline tests for seller and publication retries
+on:
+  push:
+    branches: [ci/dec-shop-api]
+    paths: ['shop-bot/**', 'tools/ci/shop_replay.cjs', '.github/workflows/dec-shop-api.yml']
+permissions:
+  contents: read
+jobs:
+  cabinet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Bot, API, moderation and offline checkout regressions
+        run: |
+          set -eu
+          node --check shop-bot/miniapp/app.js
+          for test in test_bot test_miniapi test_catalog_delivery test_community test_acquiring test_robokassa test_feedback; do
+            python3 -c "import runpy,socket,sys; sys.path.insert(0,'shop-bot');  socket.socket.connect = lambda *a: (_ for _ in ()).throw(AssertionError('Network disabled'));runpy.run_path('shop-bot/$test.py',run_name='__main__')"
+          done
+      - name: Exercise local seller site and Mini App against in-memory storage
+        env:
+          NODE_PATH: ${{ runner.temp }}/browser/node_modules
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" playwright@1.58.2
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install chromium
+          node tools/ci/shop_replay.cjs
+          node tools/ci/miniapp_design_check.cjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: isolated-shop-api
+          path: ci-out/
+          retention-days: 30

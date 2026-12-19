@@ -629,6 +629,18 @@ class ReviewsMixin:
         text = " ".join(str(d.get("text") or "").split())[:600]
         name = " ".join(str(d.get("name") or "").split())[:40]
         device = re.sub(r"[^\w-]", "", str(d.get("device") or ""))[:40] or "anon"
+        # A retry may arrive after the object was consumed or already approved.
+        # Treat the install, target and client's request ID as one delivery.
+        request = str(d.get("request_id") or "")
+        receipt = None
+        if request and re.fullmatch(r"[a-zA-Z0-9_-]{12,80}", request):
+            now = int(time.time())
+            receipts = self.db.get("review_receipts", {})
+            receipt = f"{device}:{target}:{request}"
+            if receipts.get(receipt, 0) > now:
+                return None
+            if len(receipts) >= 128:
+                self.db["review_receipts"] = {k: v for k, v in receipts.items() if v > now}
         # Не больше 5 отзывов в сутки с одного телефона
         today = time.strftime("%Y-%m-%d")
         rl = {k: v for k, v in self.db.get("review_rl", {}).items() if k.endswith(today)}
@@ -636,6 +648,8 @@ class ReviewsMixin:
         if rl.get(key, 0) >= 5:
             self.db["review_rl"] = rl
             return None
+        if receipt:
+            self.db.setdefault("review_receipts", {})[receipt] = now + 7 * 86400
         rl[key] = rl.get(key, 0) + 1
         self.db["review_rl"] = rl
         return {"id": new_id("r"), "target": target, "r": rating, "t": text, "n": name, "d": int(time.time()), "device": device}
@@ -711,9 +725,16 @@ class ReviewsMixin:
             }
         return {"version": 1, "updated": int(time.time()), "upload": self.upload_form(), "reviews": out}
 
-    def write_reviews(self, built=None):
+    def write_reviews(self, built=None, db_snapshot=None):
         data = json.dumps(built or self.build_reviews(), ensure_ascii=False, separators=(",", ":")).encode()
-        self.st.put("reviews.json", data, "application/json; charset=utf-8", cache="public, max-age=60")
+        conditions = {}
+        if db_snapshot is not None and hasattr(self.st, "get_tagged") and hasattr(self.data, "get_tagged"):
+            _, tag = self.st.get_tagged("reviews.json")
+            if self.data.get(DB_KEY) != db_snapshot:
+                # The newer DB writer inherited the pending publication.
+                return
+            conditions = {"if_match": tag} if tag else {"if_none_match": True}
+        self.st.put("reviews.json", data, "application/json; charset=utf-8", cache="public, max-age=60", **conditions)
 
     def cron(self, force=False):
         """Раз в несколько минут (GitHub Actions): новые отзывы — владельцу; форма загрузки — свежая."""
@@ -866,7 +887,7 @@ class Bot(FeedbackMixin, PlacesMixin, ReviewsMixin, PromoMixin):
                     seller["status"] = "approved"
                     self.changed(seller)
         self.places_dirty = False
-        self.reviews_dirty = False
+        self.reviews_dirty = bool(self.db.get("reviews_publish_pending"))
         self.delete_after_save = []
         # Сообщения, отложенные функцией в Яндексе: отправим после сохранения
         self.outbox_out = []
@@ -880,6 +901,7 @@ class Bot(FeedbackMixin, PlacesMixin, ReviewsMixin, PromoMixin):
     def save(self):
         """Сначала база (условная запись: если её успели изменить — Conflict, всё повторяем), потом файлы для приложения."""
         if self.reviews_dirty:
+            self.db["reviews_publish_pending"] = True
             self.reviews_data = self.build_reviews()  # здесь же обновляется upload_at в базе
         if self.catalog_dirty:
             # If catalog upload fails after the DB commit, the next request must
@@ -901,14 +923,18 @@ class Bot(FeedbackMixin, PlacesMixin, ReviewsMixin, PromoMixin):
         self.delete_after_save = []
         if self.catalog_dirty:
             self.write_catalog()
-            # Clear the retry flag only on the exact DB snapshot we committed.
+        if self.reviews_dirty:
+            self.write_reviews(self.reviews_data, db_snapshot=body)
+        if self.catalog_dirty or self.reviews_dirty:
+            # Only clear flags for the exact snapshot after both uploads succeed.
             # A newer writer owns its own flag and publication.
             if hasattr(self.data, "get_tagged"):
                 current, tag = self.data.get_tagged(DB_KEY)
             else:
                 current, tag = self.data.get(DB_KEY), None
             if current == body:
-                del self.db["catalog_publish_pending"]
+                self.db.pop("catalog_publish_pending", None)
+                self.db.pop("reviews_publish_pending", None)
                 try:
                     self.data.put(DB_KEY, json.dumps(self.db, ensure_ascii=False).encode(), "application/json",
                                   **({"if_match": tag} if tag else {}))
@@ -916,8 +942,6 @@ class Bot(FeedbackMixin, PlacesMixin, ReviewsMixin, PromoMixin):
                     pass
         if self.places_dirty:
             self.write_places()
-        if self.reviews_dirty:
-            self.write_reviews(self.reviews_data)
         # Отправка сообщений — только когда всё сохранено
         if isinstance(self.tg, BufferedTelegram):
             for method, params in self.outbox_out:

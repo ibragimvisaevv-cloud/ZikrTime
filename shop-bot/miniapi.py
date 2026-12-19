@@ -138,7 +138,8 @@ def moderation(bot):
 
 def text(v, limit, required=False, what="поле"):
     v = " ".join(str(v or "").split()) if limit < 200 else str(v or "").strip()
-    v = v[:limit]
+    if len(v) > limit:
+        raise ApiError(f"В поле «{what}» не больше {limit} символов")
     if required and len(v) < 2:
         raise ApiError(f"Заполните {what}")
     return v
@@ -152,6 +153,8 @@ def image_path(v):
 
 
 def seller_fields(f):
+    if not isinstance(f, dict) or not isinstance(f.get("category", ""), str):
+        raise ApiError("Проверьте данные компании")
     out = {
         "name": text(f.get("name"), 60, True, "название"),
         "category": f.get("category") if f.get("category") in CAT_BY_ID else "other",
@@ -175,6 +178,12 @@ def seller_fields(f):
 
 
 def product_fields(f):
+    if not isinstance(f, dict):
+        raise ApiError("Проверьте данные товара")
+    images = f.get("images", [])
+    if not isinstance(images, list) or len(images) > MAX_PHOTOS:
+        raise ApiError(f"Для товара можно добавить не больше {MAX_PHOTOS} фотографий")
+
     def price(v):
         if v in (None, ""):
             return None
@@ -182,7 +191,7 @@ def product_fields(f):
         if p is None:
             raise ApiError("Цена: только число")
         return p
-    images = [image_path(x) for x in (f.get("images") or [])][:MAX_PHOTOS]
+    images = [image_path(x) for x in images]
     return {
         "title": text(f.get("title"), 80, True, "название товара"),
         "price": price(f.get("price")),
@@ -207,6 +216,35 @@ def admin_only(bot, uid):
 
 # ---------------------------------------------------------------- действия
 
+def delivery_receipt(bot, uid, req, scope, rows, fields):
+    """Deduplicate a form submission, including a retry after the private commit.
+    The client reuses one request_id for the life of a form. Previous clients
+    may omit it. Receipts stay private, expire after seven days and do not hold
+    customer input. Removed rows must not be re-created by a delayed request.
+    """
+    if "request_id" not in req:
+        return None, None
+    now = int(time.time())
+    key = f"{uid}:{scope}:{community.request_nonce(req)}"
+    records = bot.db.get("shop_create_receipts", {})
+    record = records.get(key)
+    if record and record["until"] > now:
+        current = rows.get(record["id"])
+        if current is None or any(current.get(k) != v for k, v in fields.items()):
+            raise ApiError("Данные уже сохранялись. Откройте список и проверьте карточку перед изменением.", 409)
+        return current, None
+    if len(records) >= 128:
+        bot.db["shop_create_receipts"] = {k: v for k, v in records.items() if v["until"] > now}
+    return None, key
+
+
+def record_delivery(bot, key, item_id):
+    if key:
+        bot.db.setdefault("shop_create_receipts", {})[key] = {
+            "id": item_id, "until": int(time.time()) + 7 * 86400,
+        }
+
+
 def act_seller_save(bot, uid, req):
     f = seller_fields(req.get("fields") or {})
     sid = req.get("sid")
@@ -215,6 +253,9 @@ def act_seller_save(bot, uid, req):
         s.update(f)
         bot.after_seller_edit(uid, s, "данные компании (кабинет)")
         return {"seller": seller_out(bot, s)}
+    existing, receipt = delivery_receipt(bot, uid, req, "seller", bot.db["sellers"], f)
+    if existing is not None:
+        return {"seller": seller_out(bot, own_seller(bot, uid, existing["id"]))}
     if len(bot.my_sellers(uid)) >= MAX_SELLERS_PER_USER and not bot.is_admin(uid):
         raise ApiError(f"Не больше {MAX_SELLERS_PER_USER} компаний на одного продавца")
     sid = new_id("s")
@@ -222,6 +263,7 @@ def act_seller_save(bot, uid, req):
     s = dict(f, id=sid, lat=None, lon=None, **acquiring.new_listing(admin), partner=False,
              owners=[uid], created=time.time(), products={})
     bot.db["sellers"][sid] = s
+    record_delivery(bot, receipt, sid)
     bot.changed(s)
     if not admin:
         bot.notify_admins("🆕 <b>Новая компания на проверку</b> (из кабинета)\n\n" + bot.seller_text(s), bot.moderation_kb(s))
@@ -260,10 +302,14 @@ def act_product_save(bot, uid, req):
         p.update(f)
         what = "товар: " + f["title"]
     else:
+        existing, receipt = delivery_receipt(bot, uid, req, "product:" + s["id"], s["products"], f)
+        if existing is not None:
+            return {"seller": seller_out(bot, s)}
         if len(s["products"]) >= MAX_PRODUCTS:
             raise ApiError(f"Не больше {MAX_PRODUCTS} товаров")
         pid = new_id("p")
         s["products"][pid] = dict(f, id=pid, created=time.time())
+        record_delivery(bot, receipt, pid)
         what = "новый товар: " + f["title"]
     bot.after_seller_edit(uid, s, what)
     return {"seller": seller_out(bot, s)}
@@ -381,7 +427,9 @@ def act_mod_promo(bot, uid, req):
 
 def act_mod_review(bot, uid, req):
     admin_only(bot, uid)
-    bot.moderate_review(uid, "ok" if req.get("do") == "ok" else "no", str(req.get("rid") or ""))
+    if req.get("do") not in ("ok", "no"):
+        raise ApiError("Укажите действие с отзывом")
+    bot.moderate_review(uid, req["do"], str(req.get("rid") or ""))
     return {"moderation": moderation(bot)}
 
 

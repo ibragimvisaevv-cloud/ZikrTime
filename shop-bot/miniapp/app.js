@@ -35,20 +35,28 @@
   async function api(action, data, updateMe = true) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 30000);
-    let res;
+    let res, body;
     try {
-    res = await fetch(API, {
+      res = await fetch(API, {
       method: "POST",
       headers: { "Content-Type": "text/plain" },
       body: JSON.stringify(Object.assign({ action, initData: tg ? tg.initData : "" }, data || {})),
       signal: controller.signal,
     });
+      body = await res.json();
     } catch (error) {
+      if (error instanceof SyntaxError) throw new Error("Сервер прислал неполный ответ. Проверьте форму и повторите попытку.");
       throw new Error(error.name === "AbortError" ? "Сервер отвечает долго. Повторите попытку — форма сохранена." : "Проверьте соединение и повторите попытку.");
     } finally { clearTimeout(timer); }
-    let body = {};
-    try { body = await res.json(); } catch (e) { /* пусто */ }
+    if (!body || typeof body !== "object") throw new Error("Неполный ответ сервера. Повторите попытку.");
     if (!res.ok) throw new Error(body.error || "Нет связи с сервером");
+    if (["product_save", "seller_save"].includes(action) &&
+        (!body.me || !Array.isArray(body.me.sellers) || !body.seller || !body.seller.id))
+      throw new Error("Не удалось подтвердить сохранение. Проверьте форму и повторите попытку.");
+    if (action === "offer_save" && !Array.isArray(body.seller?.offers))
+      throw new Error("Не удалось подтвердить сохранение акции. Повторите попытку.");
+    if (action === "me" && (!body.user || !Array.isArray(body.sellers)))
+      throw new Error("Не удалось загрузить список компаний. Повторите попытку.");
     if (action === "me" && updateMe) me = body;
     else if (body.me) me = body.me;
     return body;
@@ -80,7 +88,7 @@
           resolve(c.toDataURL("image/jpeg", 0.85));
           URL.revokeObjectURL(img.src);
         };
-        img.onerror = () => resolve(null);
+        img.onerror = () => { URL.revokeObjectURL(img.src); toast("Не удалось прочитать фото. Выберите другой файл."); resolve(null); };
         img.src = URL.createObjectURL(file);
       };
       input.click();
@@ -171,7 +179,7 @@
   // ---------------------------------------------------------------- главный экран
   function renderHome() {
     const mod = me.moderation;
-    const modCount = mod ? mod.pending.length + (me.inbox_counts ? me.inbox_counts.places + me.inbox_counts.tickets : 0) : 0;
+    const modCount = mod ? mod.pending.length + (mod.reviews || []).length + (me.inbox_counts ? me.inbox_counts.places + me.inbox_counts.tickets : 0) : 0;
     const tabs = [["overview", "Обзор"], ["mine", "Компании"], ["requests", "Обращения"]];
     if (me.admin) tabs.push(["manage", "Админ"]);
     let html = `<header class="hero"><div class="eyebrow">Зикр-тайм</div><h1>${{overview: "Личный кабинет", mine: "Мои компании", requests: "Предложения и помощь", manage: "Управление"}[tab]}</h1><p>${tab === "overview" ? `Ассаляму алейкум, ${esc(me.user.first_name || "")}!` : tab === "mine" ? "Карточки, товары и продвижение" : tab === "requests" ? "Помогите сделать приложение лучше" : "Заявки и работа приложения"}</p></header>`;
@@ -489,16 +497,21 @@
         <label>Instagram</label><input id="instagram" value="${esc(f.instagram)}" placeholder="shop">
       </div>
       <button class="btn primary" id="save">${submit}</button>`;
-    const read = () => ["name", "category", "city", "description", "address", "phone", "telegram", "instagram"].forEach((k) => f[k] = document.getElementById(k).value);
+    const read = () => {
+      ["name", "category", "city", "description", "address", "phone", "telegram", "instagram"].forEach((k) => f[k] = document.getElementById(k).value);
+      f.whatsapp = document.getElementById("whatsapp").checked;
+    };
     ["cover", "logo"].forEach((k) => document.getElementById(k).onclick = () => run(null, async () => {
       read();
       const url = await upload(s ? s.id : null);
-      if (url) { f[k] = url; toast("Фото загружено"); render(); }
+      if (url && current() === scr) { read(); f[k] = url; toast("Фото загружено"); render(); }
     }));
     document.getElementById("save").onclick = (e) => run(e.target, async () => {
       read();
-      f.whatsapp = document.getElementById("whatsapp").checked;
-      const r = await api("seller_save", { sid: s ? s.id : null, fields: f });
+      const request = { sid: s ? s.id : null, fields: f };
+      if (!s) request.request_id = scr.requestId || (scr.requestId = nonce());
+      const r = await api("seller_save", request);
+      if (current() !== scr) return;
       haptic("success");
       toast(s && s.status !== "rejected" ? "Сохранено" : companyStatus(r.seller.status)[1]);
       stack.pop();
@@ -528,10 +541,13 @@
     const read = () => ["title", "price", "old_price", "unit", "description"].forEach((k) => f[k] = document.getElementById(k).value);
     app.querySelectorAll(".x[data-i]").forEach((x) => x.onclick = (e) => { e.stopPropagation(); read(); f.images.splice(+x.dataset.i, 1); render(); });
     const add = document.getElementById("addPic");
-    if (add) add.onclick = () => run(null, async () => { read(); const url = await upload(s.id); if (url) { f.images.push(url); render(); } });
+    if (add) add.onclick = () => run(null, async () => { read(); const url = await upload(s.id); if (url && current() === scr) { read(); f.images.push(url); render(); } });
     document.getElementById("save").onclick = (e) => run(e.target, async () => {
       read();
-      await api("product_save", { sid: s.id, pid: p ? p.id : null, fields: f });
+      const request = { sid: s.id, pid: p ? p.id : null, fields: f };
+      if (!p) request.request_id = scr.requestId || (scr.requestId = nonce());
+      await api("product_save", request);
+      if (current() !== scr) return;
       haptic("success"); toast("Товар сохранён"); back();
     });
     const del = document.getElementById("del");
@@ -628,6 +644,16 @@
       <div class="row"><button class="btn primary" data-mod="ok" data-sid="${esc(s.id)}">Одобрить</button>
       <button class="btn ghost" data-mod="no" data-sid="${esc(s.id)}">Отклонить</button></div></div>`).join("")
       : `<div class="card empty">Новых компаний нет</div>`;
+    const reviews = m.reviews || [];
+    if (reviews.length) {
+      html += `<h2>Отзывы на проверке (${reviews.length})</h2>`;
+      html += reviews.map(r => `<article class="card">
+        <strong>${esc(r.target_name)} · ${esc(r.r)} / 5</strong>
+        <p class="message-text">${esc(r.t || "Без текста")}</p>
+        <p class="muted">${esc(r.n || "Без имени")} · ${esc(date(r.d))}</p>
+        <div class="row"><button class="btn primary" data-rev="ok" data-rid="${esc(r.id)}">Опубликовать отзыв</button>
+        <button class="btn ghost" data-rev="no" data-rid="${esc(r.id)}">Отклонить отзыв</button></div></article>`).join("");
+    }
     html += `<h2>Оплаты продвижения (${m.promo.length})</h2>`;
     html += m.promo.length ? m.promo.map((r) => `<div class="card"><b>${esc(r.seller)}</b> — ${r.days} дн., <b>${money(r.price)}</b>
       <div class="muted">${r.username ? "@" + esc(r.username) + " · " : ""}код в комментарии: <span class="code">${esc(r.id)}</span></div>
@@ -648,6 +674,18 @@
       const data = { do: b.dataset[key.split(":")[0]] };
       data[key.split(":")[1]] = b.dataset[key.split(":")[1]];
       if (action === "mod_seller" && data.do === "partner") data.partner = b.getAttribute("aria-pressed") !== "true";
+      if (action === "mod_review") {
+        const scope = b.closest("article");
+        if (scope.getAttribute("aria-busy") === "true") return;
+        scope.setAttribute("aria-busy", "true");
+        try {
+          await api(action, data);
+          haptic("success");
+          render();
+          toast(data.do === "ok" ? "Отзыв опубликован" : "Отзыв отклонён");
+        } finally { scope.removeAttribute("aria-busy"); }
+        return;
+      }
       const r = await api(action, data);
       if (r.moderation) me.moderation = r.moderation;
       haptic("success"); render();
