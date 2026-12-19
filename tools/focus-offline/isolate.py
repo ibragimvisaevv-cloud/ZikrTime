@@ -42,7 +42,19 @@ def inspect(stage):
  return isolated
 assert '1' in (sh('getprop','ro.kernel.qemu'),sh('getprop','ro.boot.qemu'))
 assert sh('pm','list','packages','com.zikrtime.app')==''
-adb('root');adb('wait-for-device');assert sh('id','-u')=='0'
+def adb_mode(mode):
+ expected='0' if mode=='root' else '2000'
+ for cycle in range(5):
+  adb(mode,required=False)
+  time.sleep(2)
+  adb('wait-for-device')
+  if sh('id','-u',required=False)==expected:
+   log('adb-ready',mode=mode,attempt=cycle+1)
+   return
+  time.sleep(2)
+ raise RuntimeError('adb did not reattach in '+mode)
+time.sleep(5)
+adb_mode('root')
 # Deny all IPv4 and IPv6 egress even if Ethernet later reconnects.
 for tool in ('iptables','ip6tables'):
  sh(tool,'-w','-I','OUTPUT','1','!','-o','lo','-j','DROP')
@@ -75,13 +87,13 @@ for apk in ('blue','green','control','target'):
  log('installed',apk=apk)
 assert inspect('after-install')
 # Keep test APK execution in the normal app sandbox and run the UI driver as shell.
-adb('unroot');adb('wait-for-device')
+adb_mode('unroot')
 assert sh('id','-u')=='2000'
 try:
  rc=sp.call(['python3','-u','tools/focus-offline/'+case+'.py','58'],timeout=1420)
 finally:
  sh('am','force-stop','com.zikrtime.app',required=False)
- adb('root');adb('wait-for-device')
+ adb_mode('root')
  for tool in ('iptables','ip6tables'): sh(tool,'-w','-C','OUTPUT','!','-o','lo','-j','DROP')
  assert inspect('after-test')
 sys.exit(rc)
