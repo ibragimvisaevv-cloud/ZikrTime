@@ -1,0 +1,20 @@
+name: Check recitation availability
+on:
+  push:
+    branches: [ci/dec-audioengine]
+    paths: ['qa_audio/cdn.py', '.github/workflows/qa-audio-cdn.yml']
+permissions:
+  contents: read
+jobs:
+  recordings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 qa_audio/cdn.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Quran-audio-availability
+          path: checks/
