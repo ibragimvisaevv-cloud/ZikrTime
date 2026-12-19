@@ -68,7 +68,7 @@ def save(screen,rows=None):
     return rows
 def swipe(up=True):
     sh('input','swipe',W//2,int(H*(.67 if up else .48)),W//2,int(H*(.48 if up else .67)),315)
-    time.sleep(.28)
+    time.sleep(1.0)
 def waittag(tag,scroll=0,limit=6):
     begin=time.monotonic()
     while True:
@@ -154,7 +154,14 @@ def switch(tag=None,title=None,verify_only=False):
 def setstate(name,wanted,tag=None,title=None):
     r,n=switch(tag,title)
     print('ZT_UI',phase,name,'before',n[12],n[1],label(r,n),n[7:11])
-    if n[12]!=wanted:tapnode(n)
+    if n[12]!=wanted:
+        # A fling can still be settling when the first row is returned. Activate the
+        # selected accessibility node itself, never a stale coordinate.
+        time.sleep(.55)
+        r,n=switch(tag,title)
+        if n[12]!=wanted:
+            assert call('click',n=n[0]).get('ok')
+            time.sleep(.9)
     r,n=switch(tag,title)
     print('ZT_UI',phase,name,'after',n[12],n[1],label(r,n),n[7:11])
     save(name,r)
@@ -176,7 +183,8 @@ def configure():
             rows=dump()
             chip=next((x for x in rows if x[1].startswith('prayer_check_delay_')and not x[1].endswith('_30') and x[10]-x[8]>48),None)
             if chip:
-                tapnode(chip)
+                assert call('click',n=chip[0]).get('ok')
+                time.sleep(.9)
                 print('ZT_UI','delay chip',chip[1])
                 save('07-delay')
                 break
