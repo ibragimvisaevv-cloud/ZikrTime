@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="place_search_clear">Іздеуді тазалау</string>
+    <string name="place_mesker_title">Мескер-Юрт мешіттері көше бойынша</string>
+    <string name="place_mesker_note">Көшелер 2024 жылғы әкімдік тізімінен алынды. Яндекс Карталардан іздеу үшін көшені басыңыз. Нақты орнын және кіру шарттарын сол жерде анықтаңыз.</string>
+    <string name="place_same_position">Осы нүктедегі өзге жазбалар</string>
+</resources>

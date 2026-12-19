@@ -19,9 +19,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.zikrtime.app.prayer.forwardDirection
-import com.zikrtime.app.prayer.qiblaAngleDifference
+import com.zikrtime.app.prayer.screenTopBearing
+import com.zikrtime.app.prayer.smoothHeading
+import com.zikrtime.app.prayer.uncertainHeading
 
-data class QiblaPose(val heading: Float? = null, val elevation: Float = 0f, val lowAccuracy: Boolean = true)
+data class QiblaPose(val heading: Float? = null, val elevation: Float = 0f, val lowAccuracy: Boolean = true, val available: Boolean = false)
 
 @Composable
 fun rememberQiblaPose(lat: Double, lon: Double, upright: Boolean, enabled: Boolean = true): QiblaPose {
@@ -31,17 +33,24 @@ fun rememberQiblaPose(lat: Double, lon: Double, upright: Boolean, enabled: Boole
     var pose by remember(lat, lon, upright) { mutableStateOf(QiblaPose()) }
     DisposableEffect(lat, lon, upright, lifecycle, enabled) {
         val manager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-        val sensor = manager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+        // Both absolute sensors refer to magnetic north. The game vector drifts and is not suitable.
+        val sensors = listOfNotNull(
+            manager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR),
+            manager.getDefaultSensor(Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR),
+        )
         val declination = GeomagneticField(lat.toFloat(), lon.toFloat(), 0f, System.currentTimeMillis()).declination
         val rotation = FloatArray(9)
         val remapped = FloatArray(9)
-        val orientation = FloatArray(3)
         var lastSample = 0L
         var registered = false
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
                 if (!registered) return
-                if (event.timestamp - lastSample < 50_000_000L) return
+                val unreliable = uncertainHeading(event.accuracy, event.values.getOrNull(4))
+                if (event.timestamp - lastSample < 50_000_000L) {
+                    if (unreliable && !pose.lowAccuracy) pose = pose.copy(lowAccuracy = true)
+                    return
+                }
                 lastSample = event.timestamp
                 SensorManager.getRotationMatrixFromVector(rotation, event.values)
                 val elevation: Float
@@ -57,23 +66,24 @@ fun rememberQiblaPose(lat: Double, lon: Double, upright: Boolean, enabled: Boole
                         Surface.ROTATION_270 -> SensorManager.AXIS_MINUS_Y to SensorManager.AXIS_X
                         else -> SensorManager.AXIS_X to SensorManager.AXIS_Y
                     }
-                    SensorManager.remapCoordinateSystem(rotation, axes.first, axes.second, remapped)
-                    SensorManager.getOrientation(remapped, orientation)
-                    bearing = ((Math.toDegrees(orientation[0].toDouble()) + declination + 360.0) % 360.0).toFloat()
+                    bearing = if (SensorManager.remapCoordinateSystem(rotation, axes.first, axes.second, remapped))
+                        screenTopBearing(remapped, declination) else null
                     elevation = 0f
                 }
-                val old = pose.heading
-                val smooth = if (old != null && bearing != null) old + qiblaAngleDifference(bearing, old) * 0.25f else bearing
+                val smooth = smoothHeading(pose.heading, bearing)
                 // An unbounded angle avoids a 359° → 0° visual jump.
-                pose = QiblaPose(smooth, elevation, event.accuracy <= SensorManager.SENSOR_STATUS_ACCURACY_LOW)
+                pose = QiblaPose(smooth, elevation, unreliable, available = true)
             }
 
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
-                if (registered) pose = pose.copy(lowAccuracy = accuracy <= SensorManager.SENSOR_STATUS_ACCURACY_LOW)
+                if (registered && accuracy <= SensorManager.SENSOR_STATUS_ACCURACY_LOW) pose = pose.copy(lowAccuracy = true)
             }
         }
         fun start() {
-            if (enabled && !registered && sensor != null) registered = manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
+            if (enabled && !registered) {
+                registered = sensors.any { manager.registerListener(listener, it, SensorManager.SENSOR_DELAY_UI) }
+                pose = QiblaPose(available = registered)
+            }
         }
         fun stop() {
             manager.unregisterListener(listener)

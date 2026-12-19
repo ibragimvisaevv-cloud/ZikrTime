@@ -9,8 +9,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URI
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeParseException
@@ -31,9 +32,17 @@ object Shop {
     private const val KEY_AT = "shop_catalog_at"
     private const val REFRESH_MS = 60 * 1000L // при каждом открытии магазина, не чаще раза в минуту
 
+    private val refreshLock = Mutex()
+    private var validCache = false
+    internal fun isFresh(hasCopy: Boolean, last: Long, now: Long): Boolean =
+        hasCopy && last > 0L && last <= now && now - last < REFRESH_MS
+
     /** Текст на нескольких языках: {"ru": "...", "en": "..."}. */
     class Text(private val values: Map<String, String>) {
-        fun get(lang: String): String = values[lang] ?: values["ru"] ?: values["en"] ?: values.values.firstOrNull().orEmpty()
+        fun get(lang: String): String = values[lang]?.takeIf(String::isNotBlank)
+            ?: values["ru"]?.takeIf(String::isNotBlank)
+            ?: values["en"]?.takeIf(String::isNotBlank)
+            ?: values.values.firstOrNull(String::isNotBlank).orEmpty()
         val isEmpty get() = values.values.all { it.isBlank() }
     }
 
@@ -65,9 +74,14 @@ object Shop {
         val promoUntil: Long = 0,
         val offers: List<Offer> = emptyList(),
     ) {
+        val websiteHost: String? = runCatching {
+            val url = URI(website)
+            url.host?.takeIf { url.scheme.equals("https", ignoreCase = true) && url.userInfo == null }
+        }.getOrNull()
+
         fun activeOffers(on: LocalDate): List<Offer> = offers.filter { !it.validUntil.isBefore(on) }
 
-        val promoted: Boolean get() = promoUntil * 1000 > System.currentTimeMillis()
+        val promoted: Boolean get() = promoUntil > System.currentTimeMillis() / 1000L
     }
 
     class Product(
@@ -122,40 +136,40 @@ object Shop {
 
     fun load(context: Context): Catalog {
         catalog?.let { return it }
-        val stored = Store.getRaw(KEY)?.let { runCatching { parse(it) }.getOrNull() }
+        val stored = Store.getRaw(KEY)?.let { runCatching { parseDelivery(it) }.getOrNull() }
+        validCache = stored != null
         val result = stored ?: parse(context.assets.open("shop/catalog.json").bufferedReader().use { it.readText() })
         catalog = result
         return result
     }
 
     /** Свежий каталог из сети (не чаще раза в минуту, если не force). */
-    suspend fun refresh(context: Context, force: Boolean = false) {
+    suspend fun refresh(context: Context, force: Boolean = false) = refreshLock.withLock {
         load(context)
         val last = Store.getRaw(KEY_AT)?.toLongOrNull() ?: 0L
-        if (!force && System.currentTimeMillis() - last < REFRESH_MS) return
-        val hasCopy = Store.getRaw(KEY) != null
-        val etag = if (hasCopy) Store.getRaw(KEY_TAG) else null
+        if (!force && isFresh(validCache, last, System.currentTimeMillis())) return@withLock
+        val etag = if (validCache) Store.getRaw(KEY_TAG) else null
         val result = withContext(Dispatchers.IO) { runCatching { Net.getIfChanged(REMOTE, etag) } }
         if (result.isSuccess && result.getOrNull() == null) {
             // Каталог не изменился — ничего не скачивали
             refreshFailed = false
             offline = false
             Store.putRaw(KEY_AT, System.currentTimeMillis().toString())
-            return
+            return@withLock
         }
         val text = result.getOrNull()?.text
-        val parsed = text?.let { runCatching { parse(it) }.getOrNull() }
+        val parsed = text?.let { withContext(Dispatchers.Default) { runCatching { parseDelivery(it) }.getOrNull() } }
         if (parsed == null) {
             // «Нет интернета» — только если не было связи (а не, например, ответ 404).
             refreshFailed = true
             offline = result.exceptionOrNull() is java.io.IOException
-            return
+            return@withLock
         }
         refreshFailed = false
         offline = false
-        Store.putRaw(KEY, text)
-        Store.putRaw(KEY_TAG, result.getOrNull()?.etag.orEmpty())
-        Store.putRaw(KEY_AT, System.currentTimeMillis().toString())
+        Store.putRawBatch(mapOf(KEY to text, KEY_TAG to result.getOrNull()?.etag.orEmpty(),
+            KEY_AT to System.currentTimeMillis().toString()))
+        validCache = true
         catalog = parsed
     }
 
@@ -207,17 +221,40 @@ object Shop {
         }.distinctBy { it.id }
     }
 
-    fun parse(json: String): Catalog {
+    /** A valid empty directory has all three lists. A partial response must not
+     * replace a good cache or supply duplicate IDs to the keyed Compose list. */
+    internal fun parseDelivery(json: String): Catalog {
         val root = JSONObject(json)
+        require(root.optInt("version", 1) == 1)
+        require(!root.optBoolean("demo") || BuildConfig.DEBUG)
+        listOf("categories", "sellers", "products").forEach { name ->
+            val rows = root.getJSONArray(name)
+            val ids = HashSet<String>()
+            for (i in 0 until rows.length()) {
+                val row = rows.getJSONObject(i)
+                val id = row.get("id") as? String
+                require(!id.isNullOrBlank() && ids.add(id))
+                if (name == "sellers") require(!(row.opt("name") as? String).isNullOrBlank())
+            }
+        }
+        val catalog = parseObject(root)
+        require(catalog.products.size == root.getJSONArray("products").length())
+        require(catalog.products.none { it.title.isEmpty })
+        return catalog
+    }
+
+    fun parse(json: String): Catalog = parseObject(JSONObject(json))
+
+    private fun parseObject(root: JSONObject): Catalog {
         fun text(o: JSONObject, key: String): Text {
             val v = o.opt(key)
             return when (v) {
-                is JSONObject -> Text(v.keys().asSequence().associateWith { v.optString(it) })
+                is JSONObject -> Text(v.keys().asSequence().associateWith { (v.opt(it) as? String).orEmpty() })
                 is String -> Text(mapOf("ru" to v))
                 else -> Text(emptyMap())
             }
         }
-        fun strings(a: JSONArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }
+        fun strings(a: JSONArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).mapNotNull { (a.opt(it) as? String)?.trim()?.takeIf(String::isNotEmpty) }.distinct()
         fun objects(name: String): List<JSONObject> = root.optJSONArray(name)?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } } ?: emptyList()
 
         val categories = objects("categories").map { Category(it.getString("id"), text(it, "names"), it.optString("icon", "store")) }
@@ -228,16 +265,16 @@ object Shop {
                 partner = it.optBoolean("partner"),
                 city = text(it, "city"),
                 description = text(it, "description"),
-                address = it.optString("address"),
-                phone = it.optString("phone"),
-                telegram = it.optString("telegram").removePrefix("@"),
-                whatsapp = it.optString("whatsapp"),
-                instagram = it.optString("instagram").removePrefix("@"),
-                website = it.optString("website"),
-                lat = it.optDouble("lat").takeIf { d -> !d.isNaN() },
-                lon = it.optDouble("lon").takeIf { d -> !d.isNaN() },
-                logo = it.optString("logo"),
-                cover = it.optString("cover"),
+                address = (it.opt("address") as? String).orEmpty().trim(),
+                phone = (it.opt("phone") as? String).orEmpty().trim(),
+                telegram = (it.opt("telegram") as? String).orEmpty().trim().removePrefix("@"),
+                whatsapp = (it.opt("whatsapp") as? String).orEmpty().trim(),
+                instagram = (it.opt("instagram") as? String).orEmpty().trim().removePrefix("@"),
+                website = (it.opt("website") as? String).orEmpty().trim(),
+                lat = it.optDouble("lat").takeIf { d -> d in -90.0..90.0 },
+                lon = it.optDouble("lon").takeIf { d -> d in -180.0..180.0 },
+                logo = (it.opt("logo") as? String).orEmpty().trim(),
+                cover = (it.opt("cover") as? String).orEmpty().trim(),
                 categories = strings(it.optJSONArray("categories")),
                 accent = it.optString("accent").removePrefix("#").takeIf { s -> s.length == 6 }?.toLongOrNull(16),
                 promoUntil = it.optLong("promo_until"),

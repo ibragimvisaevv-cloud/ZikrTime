@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="place_search_clear">Clear search</string>
+    <string name="place_mesker_title">Mosques in Mesker-Yurt by street</string>
+    <string name="place_mesker_note">The 2024 municipal list gives street names. Tap a street to search Yandex Maps. Confirm the exact location and access locally.</string>
+    <string name="place_same_position">Other listings at this point</string>
+</resources>

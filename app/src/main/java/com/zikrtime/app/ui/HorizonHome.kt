@@ -20,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Color
@@ -115,7 +117,9 @@ fun HorizonHome(now: ZonedDateTime, prayer: Prayer, at: ZonedDateTime, times: Pr
             })
         }
 
-        Column(Modifier.fillMaxSize().testTag("horizon_scroll").semantics { testTagsAsResourceId = true }
+        Column(Modifier.fillMaxSize().drawWithContent {
+            clipRect(top = status.toPx()) { this@drawWithContent.drawContent() }
+        }.testTag("horizon_scroll").semantics { testTagsAsResourceId = true }
             .verticalScroll(scroll)) {
             Column(Modifier.fillMaxWidth().heightIn(min = revealHeight).onSizeChanged { measuredHero = it.height }.padding(horizontal = 24.dp)
                 .padding(top = status + 8.dp)
@@ -150,7 +154,7 @@ fun HorizonHome(now: ZonedDateTime, prayer: Prayer, at: ZonedDateTime, times: Pr
                     }
                 }
                 Text(gregorianDate(now.toLocalDate()) + " · " + hijriDate(now.toLocalDate()),
-                    color = Sand, style = MaterialTheme.typography.labelMedium)
+                    color = Porcelain, style = MaterialTheme.typography.labelMedium)
                 Text(stringResource(R.string.home_next_prayer), color = Porcelain.copy(alpha = .88f), style = MaterialTheme.typography.labelLarge)
                 Text(prayerName(prayer), color = Porcelain, style = MaterialTheme.typography.headlineLarge,
                     fontSize = 28.sp)

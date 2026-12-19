@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="place_search_clear">Пок кардани ҷустуҷӯ</string>
+    <string name="place_mesker_title">Масҷидҳои Мескер-Юрт аз рӯи кӯча</string>
+    <string name="place_mesker_note">Кӯчаҳо аз феҳристи маъмурияти маҳаллӣ барои соли 2024 гирифта шудаанд. Барои ҷустуҷӯ дар Харитаҳои Яндекс кӯчаро пахш кунед. Ҷойи дақиқ ва шартҳои вурудро дар маҳал санҷед.</string>
+    <string name="place_same_position">Сабтҳои дигар дар ин нуқта</string>
+</resources>

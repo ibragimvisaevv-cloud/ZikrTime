@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="place_search_clear">Aramayı temizle</string>
+    <string name="place_mesker_title">Sokaklara göre Mesker-Yurt camileri</string>
+    <string name="place_mesker_note">Sokaklar 2024 belediye listesinden alınmıştır. Yandex Haritalar’da aramak için sokağa dokunun. Konumu ve giriş koşullarını yerinde doğrulayın.</string>
+    <string name="place_same_position">Bu konumdaki diğer kayıtlar</string>
+</resources>

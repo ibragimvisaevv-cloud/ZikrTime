@@ -6,6 +6,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlin.math.roundToLong
 import org.json.JSONObject
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -45,7 +48,14 @@ object Places {
         val confirmedAt: String = "",
         val sourceUrl: String = "",
         val wikidataUrl: String = "",
-    )
+        /** Separate on-device source. Never a server review or moderation target. */
+        val referenceOnly: Boolean = false,
+    ) {
+        internal val searchable = PlaceSearch.searchable(this)
+        // Source precision in the public catalogue is 6 decimals, around 11 cm.
+        internal val mapPosition = (lat * 1_000_000).roundToLong().shl(32) or
+            ((lon * 1_000_000).roundToLong() and 0xFFFF_FFFFL)
+    }
 
     class Data(val places: List<Place>, val sellerBot: String, val donateUrl: String, val correctionsEnabled: Boolean = false)
 
@@ -58,50 +68,72 @@ object Places {
     var usingSavedCopy by mutableStateOf(false)
         private set
 
-    fun load(): Data {
-        data?.let { return it }
-        val stored = Store.getRaw(KEY)?.let { runCatching { parse(it) }.getOrNull() } ?: Data(emptyList(), "", "")
-        data = stored
-        usingSavedCopy = Store.getRaw(KEY) != null
-        return stored
+    private val cacheLock = Mutex()
+    private var validCache = false
+    private val osmSource = Regex("https://www\\.openstreetmap\\.org/(node|way|relation)/[1-9][0-9]*")
+    private val wikidataSource = Regex("https://www\\.wikidata\\.org/wiki/Q[1-9][0-9]*")
+    private val yandexSource = Regex("https://yandex\\.(ru|com)/maps/org/[a-zA-Z0-9_-]+/[1-9][0-9]*/?")
+    private val isoDay = Regex("\\d{4}-\\d{2}-\\d{2}")
+
+    /** Shared by the feedback button and map. Do not parse the >1 MB map cache on the UI thread. */
+    suspend fun load(): Data = cacheLock.withLock {
+        data?.let { return@withLock it }
+        val raw = Store.getRaw(KEY)
+        val parsed = raw?.let { withContext(Dispatchers.Default) { decodeResponse(it) } }
+        validCache = parsed != null
+        usingSavedCopy = validCache
+        (parsed ?: Data(emptyList(), "", "")).also { data = it }
     }
+
+    internal fun fresh(last: Long, now: Long, usable: Boolean): Boolean =
+        usable && last > 0L && now >= last && now - last < REFRESH_MS
 
     suspend fun refresh(context: Context, force: Boolean = false) {
         load()
         val last = Store.getRaw(KEY_AT)?.toLongOrNull() ?: 0L
-        if (!force && System.currentTimeMillis() - last < REFRESH_MS) return
+        if (!force && fresh(last, System.currentTimeMillis(), validCache)) return
         if (loading) return
         loading = true
-        val hasCopy = Store.getRaw(KEY) != null
-        val etag = if (hasCopy) Store.getRaw(KEY_TAG) else null
-        val result = try {
-            withContext(Dispatchers.IO) { runCatching { Net.getIfChanged(REMOTE, etag) } }
+        // A 304 must never pin a corrupted cached payload indefinitely.
+        val etag = if (validCache) Store.getRaw(KEY_TAG) else null
+        try {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val response = Net.getIfChanged(REMOTE, etag)
+                    response to response?.let { checkNotNull(decodeResponse(it.text)) }
+                }
+            }
+            if (result.isFailure) {
+                refreshFailed = true
+                usingSavedCopy = validCache
+                return
+            }
+            val (response, parsed) = result.getOrThrow()
+            val now = System.currentTimeMillis().toString()
+            if (response == null) {
+                Store.putRaw(KEY_AT, now)
+            } else {
+                Store.putRawBatch(mapOf(KEY to response.text, KEY_TAG to response.etag.orEmpty(), KEY_AT to now))
+                data = checkNotNull(parsed)
+                validCache = true
+            }
+            refreshFailed = false
+            usingSavedCopy = false
         } finally {
             loading = false
         }
-        if (result.isSuccess && result.getOrNull() == null) {
-            refreshFailed = false
-            usingSavedCopy = false
-            Store.putRaw(KEY_AT, System.currentTimeMillis().toString())
-            return
-        }
-        val text = result.getOrNull()?.text
-        val parsed = text?.let { runCatching { parse(it) }.getOrNull() }
-        if (parsed == null) {
-            refreshFailed = true
-            usingSavedCopy = hasCopy
-            return
-        }
-        refreshFailed = false
-        usingSavedCopy = false
-        Store.putRaw(KEY, text)
-        Store.putRaw(KEY_TAG, result.getOrNull()?.etag.orEmpty())
-        Store.putRaw(KEY_AT, System.currentTimeMillis().toString())
-        data = parsed
     }
 
-    fun parse(json: String): Data {
+    // Keep an explicit empty catalogue, but never replace a good one with wholly malformed rows.
+    internal fun decodeResponse(json: String): Data? = runCatching {
         val root = JSONObject(json)
+        val parsed = parse(root)
+        parsed.takeIf { it.places.isNotEmpty() || root.getJSONArray("places").length() == 0 }
+    }.getOrNull()
+
+    fun parse(json: String): Data = parse(JSONObject(json))
+
+    private fun parse(root: JSONObject): Data {
         val arr = root.getJSONArray("places")
         val list = (0 until arr.length()).mapNotNull { i ->
             val o = arr.optJSONObject(i) ?: return@mapNotNull null
@@ -109,6 +141,13 @@ object Places {
             val lat = o.optDouble("lat")
             val lon = o.optDouble("lon")
             if (!lat.isFinite() || !lon.isFinite() || lat !in -90.0..90.0 || lon !in -180.0..180.0) return@mapNotNull null
+            val details = o.text("source_details")
+            val explicitUrl = sourceUrl(o.text("source_url"))
+            val embedded = if ("https://" in details) details.split(' ').firstOrNull { yandexSource.matches(it) }.orEmpty() else ""
+            val link = explicitUrl.ifBlank { embedded }
+            val detailLabel = if (embedded.isNotEmpty() && embedded == link) {
+                details.split('·').map { it.trim() }.filter { it.isNotEmpty() && it != link }.joinToString(" · ")
+            } else details
             Place(
                 id = o.text("id"), kind = o.text("kind", "other"), name = o.text("name"),
                 lat = lat, lon = lon, address = o.text("address"), hours = o.text("hours"),
@@ -120,8 +159,8 @@ object Places {
                     else -> null
                 },
                 accessConditions = o.text("access_conditions", ""), entrance = o.text("entrance", ""),
-                sourceDetails = o.text("source_details", ""), confirmedAt = confirmedDate(o.text("confirmed_at", "")),
-                sourceUrl = sourceUrl(o.text("source_url")),
+                sourceDetails = detailLabel, confirmedAt = confirmedDate(o.text("confirmed_at", "")),
+                sourceUrl = link,
                 wikidataUrl = sourceUrl(o.text("wikidata_url")).takeIf { it.startsWith("https://www.wikidata.org/") }.orEmpty(),
             )
         }
@@ -132,14 +171,13 @@ object Places {
 
     /** Source URLs open only known public data pages, including when a cached feed is malformed. */
     internal fun sourceUrl(value: String): String = value.takeIf {
-        Regex("https://www\\.openstreetmap\\.org/(node|way|relation)/[1-9][0-9]*").matches(it) ||
-            Regex("https://www\\.wikidata\\.org/wiki/Q[1-9][0-9]*").matches(it)
+        osmSource.matches(it) || wikidataSource.matches(it) || yandexSource.matches(it)
     }.orEmpty()
 
     /** Strict tri-state: malformed strings/numbers must not become "нет". */
     internal fun nullableBoolean(value: Any?): Boolean? = value as? Boolean
 
-    internal fun confirmedDate(value: String): String = if (Regex("\\d{4}-\\d{2}-\\d{2}").matches(value)) {
+    internal fun confirmedDate(value: String): String = if (isoDay.matches(value)) {
         runCatching { java.time.LocalDate.parse(value).toString() }.getOrDefault("")
     } else ""
 
@@ -156,7 +194,8 @@ object Places {
         val dLat = Math.toRadians(lat2 - lat1)
         val dLon = Math.toRadians(lon2 - lon1)
         val a = sin(dLat / 2) * sin(dLat / 2) + cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLon / 2) * sin(dLon / 2)
-        return 2 * r * atan2(sqrt(a), sqrt(1 - a))
+        val unit = a.coerceIn(0.0, 1.0)
+        return 2 * r * atan2(sqrt(unit), sqrt(1 - unit))
     }
 
     /** Ссылка на кнопку «Поддержать проект» (из списка мест или каталога магазина). */

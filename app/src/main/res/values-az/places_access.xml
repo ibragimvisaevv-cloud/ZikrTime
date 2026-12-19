@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="place_search_clear">Axtarışı təmizlə</string>
+    <string name="place_mesker_title">Küçələr üzrə Mesker-Yurt məscidləri</string>
+    <string name="place_mesker_note">Küçələr 2024-cü il bələdiyyə siyahısındandır. Yandex Xəritələrdə axtarmaq üçün küçəyə toxunun. Dəqiq yeri və giriş şərtlərini yerində yoxlayın.</string>
+    <string name="place_same_position">Bu nöqtədə digər qeydlər</string>
+</resources>

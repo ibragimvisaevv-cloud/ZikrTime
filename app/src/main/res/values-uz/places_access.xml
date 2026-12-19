@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="place_search_clear">Qidiruvni tozalash</string>
+    <string name="place_mesker_title">Ko‘chalar bo‘yicha Mesker-Yurt masjidlari</string>
+    <string name="place_mesker_note">Ko‘chalar mahalliy hokimiyatning 2024-yilgi ro‘yxatidan olindi. Yandex Xaritalarda qidirish uchun ko‘chani bosing. Aniq joy va kirish shartlarini joyida tekshiring.</string>
+    <string name="place_same_position">Bu nuqtadagi boshqa yozuvlar</string>
+</resources>
