@@ -49,6 +49,7 @@ adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 adb shell pm list packages | grep -i -e talkback -e marvin -e accessibility > evidence/talkback.txt || true
 cat evidence/talkback.txt
+adb shell dumpsys package com.google.android.marvin.talkback | grep -i -E 'TalkBackService|versionName=' | head -10 || true
 adb shell settings get global animator_duration_scale
 adb install app/build/outputs/apk/debug/app-debug.apk
 adb install tmp/city.apk

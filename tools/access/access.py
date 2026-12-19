@@ -35,6 +35,7 @@ def dump():
     latest=call('dump')
     return latest['rows']
 
+latest={}
 profile=os.environ['PROFILE']
 W,H=(640,1280) if profile=='compact' else (720,1560)
 def langvalues(lang):
@@ -98,7 +99,20 @@ def run():
     sh('am','force-stop',P)
     sh('pm','clear',P)
     sh('cmd','locale','set-app-locales',P,'--user','0','--locales',lang)
-    sh('am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-p',P)
+    data['icon']=False
+    sh('input','keyevent',3);time.sleep(1)
+    sh('input','swipe',W//2,int(H*.84),W//2,int(H*.14),410);time.sleep(1.2)
+    r=dump()
+    if 'launcher' in latest['pkg']:
+        icon=next((x for x in r if re.match('^(Зикр[- ]?тайм|Зікір[- ]?тайм|Zikr[ -]?Time)',x[2] or x[4],re.I)),None)
+        if icon:
+            save('00-drawer',r)
+            sh('input','tap',(icon[7]+icon[9])//2,(icon[8]+icon[10])//2)
+            time.sleep(2.5)
+            dump()
+            data['icon']=latest['pkg']==P
+    if not data['icon']:
+        sh('am','start','-n',A,'-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER')
     waittag('onboarding_next',limit=16)
     time.sleep(.75)
     r=save('01-welcome')
@@ -154,11 +168,15 @@ for lang in ['ru','en','uz','tg','kk','ky','az','tr']:
     data=dict(lang=lang,profile=profile,heads={},screens=[],silent=[],small=[],tab_order=[],focus=[],finished=False)
     try:run()
     except Exception as e:
+        if isinstance(e,sp.CalledProcessError):print(e.output[:360])
         fail+=1
         data['failure']=str(e)[:360]
         traceback.print_exc()
-        if latest.get('pkg')==P:save('failure')
+        try:
+            if latest.get('pkg')==P:save('failure')
+        except Exception as e2:print(e2)
     (OUT/(lang+'.json')).write_text(json.dumps(data,ensure_ascii=False,indent=2))
     print("ZTA11Y "+json.dumps(data,ensure_ascii=False),flush=True)
-sock.sendall(b'end\n')
+try:sock.sendall(b'end\n')
+except OSError:pass
 if fail:raise RuntimeError('UI flow failures '+str(fail))
