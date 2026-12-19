@@ -24,7 +24,7 @@ jobs:
       - name: Compile Android and check regression tests
         run: |
           set -o pipefail
-          bash gradlew :app:testDebugUnitTest --tests 'com.zikrtime.app.data.PlacesTest' --tests 'com.zikrtime.app.prayer.QiblaProjectionTest' :app:assembleDebug --console=plain 2>&1 | tee compile.log
+          bash gradlew :app:testDebugUnitTest --tests 'com.zikrtime.app.ui.MapLocationResultTest' --tests 'com.zikrtime.app.data.PlacesTest' --tests 'com.zikrtime.app.prayer.QiblaProjectionTest' :app:assembleDebug --console=plain 2>&1 | tee compile.log
       - if: always()
         uses: actions/upload-artifact@v4
         with:

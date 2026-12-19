@@ -93,29 +93,57 @@ object LocationHelper {
             return
         }
         val lm = context.getSystemService(LocationManager::class.java)
-        val provider = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
-            .firstOrNull { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
-        if (provider == null) {
+        val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+            .filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
+        if (providers.isEmpty()) {
             requestOnce(context, onResult)
             return
         }
-        val last = runCatching { lm.getLastKnownLocation(provider) }.getOrNull()
-        // Пока GPS ищет спутники, сразу показываем последнюю точку (если она свежая — до 10 минут)
-        if (last != null && System.currentTimeMillis() - last.time < 10 * 60 * 1000L) onResult(last)
+        fun usable(fix: Location): Boolean = hasPrecise(context) && usableMapLocation(
+            android.os.SystemClock.elapsedRealtimeNanos(), fix.elapsedRealtimeNanos,
+            fix.accuracy.takeIf { fix.hasAccuracy() }, fix.latitude, fix.longitude,
+        )
+        val cached = providers.mapNotNull { provider ->
+            runCatching { lm.getLastKnownLocation(provider) }.getOrNull()?.takeIf(::usable)
+        }.maxByOrNull { it.elapsedRealtimeNanos }
+
+        // A recent accurate fix is sufficient. Otherwise keep it as a bounded
+        // fallback while requesting a new fix and deliver one terminal result.
+        if (cached != null && cached.hasAccuracy() && cached.accuracy <= 40f &&
+            android.os.SystemClock.elapsedRealtimeNanos() - cached.elapsedRealtimeNanos <= 10_000_000_000L) {
+            onResult(cached)
+            return
+        }
         val handler = Handler(Looper.getMainLooper())
-        var delivered = false
-        lm.getCurrentLocation(provider, null, context.mainExecutor) { loc ->
-            if (!delivered) {
-                delivered = true
-                if (loc != null) onResult(loc) else if (last == null) requestOnce(context, onResult)
+        val signal = android.os.CancellationSignal()
+        lateinit var timeout: Runnable
+        val answer = MapLocationResult(cached, ::usable) { result ->
+            handler.removeCallbacks(timeout)
+            onResult(result)
+        }
+        timeout = Runnable {
+            answer.finish(null)
+            signal.cancel()
+        }
+        fun request(index: Int) {
+            if (answer.completed) return
+            val provider = providers.getOrNull(index)
+            if (provider == null || !hasPrecise(context)) {
+                answer.finish(null)
+                return
+            }
+            try {
+                lm.getCurrentLocation(provider, signal, context.mainExecutor) { fix ->
+                    if (fix != null && usable(fix)) answer.finish(fix) else request(index + 1)
+                }
+            } catch (_: SecurityException) {
+                answer.finish(null)
+            } catch (_: IllegalArgumentException) {
+                request(index + 1)
             }
         }
-        handler.postDelayed({
-            if (!delivered) {
-                delivered = true
-                if (last == null) requestOnce(context, onResult)
-            }
-        }, 25_000)
+        handler.postDelayed(timeout, 25_000)
+        request(0)
     }
 
     /** Название города по координатам (если на телефоне есть геокодер). Ответ — в главном потоке. */
