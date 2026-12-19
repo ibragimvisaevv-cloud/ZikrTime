@@ -4,7 +4,7 @@ import subprocess as sp, json, re, sys, time, hashlib
 out=Path('evidence')
 out.mkdir(exist_ok=True)
 area,case=sys.argv[1:3]
-assert area in ('focus','settings','pauses')
+assert area in ('focus','settings','pauses','continuity')
 assert case in ('a11y','overlay') and (area!='pauses' or case=='overlay')
 serial=sp.check_output(['adb','get-serialno'],text=True).strip()
 assert serial.startswith('emulator-'),serial
