@@ -1,4 +1,4 @@
-name: NOAA calendar audit
+name: NOAA calendar audit with additional solar refinements
 on:
   push:
     branches: [ci/dec-solar-backup]
@@ -25,6 +25,12 @@ jobs:
           run-id: 50549184511
           github-token: ${{ github.token }}
           path: inputs
+      - uses: actions/download-artifact@v4
+        with:
+          name: independent-solar-${{ matrix.version }}
+          run-id: 50549517671
+          github-token: ${{ github.token }}
+          path: previous
       - name: Validate solar times and all city-day pairs
         run: |
           set -euo pipefail
@@ -32,13 +38,12 @@ jobs:
           cp audit-model/*.py audit-model/README.md evidence/audit-model/
           sha256sum inputs/daily.csv | tee evidence/SHA256SUMS
           head -2 inputs/daily.csv
-          python3 audit-model/compare.py inputs/daily.csv evidence/checks.csv
-          python3 audit-model/validate.py inputs/daily.csv evidence/checks.csv ${{ matrix.version }}
+          python3 audit-model/compare.py inputs/daily.csv evidence/refined.csv --refine
+          python3 audit-model/validate.py inputs/daily.csv evidence/refined.csv ${{ matrix.version }}
           python3 audit-model/timeline.py inputs/daily.csv evidence/timeline.json
-          sha256sum evidence/checks.csv >> evidence/SHA256SUMS
-      - name: Measure sensitivity to further solar iterations
-        if: matrix.version == 58
-        run: python3 audit-model/sensitivity.py inputs/daily.csv evidence/checks.csv
+          sha256sum evidence/refined.csv >> evidence/SHA256SUMS
+      - name: Cross-check independently calculated refined values
+        run: python3 audit-model/verify_refinements.py previous evidence ${{ matrix.version }}
       - name: Exercise model invariants
         if: always() && matrix.version == 58
         run: |
@@ -48,7 +53,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: independent-solar-${{ matrix.version }}
+          name: independent-solar-refined-${{ matrix.version }}
           if-no-files-found: error
           path: evidence/
       - name: Flag solar differences above one minute on 58

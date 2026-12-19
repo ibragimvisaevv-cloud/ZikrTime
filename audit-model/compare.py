@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Independent offline solar check for ZikrTime 58, using only Python 3.9+ and tzdata.
 
-Usage: python3 compare.py daily.csv checks.csv
+Usage: python3 compare.py daily.csv checks.csv [--refine]
 Method: NOAA solar calculator / Meeus, ch. 25. Solar coordinates and equation of
 time use one uniform model at all latitudes. Prayer-rule parameters, iteration
 budget and the high-latitude policy match the documented app configuration.
@@ -175,7 +175,7 @@ def wall(hhmm):
     return parsed.hour * 60 + parsed.minute
 
 
-def check(row):
+def check(row, converge=False):
     city, day = row["id"], date.fromisoformat(row["date"])
     if not city or not row["source"]:
         raise ValueError(f"Missing city or source on {day}")
@@ -183,7 +183,7 @@ def check(row):
         return [city, day.isoformat()] + [""] * (len(HEADER) - 2)
     lat, lon = float(row["lat"]), float(row["lon"])
     zone = ZoneInfo(row["zone"])
-    times, chosen, cross = schedule(day, lat, lon, zone, row["method"], row["madhab"])
+    times, chosen, cross = schedule(day, lat, lon, zone, row["method"], row["madhab"], converge=converge)
     output = [t.strftime("%H:%M") for t in times]
     diff = [(wall(row[k]) - wall(t) + 720) % DAY - 720 for k, t in zip(NAMES, output)]
     worst = max(abs(n) for n in diff)
@@ -206,7 +206,7 @@ def check(row):
     return [city, day.isoformat(), *output, worst, " | ".join(notes)]
 
 
-def compare(src, dst):
+def compare(src, dst, converge=False):
     if src.resolve() == dst.resolve():
         raise ValueError("Input and output must be separate files")
     seen, cities, hist = set(), set(), Counter()
@@ -224,7 +224,7 @@ def compare(src, dst):
             seen.add(key)
             cities.add(row["id"])
             try:
-                line = check(row)
+                line = check(row, converge=converge)
             except Exception as exc:
                 raise ValueError(f"{key} line {reader.line_num}: {exc}") from exc
             writer.writerow(line)
@@ -246,6 +246,6 @@ def compare(src, dst):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
-        raise SystemExit("usage: compare.py daily.csv checks.csv")
-    compare(Path(sys.argv[1]), Path(sys.argv[2]))
+    if len(sys.argv) not in (3, 4) or (len(sys.argv) == 4 and sys.argv[3] != "--refine"):
+        raise SystemExit("usage: compare.py daily.csv checks.csv [--refine]")
+    compare(Path(sys.argv[1]), Path(sys.argv[2]), converge=len(sys.argv) == 4)
