@@ -94,29 +94,33 @@ def ramadan():
     pref()
     start('ramadan')
     t=snapshot('ramadan-grozny')
-    def boxes(r):return [n for n in r.iter('node') if n.get('checkable')=='true' and (n.get('class')=='android.widget.CheckBox' or (n.get('text')or'').isdigit())]
-    assert all(x in str(labels(t)) for x in ('05:20','17:49'))
-    a=boxes(t)
-    metric("boxinfo",boxes=len(a),check=[(n.get('text'),n.get('checked'),n.get('enabled'))for n in a])
-    assert len(a)>=15
+    def boxes(r):
+        return [n for n in r.iter('node') if re.fullmatch(r'\d+ (февраля|марта)',n.get('content-desc',''))]
     def press(n):
         l,t,r,b=bounds(n)
+        assert r>l and b>t and 0<(t+b)//2<3500
         shell('input','tap',(l+r)//2,(t+b)//2)
-        time.sleep(.4)
-    assert a[0].get('checked')=='false'
-    press(a[0])
+        time.sleep(.6)
+    def pick(r,name):
+        node=next(x for x in boxes(r) if x.get('content-desc')==name)
+        print('DAY',node.attrib)
+        return node
+    a=boxes(t)
+    metric("boxinfo",boxes=len(a),check=[(n.get('content-desc'),n.get('checked'),n.get('enabled'))for n in a])
+    assert len(a)>=15
+    assert '0 из 30' in labels(t)
+    press(pick(t,'1 марта'))
     t=snapshot('fast-marked')
-    assert boxes(t)[0].get('checked')=='true'
+    assert '1 из 30' in labels(t)
     start('ramadan')
     t=snapshot('fast-restarted')
-    a=boxes(t)
-    assert a[0].get('checked')=='true'
-    assert a[-1].get('enabled')=='false'
-    press(a[-1])
-    assert boxes(ui())[-1].get('checked')=='false'
-    press(a[0])
+    assert '1 из 30' in labels(t)
+    press(pick(t,'3 марта'))
+    t=snapshot('future-blocked')
+    assert '1 из 30' in labels(t)
+    press(pick(t,'1 марта'))
     r=snapshot('fast-restored')
-    assert boxes(r)[0].get('checked')=='false'
+    assert '0 из 30' in labels(r)
     res={}
     for path in glob.glob('app/src/main/res/values-ru/*.xml'):
         for item in ET.parse(path).getroot():
@@ -125,7 +129,8 @@ def ramadan():
         text=res['ramadan_shift_'+tag]
         tap_control(text,'text')
         start('ramadan')
-        snapshot('shift-'+tag)
+        tr=snapshot('shift-'+tag)
+        assert {'earlier':'День 13 из 30','later':'День 11 из 30','none':'День 12 из 30'}[tag] in labels(tr)
 def helpbutton():
     pref()
     start('more')
@@ -147,7 +152,7 @@ def compact():
     observe('guide_screen')
     snapshot('compact-open')
 issues=[]
-for action in [prices,bad,ramadan,helpbutton,compact]:
+for action in [ramadan,prices,bad,helpbutton,compact]:
     try:action();metric('verified',case=action.__name__)
     except Exception as e:
         issues.append(action.__name__);traceback.print_exc()
