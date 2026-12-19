@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Runner only. All data belongs to disposable virtual Android devices.
+set -euo pipefail
+mkdir -p ci-out/screens
+test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1 || adb shell getprop ro.boot.qemu | grep -qw 1
+adb shell getprop ro.build.fingerprint | tee ci-out/avd.txt
+adb wait-for-device
+sleep 8
+adb shell svc power stayon true
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard || true
+bash tools/ci/stress_isolate.sh
+bash tools/ci/stress_network_verify.sh initial
+adb shell settings put system font_scale "$FONT_SCALE"
+sleep 5
+adb shell dumpsys connectivity > ci-out/network-start.txt
+adb shell settings put system screen_off_timeout 3600000
+adb logcat -c
+adb logcat -v threadtime -b main -b system -b crash -b events > ci-out/logcat.txt 2>&1 &
+logpid=$!
+cleanup() {
+  set +e
+  bash tools/ci/stress_network_verify.sh final
+  net_status=$?
+  adb shell dumpsys meminfo com.zikrtime.app > ci-out/memory-final.txt
+  adb shell dumpsys gfxinfo com.zikrtime.app framestats > ci-out/gfx-final.txt
+  adb shell dumpsys activity exit-info com.zikrtime.app > ci-out/exits.txt
+  adb logcat -b crash -d > ci-out/crashes.txt
+  kill "$logpid" 2>/dev/null
+  grep -Ei 'am_crash|am_anr|ANR in |FATAL EXCEPTION|Fatal signal|[Ee]xception|Skipped [0-9]+ frames|OutOfMemoryError' ci-out/logcat.txt > ci-out/diagnostics.txt
+  grep -Ei '(am_crash|am_anr|ANR in ).*com\.zikrtime\.app|com\.zikrtime\.app.*Fatal signal' ci-out/diagnostics.txt > ci-out/event-failures.txt
+  grep -E 'Process: com\.zikrtime\.app,|>>> com\.zikrtime\.app <<<' ci-out/crashes.txt >> ci-out/event-failures.txt
+  printf '%s\n' "Diagnostic lines do not in themselves establish product defects"
+  wc -l ci-out/{logcat,diagnostics,crashes,event-failures}.txt
+  grep -E 'Total frames|Janky frames|percentile' ci-out/gfx-final.txt | head -15
+  head -40 ci-out/crashes.txt
+gzip -f ci-out/logcat.txt
+  if [[ $net_status != 0 ]]; then echo 'Final guest net test failed'; exit 1; fi
+  if test -s ci-out/event-failures.txt; then cat ci-out/event-failures.txt; exit 1; fi
+}
+trap cleanup EXIT
+python3 -u tools/ci/audit_dec_stress.py
