@@ -1,0 +1,34 @@
+name: Review only generated fixture evidence -comparison
+on:
+  push:
+    branches: [ci/dec-shop]
+    paths: ['.github/workflows/shop-samples-comparison.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  sample:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Collect synthetic screenshots only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh run download 50543827337 -R "$GITHUB_REPOSITORY" -n synthetic-store-comparison -D input
+          if ! command -v convert >/dev/null; then sudo apt-get -qq update; sudo apt-get -qq install imagemagick >/dev/null; fi
+          mkdir samples
+          dir="$(dirname "$(find input -type f -name verification.json | head -1)")"
+          test -f "$dir/verification.json"
+          cp "$dir/verification.json" samples/
+          for shot in "$dir"/*.png; do
+            if [ -f "$shot" ]; then convert "$shot" -strip -quality 77 "samples/$(basename "$shot" .png).jpg"; fi
+          done
+          find input -type f \( -name "guarded.sha" -o -name "checked-permissions.txt" -o -name "TEST-com.zikrtime.app.data.*.xml" -o -name "crashes.txt" \) -exec cp {} samples/ \;
+          for meta in "$dir"/*.xml; do if [ -f "$meta" ]; then cp "$meta" samples/; fi; done
+          cd samples
+          zip -q -r ../sample.zip .
+          sha256sum ../sample.zip
+          base64 -w 0 ../sample.zip | fold -w 8000 | sed 's/^/LOCAL_FIXTURE:/'
+          echo
