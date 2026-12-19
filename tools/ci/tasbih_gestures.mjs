@@ -109,6 +109,22 @@ for(const reducedMotion of [false,true]){
     window.tasbih.updateCount(total=0,goal);
     stable();
     if(reducedMotion)assert.equal(callbacks.size,0);
+    // CSS text dimensions measured at default scale and with Android text at 165%.
+    // Exercise the non-ResizeObserver path and the same sizing rules used after rotation.
+    for(const [w,h,cw,ch,gw,gh] of [
+        [360,640,16,30,16,9], [320,560,23,43,23,13], [560,320,13,24,23,13],
+        [560,320,37,23,28,13], [320,560,65,30,23,13]
+    ]){
+        Object.assign(el("count"),{offsetWidth:cw,offsetHeight:ch});
+        Object.assign(el("goal"),{offsetWidth:gw,offsetHeight:gh});
+        window.tasbih.setViewport(w*2,h*2);
+        configure();
+        const d=parseFloat(el("dial").style.width);
+        const scale=parseFloat(el("digits").style.transform?.slice(6))||1;
+        assert.ok(d>=48&&d<=h*.165,"enough room for a touch target, clear of the strand");
+        assert.ok(Math.max(cw,gw)*scale<=d*.73,"number fits the progress ring");
+        assert.ok((ch+gh)*scale<=d*.68,"target fits the progress ring");
+    }
     out.push({reducedMotion,rapidReleases:1000,opens,strikes,goals:[33,99,100],result:"pass"});
 }
 console.log(JSON.stringify(out));
