@@ -1,0 +1,54 @@
+name: Cold boot twice with saved user choices and real AlarmManager checks
+on:
+  push:
+    branches: [ci/dec-access-58]
+    paths: ['tools/restart/**', '.github/workflows/dec-access-reboot.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  screen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [regular]
+    env:
+      PROFILE: ${{ matrix.profile }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@v4
+        with:
+          name: restart-apk
+          run-id: 50551851734
+          github-token: ${{ github.token }}
+          path: app/build/outputs/apk/debug
+      - name: Compile external test probe
+        run: |
+          bash tools/access/build.sh
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Reboot without client Internet access and inspect alarms before reopening the app
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          profile: pixel_2
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash tools/restart/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ZikrTime-58-cold-boot
+          path: evidence
+          retention-days: 30
