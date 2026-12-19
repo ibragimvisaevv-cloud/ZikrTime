@@ -89,6 +89,9 @@ def run():
     event('radio-change-retry',radio=radio)
     time.sleep(2)
  event('route',data=sh('ip','route')[:240])
+ sh('cmd','connectivity','airplane-mode','enable')
+ time.sleep(2)
+ event('no-network',route=sh('ip','route')[:240],state=sh('settings','get','global','airplane_mode_on'))
  sh('settings','put','secure','location_mode',0)
  unlock();time.sleep(1.4)
  event('device',version=sh('getprop','ro.build.version.sdk'),size=sh('wm','size'),density=sh('wm','density'),font=sh('settings','get','system','font_scale'),dark=sys.argv[4],installed=[l.strip() for l in sh('dumpsys','package',P).splitlines() if 'versionCode=' in l or 'firstInstallTime=' in l][:3])
@@ -150,15 +153,24 @@ def run():
   tap('Настройки',0,3)
   see('19-settings','settings_guide')
   for num,title in enumerate(['Рамадан','Закят','Личный прогресс','О приложении'],20):
-   root,link=find(title,18,1)
+   if title=='Личный прогресс':
+    root,link=find('Настройки и история',-12,1)
+   else:root,link=find(title,18,1)
    if rect(link)[1]>H*.80:
     swipe()
-    root,link=find(title,-4,2)
+    root,link=find('Настройки и история' if title=='Личный прогресс' else title,-4,2)
    click(link,title)
    time.sleep(.8)
    s=ui()
    snap(str(num)+'-section',s)
-   if node(s,'settings_guide') is not None:raise AssertionError(title)
+   if node(s,'settings_guide') is not None or node(s,'Настройки') is not None:raise AssertionError(title)
+   if title=='Личный прогресс':
+    if node(s,'personal_progress_toggle') is None:raise AssertionError(title)
+    snap('22-progress',ui())
+    tap('personal_progress_toggle')
+    snap('22-off',ui())
+    tap('personal_progress_toggle')
+    snap('22-on',ui())
    if title=='Закят':
     def put(tag,value):
      root,link=find('zakat_'+tag,13,1)
@@ -167,6 +179,12 @@ def run():
       root,link=find('zakat_'+tag,-3,1)
      click(link,tag)
      time.sleep(.7)
+     t,n=find('zakat_'+tag,0,2)
+     if n.get('focused')!='true':raise AssertionError(('not focused',tag))
+     if n.get('text',''):
+      event('replace',field=tag,previous=n.get('text'))
+      sh('input','keyevent',123)
+      sh('input','keyevent',*([67]*len(n.get('text'))))
      sh('input','text',value)
      time.sleep(.5)
      sh('input','keyevent',4)
@@ -184,6 +202,12 @@ def run():
     back()
     tap('Закят',6)
     see('21-persisted','~212[,.]52')
+    put('cash','-1')
+    s=ui()
+    if node(s,'~Проверьте сумму') is None:raise AssertionError('invalid amount presented')
+    snap('21-reject',s)
+    put('cash','8500.85')
+    see('21-restored','~212[,.]52')
    if title=='Рамадан':
     swipe();snap('20-iftar',ui())
    if title=='О приложении':

@@ -28,7 +28,7 @@ jobs:
           if [[ "${{ matrix.code }}" == 57 ]]; then
             gh run download 44958811949 -n ZikrTime-signed-apk-57 -D fetched
           else
-            gh run download 50540128163 -n Android-58-debug -D fetched
+            gh run download 50540974833 -n Android-58-debug -D fetched
           fi
           cp "$(find fetched -name '*.apk' -print -quit)" target.apk
           sha256sum target.apk
