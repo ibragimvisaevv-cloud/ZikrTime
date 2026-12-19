@@ -119,12 +119,12 @@ class AudioDeviceTest {
         repeat(max+1) { count ->
             val item=device.findObject(By.res(tag))
             if (item!=null) {
-                val box=item.visibleBounds
+                val box=try { item.visibleBounds } catch (_: StaleObjectException) { Thread.sleep(250L);return@repeat }
                 if (box.height()>=55 && box.centerY() in 155..(device.displayHeight-120)) return item
                 toTop=box.centerY()<device.displayHeight/2
             }
             if (count==0 || count==max || count==max/2) {
-                val resources=device.findObjects(By.pkg(context.packageName)).mapNotNull { it.resourceName }.filter { it.startsWith("audio_") }
+                val resources=device.findObjects(By.pkg(context.packageName)).mapNotNull { runCatching { it.resourceName }.getOrNull() }.filter { it.startsWith("audio_") }
                 print("SCROLL|"+tag+"|"+count+"|"+resources.take(22))
             }
             val mid=device.displayHeight/2
@@ -302,22 +302,32 @@ class AudioDeviceTest {
         print("END-OF-CONTROLS")
     }
     @Test fun searchOnly() {
-        Configurator.getInstance().setWaitForIdleTimeout(450L)
+        Configurator.getInstance().setWaitForIdleTimeout(1500L)
         open("quran_audio")
         waitFor(36000) { player.state.value.connected && repository.state.value.ready && device.hasObject(By.res("audio_list")) }
         runStep("ui-search-yasin") {
             backTop()
             seekTag("audio_search",max=16)
             fun search(query:String, target:Int) {
-                val field = seekTag("audio_search",up=true)
-                val editable = device.findObject(By.clazz("android.widget.EditText")) ?: field
-                editable.text=query
-                Thread.sleep(950L)
-                print("FIELD|$query|"+device.findObject(By.clazz("android.widget.EditText"))?.text)
-                seekTag("audio_track_$target",max=6)
+                var entered=false
+                for (i in 0..3) {
+                    val field = seekTag("audio_search",up=true)
+                    try {
+                        field.text=query
+                        entered=true
+                        break
+                    } catch (_: StaleObjectException) { Thread.sleep(500L) }
+                }
+                check(entered)
+                Thread.sleep(1100L)
+                if (!device.wait(Until.hasObject(By.res("audio_track_$target")),3000L)) {
+                    seekTag("audio_track_$target",max=6)
+                }
                 val xml=java.io.ByteArrayOutputStream()
                 device.dumpWindowHierarchy(xml)
-                print("SEARCH|$query|"+Regex("audio_track_([0-9]+)").findAll(xml.toString("UTF-8")).map { it.value }.toList())
+                val tracks=Regex("audio_track_([0-9]+)").findAll(xml.toString("UTF-8")).map { it.value }.toList()
+                print("SEARCH|$query|"+tracks)
+                check(tracks==listOf("audio_track_$target"))
                 capture("search-"+target+"-"+query.length)
             }
             search("Ясин",36)
@@ -327,7 +337,7 @@ class AudioDeviceTest {
             search("يس",36)
             search("114",114)
             seekTag("audio_search",up=true).text=""
-            Thread.sleep(500)
+            Thread.sleep(700)
         }
         runStep("accessibility") {
             command("cmd uimode night yes")
