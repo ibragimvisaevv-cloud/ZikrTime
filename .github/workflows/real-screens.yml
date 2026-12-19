@@ -1,0 +1,61 @@
+name: Onboarding, system sizes, tools and forms
+on:
+  push:
+    branches: [ci/dec-forms-58]
+    paths: ['tools/verification/launch.py', '.github/workflows/real-screens.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  screen:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { code: 58, api: 26, size: 720x1280, dpi: 360, scale: "1.0", dark: "no" }
+          - { code: 58, api: 35, size: 1440x3120, dpi: 560, scale: "1.0", dark: "no" }
+          - { code: 58, api: 36, size: 720x1480, dpi: 320, scale: "1.40", dark: "yes" }
+          - { code: 58, api: 34, size: 1600x2560, dpi: 260, scale: "1.10", dark: "no" }
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch identical artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          if [[ "${{ matrix.code }}" == 57 ]]; then
+            gh run download 44958811949 -n ZikrTime-signed-apk-57 -D fetched
+          else
+            for i in {1..28}; do
+              if gh run download 50538708420 -n Android-58-debug -D fetched; then break; fi
+              if [[ "$(gh run view 50538708420 --json conclusion --jq .conclusion)" = failure ]]; then exit 1; fi
+              sleep 10
+            done
+          fi
+          cp "$(find fetched -name '*.apk' -print -quit)" target.apk
+          sha256sum target.apk
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Real launcher and user controls
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          ram-size: 2450M
+          cores: 2
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
+          disable-animations: true
+          script: |
+            adb install -r target.apk
+            python3 tools/verification/launch.py ${{ matrix.size }} ${{ matrix.dpi }} ${{ matrix.scale }} ${{ matrix.dark }} ${{ matrix.code }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: launch-${{ matrix.code }}-${{ matrix.api }}
+          path: checks/
