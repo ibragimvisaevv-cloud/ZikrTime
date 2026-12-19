@@ -1,0 +1,113 @@
+name: Android isolated audit - baseline
+on:
+  push:
+    branches: [ci/audit-dec-baseline]
+    paths:
+      - '.github/workflows/audit-dec-baseline.yml'
+      - 'tools/ci/audit_dec_baseline.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build unmodified debug app
+        run: |
+          bash gradlew :app:assembleDebug --console=plain
+          cp app/build/outputs/apk/debug/app-debug.apk debug.apk
+          sha256sum debug.apk | tee debug.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: isolated-debug
+          compression-level: 0
+          retention-days: 10
+          path: |
+            debug.apk
+            debug.sha256
+      - name: Test release sources without signing keys
+        run: bash gradlew :app:testDebugUnitTest --console=plain
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-junit
+          path: app/build/test-results/testDebugUnitTest/*.xml
+          retention-days: 10
+  devices:
+    needs: debug
+    if: always() && !cancelled()
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        api: [26, 31, 35]
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    env:
+      ANDROID_TEST_API: ${{ matrix.api }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: isolated-debug
+      - name: Check public signed 56 and exact signed 57 from November
+        if: matrix.api == 35
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p ci-out
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/14728703636/zip" > signed57.zip
+          echo 'cdaa223fbbd20b83e887bca9923363c89952759f229e3845871aa00fbee97663  signed57.zip' | sha256sum -c -
+          unzip -o signed57.zip -d installer
+          (cd installer; sha256sum -c SHA256SUMS.txt)
+          cp installer/ZikrTime-0.8.28-57.apk signed.apk
+          curl -fLsS --retry 3 https://github.com/ibragimvisaevv-cloud/ZikrTime/releases/download/test-0.8.28-56/ZikrTime-0.8.28-56.apk -o previous.apk
+          echo 'b33caf5c2ba351646560f539e029e57ade83a1c540cb91bfdbfc917825d9e1ad  previous.apk' | sha256sum -c -
+          sdk_tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$sdk_tools/apksigner" verify --verbose --print-certs signed.apk > ci-out/signer.txt
+          grep -F 'certificate SHA-256 digest: 7ae126783c9417f9feeb15e05498eec466f97705f8b1831b4393754108502ccf' ci-out/signer.txt
+          "$sdk_tools/aapt" dump badging signed.apk > ci-out/package.txt
+          grep -F "package: name='com.zikrtime.app' versionCode='57' versionName='0.8.28'" ci-out/package.txt
+          "$sdk_tools/zipalign" -c -P 16 4 signed.apk
+          sha256sum previous.apk signed.apk | tee ci-out/signed.sha256
+      - name: Prepare disposable device
+        run: |
+          mkdir -p ci-out
+          sha256sum -c debug.sha256
+          cp debug.sha256 ci-out/
+          python3 -c "from PIL import Image" || python3 -m pip install Pillow
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Clean launch, UI and 10k reproducible events
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          ram-size: 2048M
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash tools/ci/audit_dec_env.sh baseline
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit-${{ matrix.api }}
+          retention-days: 14
+          path: |
+            ci-out/**
+            !ci-out/synthetic-prefs.xml
+            !ci-out/pref-read-*.xml
