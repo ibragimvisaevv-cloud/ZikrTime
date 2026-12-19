@@ -23,8 +23,9 @@ jobs:
               try:
                   req=urllib.request.Request(url,headers={"User-Agent":"ZikrTime-calendar-check/1.0"})
                   with urllib.request.urlopen(req,timeout=12) as res:
-                      data=res.read(1_000_000)
+                      data=res.read(24_000_000)
                       row.update(status=res.status,etag=res.headers.get("ETag"),size=len(data),sha256=hashlib.sha256(data).hexdigest(),server=res.headers.get('Date'))
+                      if data.startswith(b'%PDF'): return data
                       s=data.decode('utf-8')
                       if full: (out/(key+".json")).write_text(s)
                       return s
@@ -33,37 +34,38 @@ jobs:
                   return ""
           def save(key,obj):
               (out/(key+'.json')).write_text(json.dumps(obj,ensure_ascii=False,indent=2))
-          for host in ('namaz.islam95.ru','dumchr.ru','www.serdcechechni.ru'):
-              s=grab("https://"+host+"/",host)
-              fields={'scripts':re.findall(r'<(?:iframe|script)[^>]+src=[\'"]([^\'"]+)',s,re.I)[:60]}
-              fields["links"]=[url for url in re.findall(r'href=[\'"]([^\'"]+)',s,re.I) if re.search(r'namaz|namas|time|azan|расписан|время|\.pdf|молитв|ислам95',url,re.I)][:25]
-              fields["hints"]=[line.strip()[:145] for line in s.splitlines() if re.search(r'\b\d\d:\d\d\b|намаз|молитв|\bfetch\b|ajax|\.json\b|\.php\b|19.12.2026',line,re.I)][:34]
-              save(host,fields)
-          def api(path,key):
-              time.sleep(.65)
-              s=grab('https://assolat.ru/api/'+path,key,True)
-              try: return json.loads(s)
-              except ValueError: return {}
-          cities=api('cities','cities')
-          for city in ('grozny','gudermes'):
-              if city not in str(cities) and city!='grozny':continue
-              index=api('months?city='+city,city+'-months')
-              if not index: continue
-              def pairs(o):
-                  if isinstance(o,list):
-                      for item in o: yield from pairs(item)
-                  elif isinstance(o,dict):
-                      if 'year' in o and 'month' in o: yield int(o['year']),int(o['month'])
-                      else:
-                          for item in o.values(): yield from pairs(item)
-                  elif isinstance(o,str) and re.fullmatch(r'20\d\d-\d\d',o): yield int(o[:4]),int(o[5:])
-              periods=sorted(set(pairs(index)))
-              for y,m in periods:
-                  if y not in (2025,2026,2027,2028) or not 1<=m<=12: continue
-                  if y==2025 and m!=12: continue
-                  if y==2028 and m>3:continue
-                  api('namaz/%d/%d?city=%s'%(y,m,city),'%s-%04d-%02d'%(city,y,m))
-                  if log[-1].get('error'):break
+          import subprocess, shutil, sys, re, traceback, urllib.robotparser as robots
+          if not shutil.which("pdftotext"):
+              subprocess.run(["sudo","apt-get","install","--yes","--no-install-recommends","poppler-utils"],timeout=80)
+          pdf=grab('https://zori-islama.com/wp-content/uploads/2026/01/islam-1-2026aaa.pdf','zori-islam-1-2026')
+          if type(pdf)==bytes and shutil.which("pdftotext"):
+              Path('zori.pdf').write_bytes(pdf)
+              run=subprocess.run(['pdftotext','-layout','zori.pdf','-'],capture_output=True,timeout=12)
+              z=run.stdout.decode('utf-8','replace')
+              info=[]
+              for pageNo,txt in enumerate(z.split('\x0c'),1):
+                  times=[line for line in txt.splitlines() if len(re.findall(r'\d{1,2}[:.]\d\d',line))>=3]
+                  titles=[line[:140] for line in txt.splitlines() if re.search(r'территории чеченской|время совершения|зухр|фаджр|Магриб|субх|ДУМ ЧР|утренний|восход|Декабрь',line,re.I)]
+                  if len(times)>=10:
+                      (out/('times-page-%d.txt'%pageNo)).write_text('\n'.join(times))
+                      subprocess.run(['pdftotext','-f',str(pageNo),'-l',str(pageNo),'-bbox','zori.pdf','box.xml'],timeout=12)
+                      bbox=Path('box.xml').read_text()
+                      fields=[[round(float(x),1),round(float(y),1),time] for x,y,time in re.findall(r'<word xMin="([\d.]+)" yMin="([\d.]+)"[^>]*>([\d:.]+)</word>',bbox)]
+                      save('positions-page-%d'%pageNo,fields)
+                  if pageNo==4 or len(times)>10:
+                      subprocess.run(['pdftoppm','-singlefile','-f',str(pageNo),'-l',str(pageNo),'-scale-to','2300','-gray','-jpeg','-jpegopt','quality=79','zori.pdf','calendar'],timeout=15)
+                      if Path('calendar.jpg').exists():
+                          (out/('preview-%d.jpg'%pageNo)).write_bytes(Path('calendar.jpg').read_bytes())
+                  info.append(dict(page=pageNo,timeRows=len(times),titles=titles[:12]))
+              save('zori',info)
+          # Official homepage prayer widget. Keep only the vocabulary linked to named prayer times.
+          s=grab('https://dumchr.ru/','dum')
+          plain=' '.join(html.unescape(re.sub(r'<[^>]+>',' ',s)).split())
+          hit=re.search(r'Времена [Нн]амазов в Грозном',plain)
+          if hit: save('dum',plain[hit.start():hit.end()+136])
+          s=grab('https://www.serdcechechni.ru/','mosque')
+          hit=re.search(r'salaat: (\{[^\n]+\})',s)
+          if hit: save('mosque',hit.group(1)[:400])
           save('requests',log)
           for f in sorted(out.iterdir()):
               # Transport compressed UTF8 public datasets in single fixed-size chunks for exact round trip.
