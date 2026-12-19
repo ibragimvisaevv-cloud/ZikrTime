@@ -1,0 +1,91 @@
+{
+  "repo": "ibragimvisaevv-cloud/ZikrTime",
+  "swiftBranch": "ci/dec-ios-audit",
+  "swiftBase": "e05cbd8dcc8c1e464b7db7a450fa66c21dd439fb",
+  "androidInput": "00d415e285dfb4cbf6d4533afed6d9682651c27b",
+  "files": {
+    "cities.json": "e33896392f10709ac43021294b166a8d0373e785",
+    "cities_ru_regions.tsv": "e17a7214b7249df4e0de1976885611ebeaece0d3",
+    "prayer/regional.tsv": "a53ae23440905afb5b0cf51de04766c1033e3331",
+    "prayer/published-2026.tsv": "4003fa01ff593a92e078055a40fdf8e65c3e4794",
+    "prayer/regional-2026.tsv": "95a44650268b77dc2da39d5a6250da181355f5e2",
+    "prayer/regional-2027.tsv": "6fea5a03625a8523f1a2443d73ec653306c3d40d",
+    "prayer/regional-2028.tsv": "c1703e0b6a307cb75bbbd0ef12fa1cb2021b897b",
+    "prayer/alternatives/second-2026.tsv": "c0a8deae075a15b943e818aca48e2c45d836b11b",
+    "prayer/alternatives/second-2027.tsv": "e9be373461573b2dbf2fc17f3c52f5d090aa5b37",
+    "quiz/az.json": "779fcdac31b317bf316ad434a9656fcdc8313c62",
+    "quiz/en.json": "5f2f4823d287a7c2fa8fdcd3e0ebd84e2806dcbe",
+    "quiz/kk.json": "b729660e3317fbae202d1f341ce7bbd57257f460",
+    "quiz/ky.json": "f0e7e8b2b540871a57c7bb116daa3731114f3553",
+    "quiz/ru.json": "f1492ad059e4959e4ed47258d9cdb66caf6434ca",
+    "quiz/tg.json": "be45bf23b1e0028dd24bb07be48fc201c2d5934c",
+    "quiz/tr.json": "03a499a4a94309f3924fc4d703921c9945c862f6",
+    "quiz/uz.json": "be94b000f01a40578fedacabbf581cb348479591"
+  },
+  "runs": [
+    {
+      "label": "base",
+      "commit": "362e29075921d10325bec7ba460f4e1a9ec44a65",
+      "run_id": 50536830926,
+      "job_id": 155935504755,
+      "artifact_id": 17329423406,
+      "url": "https://github.com/ibragimvisaevv-cloud/ZikrTime/actions/runs/50536830926/job/155935504755"
+    },
+    {
+      "label": "core",
+      "commit": "b94d47607b6ca5e26551afcebbfdeaee4142ec88",
+      "run_id": 50537647308,
+      "job_id": 155938051076,
+      "artifact_id": 17329889879,
+      "url": "https://github.com/ibragimvisaevv-cloud/ZikrTime/actions/runs/50537647308/job/155938051076"
+    },
+    {
+      "label": "journey",
+      "commit": "2fd93cecdf40b7a4c63d6ea131be034ccc91d18d",
+      "run_id": 50538099245,
+      "job_id": 155939484870,
+      "artifact_id": 17329614444,
+      "url": "https://github.com/ibragimvisaevv-cloud/ZikrTime/actions/runs/50538099245/job/155939484870"
+    },
+    {
+      "label": "prepare",
+      "commit": "ac393234928f425467afe86035972013b29098e8",
+      "run_id": 50539996145,
+      "job_id": 155945440504,
+      "artifact_id": 17330158750,
+      "url": "https://github.com/ibragimvisaevv-cloud/ZikrTime/actions/runs/50539996145/job/155945440504"
+    },
+    {
+      "label": "simulator",
+      "commit": "c57238a74d222ac9f5aedca9daaec6ba2a014382",
+      "run_id": 50540280492,
+      "job_id": 155946319251,
+      "artifact_id": 17333918693,
+      "url": "https://github.com/ibragimvisaevv-cloud/ZikrTime/actions/runs/50540280492/job/155946319251"
+    },
+    {
+      "label": "chechen-azkar",
+      "commit": "8b365e53ee6463dc77e0b3da1e1e0659de3a9241",
+      "run_id": 50545690175,
+      "job_id": 155963234014,
+      "artifact_id": 17333846327,
+      "url": "https://github.com/ibragimvisaevv-cloud/ZikrTime/actions/runs/50545690175/job/155963234014"
+    },
+    {
+      "label": "quiz-references",
+      "commit": "b0477d7741a7dbd5e72671276d8ee38bdfa65a7e",
+      "run_id": 50546510881,
+      "job_id": 155965787897,
+      "artifact_id": 17334321383,
+      "url": "https://github.com/ibragimvisaevv-cloud/ZikrTime/actions/runs/50546510881/job/155965787897"
+    },
+    {
+      "label": "home-offline",
+      "commit": "4d1f687e7f1d56992b22fb30e1cfc902e636dc69",
+      "run_id": 50549034014,
+      "job_id": 155973701546,
+      "artifact_id": 17335219411,
+      "url": "https://github.com/ibragimvisaevv-cloud/ZikrTime/actions/runs/50549034014/job/155973701546"
+    }
+  ]
+}
