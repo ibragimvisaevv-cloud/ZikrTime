@@ -1,0 +1,48 @@
+name: Test screen gallery
+on:
+  push:
+    branches: [ci/dec-gallery-ui58]
+    paths: ['.github/workflows/test-gallery.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          for level in 34 35; do
+            gh run download 50545416013 -n "launch-58-$level" -D "snapshots/launch-58-$level"
+          done
+          sudo apt-get -qq update
+          sudo apt-get -qq install imagemagick ffmpeg >/dev/null
+          mkdir -p package
+          for variant in snapshots/launch-*; do
+            name="$(basename "$variant")"
+            mkdir -p package/"$name"
+            cp "$variant"/actions.json package/"$name"/
+            for shot in "$variant"/*.png; do
+              convert "$shot" -strip -resize '710x1540>' -quality 84 "package/$name/$(basename "$shot" .png).jpg"
+            done
+            ffmpeg -loglevel error -i "$variant"/prayer-check.mp4 -an -filter:v "fps=15,scale=438:-2" -c:v libx264 -movflags +faststart -crf 26 package/"$name"/journey.mp4
+          done
+          cd package
+          zip -q -r ../gallery.zip .
+          cd ..
+          mkdir -p samples/50545416013
+          sha256sum gallery.zip > samples/50545416013/sha.txt
+          base64 -w 0 gallery.zip | split -da 3 -b 360000 - samples/50545416013/part
+          echo "GALLERY_PARTS $(ls samples/50545416013/part* | wc -l)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add samples/50545416013
+          git commit -m "Collect only synthetic emulator screenshots and quiet recordings for review"
+          gh auth setup-git
+          git push origin HEAD:refs/heads/ci/dec-gallery-ui58
