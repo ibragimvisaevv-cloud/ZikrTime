@@ -30,3 +30,21 @@ for api in (33,34,35):
             (out/f"detail-{k}.log").write_text("\n".join(f"{n} {s}" for n,s in nearest)+"\n")
             for n,s in nearest[-10:]:print("DETAIL",api,n,s[:260])
     (out/"permission-events.log").write_text('\n'.join(sequence)+'\n')
+
+    import csv
+    if api in (34,35):
+        target=70091 if api==34 else 101595
+        burst=47 if api==34 else 27
+        if not (len(lines)>target and 'com.zikrtime.app' in lines[target-1] and 'POST_NOTIFICATIONS' in lines[target-1]):
+            raise RuntimeError(f"Unknown chronology for API {api}")
+        details=[]
+        for i in range(target-420,target+35):
+            line=lines[i-1]
+            if re.search(r'(AppNotification|APP_NOTIFICATION_SETTINGS|NotificationSettings|com\.android\.settings|POST_NOTIFICATIONS|PermissionManager|permissioncontroller|ACTION_DOWN|ACTION_UP|InputDispatcher|foreground|onWindowFocusChanged|setNotificationsEnabled)',line,re.I):
+                details.append(f"{i}\t"+line.strip())
+        (out/"permission-transition.log").write_text("\n".join(details)+"\n")
+        for l in details[-34:]:print("TRANS",api,l[:300])
+        with (root/f"gestures-{burst:03d}.csv").open() as f:
+            events=list(csv.DictReader(f))
+        print("TAIL",api,events[-6:])
+        (out/"sampled-input.json").write_text(json.dumps(events[-10:],indent=2))
