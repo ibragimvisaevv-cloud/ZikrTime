@@ -1,0 +1,53 @@
+name: Inspect screen-reader focus on revised trial build
+on:
+  push:
+    branches: [ci/dec-access-58]
+    paths: ['tools/reader/reader.py', '.github/workflows/dec-recheck.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  screen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [reader]
+    env:
+      PROFILE: ${{ matrix.profile }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@v4
+        with:
+          name: isolated-a11y
+          run-id: 50547469348
+          github-token: ${{ github.token }}
+          path: app/build/outputs/apk/debug
+      - name: Compile external test probe
+        run: |
+          bash tools/access/build.sh
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Exercise all locales and keyboard navigation without a default route
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash tools/recheck/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accessibility-${{ matrix.profile }}
+          path: evidence
+          retention-days: 10
