@@ -829,14 +829,14 @@
    "lat": 40.9333,
    "lon": 73,
    "names": {
-    "ru": "Джалал-Абад",
-    "en": "Jalal-Abad",
-    "uz": "Jalolobod",
-    "tg": "Ҷалолобод",
-    "kk": "Жалалабад",
-    "ky": "Жалал-Абад",
-    "az": "Calal-Abad",
-    "tr": "Celalabad"
+    "ru": "Манас (Джалал-Абад)",
+    "en": "Manas (Jalal-Abad)",
+    "uz": "Manas (Jalolobod)",
+    "tg": "Манас (Ҷалолобод)",
+    "kk": "Манас (Жалалабад)",
+    "ky": "Манас (Жалал-Абад)",
+    "az": "Manas (Calal-Abad)",
+    "tr": "Manas (Celalabad)"
    }
   },
   {
@@ -1290,8 +1290,8 @@
   {
    "id": "oktyabrsky_rb",
    "group": "russia",
-   "lat": 54.452,
-   "lon": 53.3381,
+   "lat": 54.4815311,
+   "lon": 53.4655972,
    "names": {
     "ru": "Октябрьский (Башкортостан)",
     "en": "Oktyabrsky, Bashkortostan",

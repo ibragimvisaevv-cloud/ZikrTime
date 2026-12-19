@@ -105,7 +105,7 @@ object Store {
         set(v) = put(placeKey(K_METHOD), v.name)
 
     var madhab: AsrMadhab
-        get() = AsrMadhab.entries.find { it.name == cache[placeKey(K_MADHAB)] } ?: AsrMadhab.STANDARD
+        get() = AsrMadhab.entries.find { it.name == cache[placeKey(K_MADHAB)] } ?: com.zikrtime.app.prayer.RegionalTimes.defaultAsr()
         set(v) = put(placeKey(K_MADHAB), v.name)
 
         /** Разрешить сетевые обновления расписаний и определение часового пояса GPS-точки. */

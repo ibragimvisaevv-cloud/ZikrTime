@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="s_city_plan">По расписанию %1$s</string>
-    <string name="s_calc_place">Расчёт для города %1$s</string>
+    <string name="s_calc_place">%1$s · расчёт по координатам</string>
     <string name="s_change">Изменить источник</string>
     <string name="s_advanced">Другие способы расчёта</string>
     <string name="s_reset">Использовать время из расписания без поправок</string>

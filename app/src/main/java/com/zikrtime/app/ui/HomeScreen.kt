@@ -84,7 +84,7 @@ fun HomeScreen() {
     var now by remember(zone) { mutableStateOf(ZonedDateTime.now(zone)) }
     val today = now.toLocalDate()
     val adjustments = Prayer.entries.map { Store.adjustment(it) }
-    val times = remember(today, zone, Store.location, Store.method, Store.madhab, Store.onlineTimes, com.zikrtime.app.prayer.RegionalTimes.preferred, OnlineTimes.version, adjustments) {
+    val times = remember(today, zone, Store.location, Store.method, Store.madhab, Store.onlineTimes, com.zikrtime.app.prayer.RegionalTimes.preferred, com.zikrtime.app.prayer.RegionalTimes.alternate, OnlineTimes.version, adjustments) {
         PrayerSchedule.forDate(today, zone)
     }
     val next = remember(now, times) { PrayerSchedule.next(now) }

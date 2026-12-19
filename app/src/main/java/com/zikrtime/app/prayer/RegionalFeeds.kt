@@ -15,7 +15,7 @@ import javax.net.ssl.HttpsURLConnection
 
 /** Local wall-clock times as published by the named authority, including sunrise. */
 object RegionalFeeds {
-    data class Source(val cityId: String, val name: String, val url: String, val zone: ZoneId)
+    data class Source(val cityId: String, val name: String, val url: String, val zone: ZoneId, val alternate: Boolean = false)
 
     private val moscow = ZoneId.of("Europe/Moscow")
     private val wallTime = Regex("""\d{1,2}:\d{2}""")
@@ -42,7 +42,7 @@ object RegionalFeeds {
         "taraz" to KazakhPlace("Тараз қаласы", "42.883333/71.366667"),
         "turkistan" to KazakhPlace("Түркістан қаласы", "43.302025/68.268979")
     )
-    private val kyrgyzstan = mapOf("bishkek" to 1, "osh" to 2, "karakol" to 7)
+    private val kyrgyzstan = mapOf("bishkek" to 1, "osh" to 2, "karakol" to 7, "jalal_abad" to 42)
     // CDUM's published links retain legacy directory names. The year is verified from the document.
     private val cdum = mapOf(
         "saint_petersburg" to ("Spb.php" to "Europe/Moscow"),
@@ -70,15 +70,56 @@ object RegionalFeeds {
     internal val apiCityIds: Set<String> get() =
         setOf("grozny", "kazan") + dagestan.keys + bashkortostan.keys + kazakhstan.keys + kyrgyzstan.keys
 
+    private val diyanet = mapOf(
+        "ankara" to ("9206" to "Europe/Istanbul"), "istanbul" to ("9541" to "Europe/Istanbul"),
+        "bursa" to ("9335" to "Europe/Istanbul"), "berlin" to ("11002" to "Europe/Berlin"),
+        "amsterdam" to ("13976" to "Europe/Amsterdam"), "paris" to ("13382" to "Europe/Paris"),
+    )
+
+    internal fun hanafiDefault(id: String?, group: String?) =
+        id in bashkortostan || group == "kazakhstan" || group == "uzbekistan" ||
+            group == "kyrgyzstan" || group == "tajikistan"
+
+    /** A second edition is never silently merged with the first. */
+    fun alternative(cityId: String, date: LocalDate? = null): Source? {
+        if (cityId == "london" && (date == null || date.year in 2026..2027)) {
+            return Source(cityId, "East London Mosque · Mithl 2", "https://www.eastlondonmosque.org.uk/prayer-times",
+                ZoneId.of("Europe/London"), alternate = true)
+        }
+        if (date != null && date.year != 2026) return null
+        val path = when (cityId) {
+            "moscow" -> "Moskva/index.php"
+            "kazan" -> "Kazan/Kazan.php"
+            else -> return null
+        }
+        return Source(cityId, "ЦДУМ России", "https://www.cdum.ru/time-namaz/" + path, moscow, alternate = true)
+    }
+
     /** A link to an expired document is not a local option for a new year.
      * API publishers may have a future endpoint but still need an exact row on the requested date. */
     fun source(cityId: String, date: LocalDate): Source? {
         if ((cityId in cdum || cityId in dagestan || cityId == "nizhny_novgorod") && date.year != 2026) return null
-        if (cityId == "saratov" && YearMonth.from(date) != YearMonth.of(2026, 11)) return null
+        // Kazan.csv changes format in Jan 2027: column 5 tracks first-shadow Asr.
+        // Never reinterpret the previous cache or apply the old layout to a future year.
+        if (cityId == "kazan" && date.year == 2027) return Source(cityId, "ДУМ Республики Татарстан",
+            "https://dumrt.ru/netcat_files/multifile/2649/6/vremena_namazov_RT_2027_261217_2.xlsx", moscow)
+        if (cityId == "kazan" && date.year != 2026) return null
+        if (cityId == "saratov" && (date.year != 2026 || date.monthValue !in 11..12)) return null
+        if (cityId in diyanet && date !in LocalDate.of(2026, 1, 1)..LocalDate.of(2027, 1, 18)) return null
+        if (cityId == "london" && date.year !in 2026..2027) return null
+        if (cityId == "new_york" && date.year !in 2026..2027) return null
+        if (cityId == "nalchik" && date.year != 2026) return null
         return source(cityId)
     }
 
     fun source(cityId: String): Source? = when (cityId) {
+        in diyanet -> diyanet.getValue(cityId).let { (code, zone) ->
+            Source(cityId, "Diyanet", "https://namazvakitleri.diyanet.gov.tr/tr-TR/" + code, ZoneId.of(zone))
+        }
+        "london" -> Source(cityId, "East London Mosque · Mithl 1",
+            "https://www.eastlondonmosque.org.uk/prayer-times", ZoneId.of("Europe/London"))
+        "new_york" -> Source(cityId, "Islamic Cultural Center of New York", "https://www.icc-ny.us/monthlyprayer/",
+            ZoneId.of("America/New_York"))
         "moscow" -> Source(cityId, "ДУМ РФ · Московская Соборная мечеть", "https://dumrf.ru/", moscow)
         "grozny" -> Source(cityId, "ДУМ ЧР · таблица через Assolat", "https://dumchr.ru/", moscow)
         "kazan" -> Source(cityId, "ДУМ Республики Татарстан", "https://dumrt.ru/ru/", moscow)
@@ -89,15 +130,19 @@ object RegionalFeeds {
         in cdum -> cdum.getValue(cityId).let { (path, zone) ->
             Source(cityId, "ЦДУМ России", "https://www.cdum.ru/time-namaz/" + path, ZoneId.of(zone))
         }
+        "nalchik" -> Source(cityId, "ДУМ Кабардино-Балкарии", "https://dinri-duneiri.ru/azan/2026.pdf", moscow)
         "nizhny_novgorod" -> Source(cityId, "ДУМ Нижегородской области", "https://islamnn.ru/namazy/2026/nn2026.pdf", moscow)
         "saratov" -> Source(cityId, "ДУМ Саратовской области", "https://dumso.ru/raspisanie", ZoneId.of("Europe/Saratov"))
         else -> null
     }
 
+    internal fun allowRemote(city: String, month: YearMonth): Boolean =
+        city in apiCityIds && (city != "kazan" || month.year == 2026)
+
     /** Blocking. A missing or malformed month must never replace a cached verified month. */
     fun download(source: Source, month: YearMonth): Map<LocalDate, List<LocalTime>> {
         val city = source.cityId
-        if (city !in apiCityIds || source != RegionalFeeds.source(city, month.atDay(1))) return emptyMap()
+        if (!allowRemote(city, month) || source.alternate || source != RegionalFeeds.source(city, month.atDay(1))) return emptyMap()
         val entries: List<Pair<LocalDate, List<String>>> = when (city) {
             "grozny" -> {
                 val response = json("https://assolat.ru/api/namaz/" + month.year + "/" + month.monthValue + "?city=grozny")

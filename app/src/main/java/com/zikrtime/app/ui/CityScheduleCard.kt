@@ -50,7 +50,10 @@ internal fun CityScheduleCard() {
         }
     }
     val id = RegionalTimes.cityId()
-    val local = id?.let { RegionalFeeds.source(it, date) }
+    val main = id?.let { RegionalFeeds.source(it, date) }
+    val other = id?.let { RegionalFeeds.alternative(it, date) }
+    val alternative = RegionalTimes.alternate
+    val local = if (alternative) other else main
     val publisher = PrayerSchedule.publisher(date)
     val preferred = RegionalTimes.preferred
     val asr = Store.madhab
@@ -58,7 +61,7 @@ internal fun CityScheduleCard() {
     val online = Store.onlineTimes
     val shifts = Prayer.entries.map { Store.adjustment(it) }
     val corrected = shifts.any { it != 0 }
-    val schedule = remember(date, zone, city, version, preferred, asr, method, online, shifts) {
+    val schedule = remember(date, zone, city, version, preferred, alternative, asr, method, online, shifts) {
         PrayerSchedule.forDate(date, zone)
     }
     val updated = PrayerSchedule.updatedAt(date)
@@ -96,16 +99,21 @@ internal fun CityScheduleCard() {
     }
 
     val topic = stringResource(R.string.s_calc_place, name)
-    val cityTitle = local?.let { stringResource(R.string.s_city_plan, it.name.substringBefore(" · ")) }
+    val cityTitle = (local ?: main)?.let { stringResource(R.string.s_city_plan, if (id == "london") it.name else it.name.substringBefore(" · ")) }
     val sourceLabel = scheduleSourceLabel(date, schedule.polarEstimate)
     val shortDate = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Lang.locale(context)))
     ZCard(modifier = Modifier.testTag("city_schedule_card").semantics { testTagsAsResourceId = true }) {
         Text(name, style = MaterialTheme.typography.headlineSmall)
-        Text("$shortDate · ${zone.id}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("$shortDate · UTC${zone.rules.getOffset(Instant.now()).id.replace("Z", "+00:00")}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(12.dp))
         Text(if (publisher == null) topic else cityTitle ?: publisher, style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.primary, modifier = Modifier.testTag("city_schedule_mode"))
-        Text(sourceLabel, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("city_schedule_origin"))
+        if (publisher == null || corrected) {
+            Text(sourceLabel, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("city_schedule_origin"))
+        } else if (" · " in publisher && id != "london") {
+            Text(publisher.substringAfter(" · "), style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.testTag("city_schedule_origin"))
+        }
         val status = when {
             updated != null -> stringResource(R.string.prayer_source_updated, Instant.ofEpochMilli(updated).atZone(zone)
                 .format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withLocale(Lang.locale(context))))
@@ -149,8 +157,8 @@ internal fun CityScheduleCard() {
         Spacer(Modifier.height(8.dp))
         if (corrected) TextButton(onClick = { Store.clearAdjustments(); applyChanges(fetch = false) },
             modifier = Modifier.testTag("prayer_reset_minutes")) { Text(stringResource(R.string.s_reset)) }
-        if (cityTitle != null && !preferred) {
-            TonalButton(cityTitle, onClick = { RegionalTimes.preferred = true; applyChanges() },
+        if (cityTitle != null && (!preferred || local == null)) {
+            TonalButton(cityTitle, onClick = { RegionalTimes.alternate = local?.alternate == true; RegionalTimes.preferred = true; applyChanges() },
                 modifier = Modifier.testTag("prayer_use_city"))
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -174,7 +182,17 @@ internal fun CityScheduleCard() {
         if (cityTitle != null) {
             ZCard(padding = PaddingValues(8.dp)) {
                 Column(Modifier.testTag("prayer_regional_mode")) {
-                    RadioLine(cityTitle, preferred, stringResource(R.string.regional_prefer_hint)) {
+                    RadioLine(stringResource(R.string.s_city_plan, main?.name ?: cityTitle), preferred && !alternative,
+                        if (id == "london") madhabName(AsrMadhab.STANDARD) else stringResource(R.string.regional_prefer_hint)) {
+                        RegionalTimes.alternate = false
+                        RegionalTimes.preferred = true
+                        applyChanges()
+                    }
+                }
+                if (other != null) Column(Modifier.testTag("prayer_second_publisher")) {
+                    RadioLine(stringResource(R.string.s_city_plan, other.name), preferred && alternative,
+                        if (id == "london") madhabName(AsrMadhab.HANAFI) else Uri.parse(other.url).host) {
+                        RegionalTimes.alternate = true
                         RegionalTimes.preferred = true
                         applyChanges()
                     }

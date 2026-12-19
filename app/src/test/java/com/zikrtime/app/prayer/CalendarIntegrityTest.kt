@@ -62,7 +62,8 @@ class CalendarIntegrityTest {
             assertNull(RegionalFeeds.source(id, end.plusDays(1)))
         }
         assertNotNull(RegionalFeeds.source("saratov", LocalDate.of(2026, 11, 30)))
-        assertNull(RegionalFeeds.source("saratov", end))
+        assertNotNull(RegionalFeeds.source("saratov", end))
+        assertNull(RegionalFeeds.source("saratov", end.plusDays(1)))
         assertNotNull(RegionalFeeds.source("grozny", end.plusDays(1)))
     }
 

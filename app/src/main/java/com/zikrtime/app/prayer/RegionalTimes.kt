@@ -41,7 +41,8 @@ object RegionalTimes {
             (if (city.id != null) entry.id == city.id else entry.names.values.any { name ->
                 val reported = city.name.trim()
                 name.equals(reported, ignoreCase = true) ||
-                    name.substringBefore(" (").substringBefore(",").equals(reported, ignoreCase = true)
+                    name.substringBefore(" (").substringBefore(",").equals(reported, ignoreCase = true) ||
+                    (entry.id == "jalal_abad" && name.substringAfter(" (", "").removeSuffix(")").equals(reported, ignoreCase = true))
             }) &&
                 sameLocality(city.latitude, city.longitude, entry.lat, entry.lon)
         }
@@ -64,6 +65,11 @@ object RegionalTimes {
         }
     }
 
+    @Synchronized fun defaultAsr(): AsrMadhab {
+        val id = cityId()
+        return if (RegionalFeeds.hanafiDefault(id, lastGroup)) AsrMadhab.HANAFI else AsrMadhab.STANDARD
+    }
+
     /** A matching name or explicit selection is required as well as nearby coordinates. */
     internal fun sameLocality(lat: Double, lon: Double, centerLat: Double, centerLon: Double): Boolean {
         val dy = Math.toRadians(lat - centerLat)
@@ -73,7 +79,15 @@ object RegionalTimes {
         return 12742 * kotlin.math.asin(kotlin.math.sqrt(a.coerceIn(0.0, 1.0))) <= 20.0
     }
 
-    fun source(): RegionalFeeds.Source? = if (preferred) cityId()?.let(RegionalFeeds::source) else null
+    var alternate: Boolean
+        get() = cityId()?.let { Store.getRaw("publisher2_$it") == "true" && RegionalFeeds.alternative(it) != null } == true
+        set(value) { cityId()?.let { Store.putRaw("publisher2_$it", value.toString()) } }
+
+    fun source(): RegionalFeeds.Source? {
+        if (!preferred) return null
+        val id = cityId() ?: return null
+        return if (alternate) RegionalFeeds.alternative(id) else RegionalFeeds.source(id)
+    }
 
     private fun key(source: RegionalFeeds.Source, month: YearMonth) = "rt2_${source.cityId}_$month"
 
@@ -128,23 +142,27 @@ object RegionalTimes {
         }
     }
 
-    @Synchronized private fun readBundled(cityId: String): Map<LocalDate, List<LocalTime>> {
+    @Synchronized private fun readBundled(cityId: String, second: Boolean = false): Map<LocalDate, List<LocalTime>> {
         if (!::context.isInitialized) return emptyMap()
-        if (bundledCity != cityId) {
+        val identity = "$cityId:$second"
+        if (bundledCity != identity) {
             val values = mutableMapOf<LocalDate, List<LocalTime>>()
             val conflicts = mutableSetOf<LocalDate>()
-            val names = runCatching { context.assets.list("prayer").orEmpty() }.getOrNull() ?: return emptyMap()
-            for (file in names.filter { it == "regional.tsv" || assetPattern.matches(it) }) {
+            val dir = if (second) "prayer/alternatives" else "prayer"
+            val names = runCatching { context.assets.list(dir).orEmpty() }.getOrNull() ?: return emptyMap()
+            for (file in names) {
+                val schema = if (second) file.replaceFirst("second-", "regional-") else file
+                if (schema != "regional.tsv" && !assetPattern.matches(schema)) continue
                 try {
-                    context.assets.open("prayer/$file").bufferedReader().useLines {
-                        readRows(cityId, file, it, values, conflicts)
+                    context.assets.open("$dir/$file").bufferedReader().useLines {
+                        readRows(cityId, schema, it, values, conflicts)
                     }
                 } catch (_: java.io.IOException) {
                     // A missing file must not crash all screens or change dates of other rows.
                 }
             }
             bundled = values
-            bundledCity = cityId
+            bundledCity = identity
         }
         return bundled
     }
@@ -180,9 +198,14 @@ object RegionalTimes {
 
     fun day(date: LocalDate): OnlineTimes.Day? {
         val source = source() ?: return null
+        if (source.alternate) {
+            if (RegionalFeeds.alternative(source.cityId, date) != source) return null
+            val row = readBundled(source.cityId, second = true)[date] ?: return null
+            return OnlineTimes.Day(source.zone, Prayer.entries.zip(row).toMap(), bundled = true)
+        }
         if (source.cityId == "moscow" || RegionalFeeds.source(source.cityId, date) == null) return null
         val month = YearMonth.from(date)
-        val saved = if (source.cityId in RegionalFeeds.apiCityIds) cached(source, month)[date] else null
+        val saved = if (RegionalFeeds.allowRemote(source.cityId, month)) cached(source, month)[date] else null
         val times = saved ?: readBundled(source.cityId)[date] ?: return null
         val updated = saved?.let { Store.getRaw(key(source, month) + "_updated")?.toLongOrNull() }
         return OnlineTimes.Day(source.zone, Prayer.entries.zip(times).toMap(), updated, bundled = saved == null)
@@ -199,7 +222,7 @@ object RegionalTimes {
         fun active() = currentRequest() && Store.onlineTimes && this.source() == source &&
             LocalDate.now(clock.withZone(local)) == today
         if (!active()) return false
-        if (source.cityId !in RegionalFeeds.apiCityIds) return day(today) != null
+        if (source.alternate || source.cityId !in RegionalFeeds.apiCityIds) return day(today) != null
         val current = YearMonth.from(today)
         val months = buildList {
             add(current)
@@ -208,7 +231,7 @@ object RegionalTimes {
             if (today.dayOfMonth == 1) add(current.minusMonths(1))
         }
         for (month in months) {
-            if (RegionalFeeds.source(source.cityId, month.atDay(1)) == null) continue
+            if (!RegionalFeeds.allowRemote(source.cityId, month) || RegionalFeeds.source(source.cityId, month.atDay(1)) == null) continue
             val k = key(source, month)
             val last = Store.getRaw(k + "_updated")?.toLongOrNull() ?: 0L
             if (!force && OnlineTimes.fresh(last, clock.millis()) && cached(source, month).isNotEmpty()) continue

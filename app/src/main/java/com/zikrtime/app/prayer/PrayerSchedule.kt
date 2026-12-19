@@ -21,7 +21,7 @@ object PrayerSchedule {
     /** Priority applies to the exact city and date; a calculation is always labelled as such. */
     private fun published(date: LocalDate): OnlineTimes.Day? {
         RegionalTimes.day(date)?.let { return it }
-        if (RegionalTimes.preferred && RegionalTimes.cityId() == "moscow") {
+        if (RegionalTimes.preferred && !RegionalTimes.alternate && RegionalTimes.cityId() == "moscow") {
             DumrfLive.official(date)?.let { return OnlineTimes.Day(DumrfLive.MOSCOW_ZONE, it, DumrfLive.updatedAt(date)) }
         }
         return null

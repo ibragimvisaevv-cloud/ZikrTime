@@ -109,13 +109,14 @@ object OnlineTimes {
         val city = Store.location
         val source = signature(city)
         val preferLocal = RegionalTimes.preferred
+        val alternate = RegionalTimes.alternate
         val manual = manualZone()
         fun active() = requestSerial.get() == serial && Store.onlineTimes && Store.location == city &&
-            RegionalTimes.preferred == preferLocal && manualZone() == manual && signature() == source
+            RegionalTimes.preferred == preferLocal && RegionalTimes.alternate == alternate && manualZone() == manual && signature() == source
         val id = RegionalTimes.cityId(city)
         val regional = RegionalTimes.source()
         if (regional != null) {
-            val available = if (id == "moscow") DumrfLive.refresh(force, clock, ::active)
+            val available = if (id == "moscow" && !alternate) DumrfLive.refresh(force, clock, ::active)
                 else RegionalTimes.refresh(regional, force, clock, ::active)
             if (!active()) return false
             if (available) {

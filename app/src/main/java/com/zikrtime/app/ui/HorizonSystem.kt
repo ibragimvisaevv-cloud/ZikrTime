@@ -38,9 +38,25 @@ fun motionEnabled(): Boolean {
 fun StandardSystemBars() {
     val view = androidx.compose.ui.platform.LocalView.current
     val dark = LocalDarkTheme.current
-    SideEffect { (view.context as? android.app.Activity)?.let {
-        androidx.core.view.WindowCompat.getInsetsController(it.window, view).isAppearanceLightStatusBars = !dark
-    } }
+    // An outgoing landscape is still composed while the new panel enters.
+    // Re-apply once the destination has window focus, even on a wrapped context.
+    val activity = remember(view) {
+        generateSequence(view.context) { ctx -> (ctx as? android.content.ContextWrapper)?.baseContext }
+            .filterIsInstance<android.app.Activity>().firstOrNull()
+    } ?: return
+    fun update() {
+        androidx.core.view.WindowCompat.getInsetsController(activity.window, view).apply {
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
+        }
+    }
+    SideEffect { update() }
+    DisposableEffect(view, dark) {
+        val observer = view.viewTreeObserver
+        val listener = android.view.ViewTreeObserver.OnWindowFocusChangeListener { focused -> if (focused) update() }
+        observer.addOnWindowFocusChangeListener(listener)
+        onDispose { if (observer.isAlive) observer.removeOnWindowFocusChangeListener(listener) }
+    }
 }
 
 /** The approved home scene also connects onboarding, ringing and interruption screens. */

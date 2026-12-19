@@ -60,13 +60,13 @@ fun HorizonHome(now: ZonedDateTime, prayer: Prayer, at: ZonedDateTime, times: Pr
         val status = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         val compactHeight = status + if (large) 112.dp else 76.dp
         // Keep the next prayer prominent while bringing the schedule into view sooner.
-        val revealHeight = maxOf(maxHeight * .52f, status + if (large) 330.dp else 310.dp)
+        val revealHeight = maxOf((maxHeight * .52f).coerceAtMost(550.dp), status + if (large) 330.dp else 310.dp)
         var measuredHero by remember { mutableIntStateOf(0) }
         val collapsePx = (if (measuredHero > 0) measuredHero - with(density) { compactHeight.toPx() }
             else with(density) { (revealHeight - compactHeight).toPx() }).coerceAtLeast(1f)
         val compact by remember(collapsePx) { derivedStateOf { scroll.value / collapsePx >= .86f } }
         // A light sheet uses dark status icons only once it reaches the system bar.
-        SideEffect {
+        if (nav.stack.isEmpty() && nav.tab == Tab.PRAYER) SideEffect {
             (view.context as? android.app.Activity)?.let { activity ->
                 androidx.core.view.WindowCompat.getInsetsController(activity.window, view).apply {
                     isAppearanceLightStatusBars = compact && !dark
