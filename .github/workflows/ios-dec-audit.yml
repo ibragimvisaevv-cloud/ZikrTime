@@ -22,7 +22,7 @@ jobs:
       - name: Check out shared timetable inputs
         uses: actions/checkout@v4
         with:
-          ref: 7bb13fb4b6c2847bac94fba9b30da689697fa97d
+          ref: 00d415e285dfb4cbf6d4533afed6d9682651c27b
           path: calendar-src
           sparse-checkout: |
             app/src/main/assets/prayer
@@ -113,16 +113,16 @@ jobs:
             -only-testing:ZikrTimeUITests/CalendarJourneyTests \
             -resultBundlePath ci-out/Calendar.xcresult test-without-building 2>&1 | tee ci-out/Calendar.log
 
-      - name: Test Quran reader, prayer focus and tasbih
+      - name: Test Quran, daily azkar, focus timer and tasbih
         if: "!cancelled() && steps.build.outcome == 'success'"
-        timeout-minutes: 10
+        timeout-minutes: 17
         run: |
           set -euo pipefail
           xcodebuild -workspace ios/ZikrTime.xcworkspace -scheme ZikrTime -configuration Debug \
             -destination "platform=iOS Simulator,id=$SIM_UDID,arch=arm64" -destination-timeout 45 \
             -derivedDataPath ios/build -parallel-testing-enabled NO -test-timeouts-enabled YES \
-            -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 180 \
-            -only-testing:ZikrTimeUITests/FocusTasbihTests -only-testing:ZikrTimeUITests/QuranReaderTests \
+            -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 320 \
+            -only-testing:ZikrTimeUITests/FocusTasbihTests -only-testing:ZikrTimeUITests/QuranReaderTests -only-testing:ZikrTimeUITests/DailyAzkarTests \
             -resultBundlePath ci-out/Reader.xcresult test-without-building 2>&1 | tee ci-out/reader-test.log
 
       - name: Verify the widget timetable for three cities offline
@@ -151,7 +151,7 @@ jobs:
 
       - name: Open and capture each of the 146 cities
         id: coverage
-        if: "!cancelled() && steps.build.outcome == 'success' && inputs.all_cities == true"
+        if: "!cancelled() && steps.build.outcome == 'success' && (inputs.all_cities == true || contains(github.event.head_commit.message, '[full-ui]'))"
         timeout-minutes: 85
         run: |
           set -euo pipefail
@@ -163,7 +163,7 @@ jobs:
             -resultBundlePath ci-out/Cities.xcresult test-without-building 2>&1 | tee ci-out/Cities.log
 
       - name: Check final calendar coverage
-        if: "!cancelled() && steps.build.outcome == 'success' && inputs.all_cities == true"
+        if: "!cancelled() && steps.build.outcome == 'success' && (inputs.all_cities == true || contains(github.event.head_commit.message, '[full-ui]'))"
         run: |
           python3 - <<'PY'
           from pathlib import Path

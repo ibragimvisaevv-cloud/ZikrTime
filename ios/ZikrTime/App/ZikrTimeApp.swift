@@ -146,6 +146,8 @@ enum QA {
         case "more": router.tab = .more
         case "tasbih": router.open(.tasbih, in: .more)
         case "alarm": router.open(.alarm, in: .more)
+        case "azkar_morning": router.open(.azkar(evening: false), in: .more)
+        case "azkar_evening": router.open(.azkar(evening: true), in: .more)
         case "prayer_settings": router.open(.prayerSettings, in: .more)
         case "language": router.open(.language, in: .more)
         case "city": router.open(.city, in: .more)

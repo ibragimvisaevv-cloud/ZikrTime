@@ -56,14 +56,14 @@ struct DailyAzkarView: View {
                 let missing = items.indices.filter { saved.count(items[$0].id, target: items[$0].repetitions) < items[$0].repetitions }
                 let marked = items.count - missing.count
                 VStack(alignment: .leading) {
-                    Text(L("azkar_position", index + 1, items.count))
-                    Text(L("azkar_marked", marked, items.count))
+                    Text(L("azkar_position", index + 1, items.count)).accessibilityIdentifier("azkar_position")
+                    Text(L("azkar_marked", marked, items.count)).accessibilityIdentifier("azkar_marked")
                     ProgressView(value: Double(marked), total: Double(items.count))
                 }
                 .font(.subheadline)
                 .foregroundStyle(Brand.secondaryText)
                 Card {
-                    Text(wording.title).font(.headline)
+                    Text(wording.title).font(.headline).accessibilityIdentifier("azkar_title")
                     Text(entry.arabic)
                         .font(Brand.arabic(28))
                         .lineSpacing(10)
@@ -102,6 +102,7 @@ struct DailyAzkarView: View {
                         Button(L("azkar_next")) {
                             change(day, at: index, size: items.count) { $0.move(index + 1, size: items.count) }
                         }
+                        .accessibilityIdentifier("azkar_next")
                     } else if let first = missing.first, first != index {
                         Button(L("azkar_missing")) {
                             change(day, at: index, size: items.count) { $0.move(first, size: items.count) }
@@ -109,7 +110,7 @@ struct DailyAzkarView: View {
                     }
                     Button(L("azkar_previous")) {
                         change(day, at: index, size: items.count) { $0.move(index - 1, size: items.count) }
-                    }.disabled(index == 0)
+                    }.disabled(index == 0).accessibilityIdentifier("azkar_previous")
                 }
                 .frame(maxWidth: .infinity)
                 .buttonStyle(.bordered)

@@ -1,0 +1,42 @@
+{
+  "en": {
+    "azkar_marked": "Marked %1$d / %2$d",
+    "azkar_missing": "Go to the first unmarked item",
+    "azkar_meaning_note": "This is a translation of the meaning. The transliteration is a reading aid and cannot fully convey Arabic pronunciation."
+  },
+  "ru": {
+    "azkar_marked": "Отмечено %1$d из %2$d",
+    "azkar_missing": "К первому неотмеченному зикру",
+    "azkar_meaning_note": "Здесь дан смысловой перевод. Транскрипция помогает читать, но не передаёт всех особенностей арабского произношения."
+  },
+  "uz": {
+    "azkar_marked": "Belgilangan %1$d / %2$d",
+    "azkar_missing": "Birinchi belgilanmagan zikrga o‘tish",
+    "azkar_meaning_note": "Bu ma’nolar tarjimasi. Lotin yozuvidagi o‘qilish yordam beradi, ammo arabcha talaffuzni to‘liq aks ettirmaydi."
+  },
+  "tr": {
+    "azkar_marked": "İşaretlenen %1$d / %2$d",
+    "azkar_missing": "İşaretlenmemiş ilk zikre git",
+    "azkar_meaning_note": "Metin anlam çevirisidir. Latin harfli okunuş yardımcıdır, Arapça telaffuzun tüm özelliklerini yansıtmaz."
+  },
+  "tg": {
+    "azkar_marked": "Қайд шуд %1$d аз %2$d",
+    "azkar_missing": "Ба зикри аввалини қайднашуда",
+    "azkar_meaning_note": "Ин тарҷумаи маъност. Овонависӣ ба хондан кумак мекунад, вале талаффузи арабиро пурра инъикос намекунад."
+  },
+  "kk": {
+    "azkar_marked": "Белгіленді %1$d / %2$d",
+    "azkar_missing": "Алғашқы белгіленбеген зікірге өту",
+    "azkar_meaning_note": "Бұл мағыналық аударма. Транскрипция оқуға көмектеседі, бірақ араб тіліндегі дыбысталуын толық жеткізбейді."
+  },
+  "ky": {
+    "azkar_marked": "Белгиленди %1$d / %2$d",
+    "azkar_missing": "Биринчи белгиленбеген зикирге өтүү",
+    "azkar_meaning_note": "Бул маанисинин котормосу. Транскрипция окууга жардам берет, бирок арабча айтылышты толук чагылдырбайт."
+  },
+  "az": {
+    "azkar_marked": "İşarələnib %1$d / %2$d",
+    "azkar_missing": "İlk işarələnməmiş zikrə keç",
+    "azkar_meaning_note": "Mətn mənaca tərcümədir. Latın hərfləri ilə yazılış oxumağa kömək edir, ərəb dilindəki tələffüzü tam əks etdirmir."
+  }
+}

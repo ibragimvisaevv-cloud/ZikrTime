@@ -17,12 +17,16 @@ def ios_text(text):
 
 
 def supplement_strings():
+    labels = json.loads((ROOT / "ios/Shared/azkar-labels.json").read_text("utf8"))
     for lang in ("en", "ru", "uz", "tg", "kk", "ky", "az", "tr"):
         values = ANDROID / "res" / ("values" if lang == "en" else f"values-{lang}")
         entries = {}
         for xml in sorted(values.glob("*.xml")):
             for node in ET.parse(xml).getroot().findall("string"):
                 entries[node.attrib["name"]] = ios_text("".join(node.itertext()))
+        assert set(labels[lang]) == {"azkar_marked", "azkar_missing", "azkar_meaning_note"}
+        for key, value in labels[lang].items():
+            entries[key] = ios_text(value)
         with (IOS / f"{lang}.lproj" / "Android.strings").open("w", encoding="utf8") as dest:
             for key, value in sorted(entries.items()):
                 quoted = json.dumps(value, ensure_ascii=False)
