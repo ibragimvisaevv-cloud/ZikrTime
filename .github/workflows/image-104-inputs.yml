@@ -1,0 +1,44 @@
+name: Inventory inputs for the unified image review
+on:
+  push:
+    branches: ['ci/dec-assets-104']
+    paths: ['.github/workflows/image-104-inputs.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: app/src/main
+      - name: Trace each input file to the actual Android app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir patterns
+          for pair in 50541056872/dec-visual 50546691415/dec-grid 50544679078/scenes-tall 50544588918/synthetic-store 50551470003/asset-review-75-final; do
+            run="${pair%/*}"
+            name="${pair#*/}"
+            gh run download "$run" -n "$name" -D "patterns/$name"
+            echo "ORIG $name"
+            find "patterns/$name" -type f | grep -E '\.(png|webp|json|csv|tsv|md)$' | sed "s#patterns/$name/##" | sort | xargs echo
+          done
+          python3 - <<'PY'
+          import hashlib,csv
+          from pathlib import Path
+          prev=Path("patterns/asset-review-75-final/audit-dec/results/assetreview/asset-images.csv")
+          rows=list(csv.DictReader(prev.open(encoding="utf-8-sig")))
+          for row in rows:
+              p=Path(row["source_path"])
+              if not p.exists() or p.read_bytes()!=(Path("patterns/asset-review-75-final")/p).read_bytes():print("CHANGED",p)
+          print("PREVIOUS", len(rows))
+          for source in sorted(Path('app/src/main').rglob('*')):
+              if source.is_file() and (source.suffix.lower() in {'.png','.jpg','.webp','.avif','.gif','.svg','.jpeg'} or source.suffix=='.xml' and ('/drawable' in source.as_posix() or '/mipmap' in source.as_posix())):
+                  print('IMAGE',source.as_posix(),source.stat().st_size,hashlib.sha256(source.read_bytes()).hexdigest())
+          PY
+          git grep -n -E 'horizon_dawn|horizon_night|sky_day|sky_dawn|sky_sunset|sky_night|tasbih_still|nebula.webp|horizon_portrait|widget_(arch|bg|chip|horizon|pill|progress|star|surface)|ic_nav_focus' -- 'app/src/main/java' 'app/src/main/res/layout*' | head -240 || true
