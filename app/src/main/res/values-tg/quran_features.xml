@@ -2,7 +2,7 @@
 <resources>
     <string name="qf_fullscreen">Экрани пурра</string>
     <string name="qf_tools">Танзимоти хониш</string>
-    <string name="qf_controls">Нишон додани тугмаҳо</string>
+    <string name="qf_controls">Баромадан аз реҷаи экрани пурра</string>
     <string name="qf_jump">Гузаштан ба оят</string>
     <string name="qf_stop">Ҷои таваққуф ва ёддошт</string>
     <string name="qf_stop_hint">Оятеро, ки дар он истодед, нишон диҳед. Ҷой ва ёддошт дар ин дастгоҳ нигоҳ дошта мешаванд.</string>

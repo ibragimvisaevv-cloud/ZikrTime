@@ -2,7 +2,7 @@
 <resources>
     <string name="qf_fullscreen">Tam ekran</string>
     <string name="qf_tools">Okuma ayarları</string>
-    <string name="qf_controls">Düğmeleri göster</string>
+    <string name="qf_controls">Tam ekrandan çık</string>
     <string name="qf_jump">Ayete git</string>
     <string name="qf_stop">Kaldığım yer ve not</string>
     <string name="qf_stop_hint">Kaldığınız ayeti seçin. Yer ve kişisel not bu cihazda saklanır.</string>

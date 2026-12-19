@@ -16,6 +16,19 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -272,6 +285,7 @@ fun CityScreen() {
 }
 
 /** Выбор города: геолокация, поиск и список по странам. Используется и при первом запуске. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun CityPicker(onPicked: (City) -> Unit) {
     val context = LocalContext.current
@@ -283,6 +297,10 @@ fun CityPicker(onPicked: (City) -> Unit) {
     val noLocation = stringResource(R.string.city_locate_failed)
     val noPermission = stringResource(R.string.city_locate_denied)
     val myLocation = stringResource(R.string.city_my_location)
+    val focusManager = LocalFocusManager.current
+    val firstResult = remember { BringIntoViewRequester() }
+    var editing by remember { mutableStateOf(false) }
+    val keyboardHeight = WindowInsets.ime.getBottom(LocalDensity.current)
 
     // A slow reverse geocoder must never overwrite a later manual selection.
     var alive by remember { mutableStateOf(true) }
@@ -323,22 +341,35 @@ fun CityPicker(onPicked: (City) -> Unit) {
         value = query,
         onValueChange = { query = it },
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-        placeholder = { Text(stringResource(R.string.city_search)) },
+        label = { Text(stringResource(R.string.city_search)) },
         singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
         shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().testTag("city_search").onFocusChanged { editing = it.isFocused },
     )
 
     val q = query.trim()
-    if (q.isNotEmpty() && cities.none { c -> c.names.values.any { it.contains(q, ignoreCase = true) } }) {
-        StatePanel(stringResource(R.string.search_nothing), icon = R.drawable.ic_pin,
-            action = stringResource(R.string.action_reset), onAction = { query = "" })
+    val matches = remember(cities, q) {
+        cities.filter { c -> q.isEmpty() || c.names.values.any { it.contains(q, ignoreCase = true) } }
+    }
+    val firstId = groups.firstNotNullOfOrNull { group -> matches.firstOrNull { it.group == group.id }?.id }
+    // TextField keeps the caret in view. Also reveal the first match above the open IME.
+    LaunchedEffect(q, editing, keyboardHeight) {
+        if (editing && q.isNotEmpty() && keyboardHeight > 0) {
+            withFrameNanos { }
+            firstResult.bringIntoView()
+        }
+    }
+    if (q.isNotEmpty() && matches.isEmpty()) {
+        Box(Modifier.bringIntoViewRequester(firstResult)) {
+            StatePanel(stringResource(R.string.search_nothing), icon = R.drawable.ic_pin,
+                action = stringResource(R.string.action_reset), onAction = { query = "" })
+        }
     }
     val currentId = Store.location.id
     groups.forEach { group ->
-        val list = cities.filter { it.group == group.id }.filter { c ->
-            q.isEmpty() || c.names.values.any { it.contains(q, ignoreCase = true) }
-        }
+        val list = matches.filter { it.group == group.id }
         if (list.isNotEmpty()) {
             SectionLabel(group.names[lang] ?: group.names.getValue("en"))
             ZCard(padding = PaddingValues(vertical = 4.dp, horizontal = 8.dp)) {
@@ -348,8 +379,14 @@ fun CityPicker(onPicked: (City) -> Unit) {
                         Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
+                            .then(if (c.id == firstId) Modifier.bringIntoViewRequester(firstResult) else Modifier)
                             .testTag("choose_city_${c.id}").semantics { testTagsAsResourceId = true }
-                            .clickable { locating = false; onPicked(c.toCity(lang)) }
+                            .selectable(selected = c.id == currentId, role = Role.RadioButton) {
+                                locating = false
+                                focusManager.clearFocus()
+                                onPicked(c.toCity(lang))
+                            }
+                            .heightIn(min = 52.dp)
                             .padding(horizontal = 12.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
