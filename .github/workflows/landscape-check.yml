@@ -1,0 +1,35 @@
+name: Landscape crop - check Android and isolates
+on:
+  push:
+    branches: [codex/zikrtime-audit-dec-landscape]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Require only the verified landscape change
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 6017ba2b3522dec588c5fa95df0f91fbbbc47d7a
+          test "$(git diff --name-only HEAD^ HEAD -- app)" = "app/src/main/java/com/zikrtime/app/ui/HorizonHome.kt"
+          git show HEAD^:app/src/main/java/com/zikrtime/app/ui/HorizonHome.kt | sed -e 's/if (wideArt) Alignment.Center else BiasAlignment/if (wideArt) BiasAlignment(0f, -.34f) else BiasAlignment/' | cmp - app/src/main/java/com/zikrtime/app/ui/HorizonHome.kt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build debug and run unit tests
+        run: bash ./gradlew --no-daemon --max-workers=3 :app:testDebugUnitTest :app:assembleDebug
+      - name: Archive results only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Landscape-validation
+          path: app/build/test-results/testDebugUnitTest
+          if-no-files-found: warn

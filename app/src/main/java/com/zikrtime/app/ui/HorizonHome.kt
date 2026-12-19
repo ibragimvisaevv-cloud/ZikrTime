@@ -107,7 +107,7 @@ fun HorizonHome(now: ZonedDateTime, prayer: Prayer, at: ZonedDateTime, times: Pr
                     // Image overfill keeps the frame covered throughout its small parallax travel.
                     scaleX = 1.04f; scaleY = 1.04f
                     translationY = if (motion) -scroll.value.coerceAtMost(collapsePx.toInt()) * .055f else 0f
-                }, contentScale = ContentScale.Crop, alignment = if (wideArt) Alignment.Center else BiasAlignment(0f, .34f))
+                }, contentScale = ContentScale.Crop, alignment = if (wideArt) BiasAlignment(0f, -.34f) else BiasAlignment(0f, .34f))
             }
             Box(Modifier.matchParentSize().drawBehind {
                 val p = (scroll.value / collapsePx).coerceIn(0f, 1f)
