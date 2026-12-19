@@ -1,0 +1,55 @@
+name: Compare observed city schedules
+on:
+  push:
+    branches: [ci/dec-workbook]
+    paths:
+      - '.github/workflows/dec-city-review.yml'
+      - 'audit-dec/results/workbook/**'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: dec-city-review
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: f7a435b86246d939512eb3a354dadc2e0ee71084
+          sparse-checkout: audit-dec/results/city-ui/catalog.csv
+          sparse-checkout-cone-mode: false
+          path: catalog
+          persist-credentials: false
+      - name: Read both devices from the version 57 UI run
+        uses: actions/download-artifact@v4
+        with:
+          run-id: 50533937637
+          github-token: ${{ github.token }}
+          pattern: city-ui-*
+          path: evidence/57
+      - name: Read both devices from the version 58 UI run
+        uses: actions/download-artifact@v4
+        with:
+          run-id: 50544524691
+          github-token: ${{ github.token }}
+          pattern: city-ui-*
+          path: evidence/58
+      - name: Compare observed schedules and build the offline review
+        run: |
+          cp catalog/audit-dec/results/city-ui/catalog.csv evidence/catalog.csv
+          python3 audit-dec/results/workbook/report.py --strict --output deliver/ZikrTime-58-All-Cities.html
+      - name: Check search, dates, modal details and CSV in Chrome
+        run: python3 audit-dec/results/workbook/check.py deliver/ZikrTime-58-All-Cities.html
+      - name: Save only the reviewed report
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZikrTime-58-City-UI-Review
+          path: deliver/ZikrTime-58-All-Cities.html
+          if-no-files-found: error
+          retention-days: 30
