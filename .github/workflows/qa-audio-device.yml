@@ -33,7 +33,9 @@ jobs:
           }
           GRADLE
           python3 qa_audio/mobile/init.py
+          set -o pipefail
           bash gradlew :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest --tests 'com.zikrtime.app.audio.*' --console=plain 2>&1 | tee checks/build.log
+          python3 -c "import glob,xml.etree.ElementTree as ET; v=[ET.parse(p).getroot().attrib for p in glob.glob('app/build/test-results/testDebugUnitTest/TEST-com.zikrtime.app.audio.*.xml')]; print('UNIT',len(v),{k:sum(int(r[k]) for r in v) for k in ['tests','failures','errors','skipped']}); assert v"
           test -f app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
           "$aapt" dump permissions app/build/outputs/apk/debug/app-debug.apk > checks/permissions.txt

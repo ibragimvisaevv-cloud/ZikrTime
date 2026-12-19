@@ -42,7 +42,12 @@ object QuranAudioPlayer {
     private val handler = Handler(Looper.getMainLooper())
     private val updatePosition = object : Runnable {
         override fun run() {
-            update()
+            // A MediaController extrapolates position between session callbacks and can
+            // highlight the next word early, especially after a repeat. Re-read ExoPlayer
+            // only on scheduled ticks. Keep command/seek feedback on the controller.
+            val shown = mutableState.value
+            val clock = if (controller != null && shown.isPlaying) QuranPlaybackService.snapshot() else null
+            if (clock != null && shown.sameRunningClip(clock)) mutableState.value = clock else update()
             schedulePosition()
         }
     }
@@ -342,3 +347,10 @@ object QuranAudioPlayer {
             playWhenReady = false, error = Lang.wrap(context).getString(message))
     }
 }
+
+/** Never substitute the time of a previous reciter, clip or iteration during a transition. */
+internal fun QuranPlaybackState.sameRunningClip(clock: QuranPlaybackState): Boolean =
+    connected && isPlaying && clock.connected && clock.isPlaying &&
+        surahId != null && surahId == clock.surahId && ayah == clock.ayah && reciterId == clock.reciterId &&
+        clipStartMs == clock.clipStartMs && clipEndMs == clock.clipEndMs &&
+        repeatIteration == clock.repeatIteration && speed == clock.speed

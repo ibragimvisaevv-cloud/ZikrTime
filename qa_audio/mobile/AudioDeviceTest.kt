@@ -184,7 +184,9 @@ class AudioDeviceTest {
             expect(7000) {it.isPlaying && it.positionMs > 500}
             print("HEADSET|playing|"+snap()+"|"+routed())
             print("SIGNAL_HEADSET")
-            repeat(34) { if(changed.get()==0) Thread.sleep(200) }
+            val seenOutputs = mutableSetOf<List<Int>>()
+            repeat(34) { if(changed.get()==0) { seenOutputs+=routed();Thread.sleep(200) } }
+            print("HEADSET|during-hardware|"+seenOutputs)
             val hardware=changed.get()>0
             print("HEADSET|after-hardware|"+routed()+"|event="+hardware+"|playing="+snap().isPlaying)
             if(!hardware) {
@@ -323,6 +325,104 @@ class AudioDeviceTest {
             command("cmd uimode night no")
         }
         print("END-OF-CONTROLS")
+    }
+
+    @Test fun continuation() {
+        open("quran_audio")
+        waitFor(36000) { player.state.value.connected && repository.state.value.ready }
+        ui { player.selectReciter(QuranReciter.ALAFASY) }
+        runStep("speeds") {
+            play1()
+            for (s in listOf(.5f,.75f,1f,1.25f,1.5f)) {
+                ui { player.setSpeed(s) };expect { it.speed == s && it.isPlaying }
+                val from = snap().positionMs
+                val start = now()
+                Thread.sleep(1000)
+                val elapsed = now() - start
+                val actual = snap().positionMs - from
+                print("RATE|$s|$elapsed|$actual")
+                check(kotlin.math.abs(actual-s*elapsed) < 280)
+            }
+        }
+        runStep("seek") {
+            ui { player.pause() }
+            expect { !it.playWhenReady }
+            ui { player.seekTo(5000L) }
+            expect { it.positionMs in 4880L..5120L }
+            ui { player.skipBy(15000L) }
+            expect { it.positionMs in 19700L..20300L }
+            ui { player.skipBy(-15000L) }
+            expect { it.positionMs in 4700L..5300L }
+        }
+        runStep("word") {
+            verse(2)
+            ui { player.pause() }
+            expect { !it.playWhenReady }
+            val clip = checkNotNull(ui { repository.ayahTiming(1,2) })
+            val target = ui { QuranWordTimings.seekStart(context,clip,3) }
+            check(target > clip.startMs)
+            check(ui { player.seekToWord(1,2,3) })
+            expect { !it.isPlaying && it.ayah==2 && kotlin.math.abs(it.positionMs+clip.startMs-target) <= 80 }
+            print("WORD|2:3|$target|"+snap())
+        }
+        runStep("next-previous") {
+            ui { player.nextAyah() }; expect { it.ayah == 3 && !it.playWhenReady }
+            ui { player.previousAyah() }; expect { it.ayah == 2 && !it.playWhenReady }
+        }
+        runStep("3x-final") {
+            verse(3,3,1.5f)
+            val iterations = mutableSetOf<Int>()
+            waitFor(17000) { val s=snap(); if (s.isPlaying) iterations+=s.repeatIteration; s.ended && !s.playWhenReady }
+            print("REPEAT|$iterations")
+            check(iterations == setOf(1,2,3) && snap().ayah==3)
+        }
+        runStep("continue") {
+            verse(3,1,1.5f,true)
+            expect(9500) { it.isPlaying && it.ayah==4 && it.speed==1.5f && it.continueAfter }
+        }
+        runStep("voice-while-playing") {
+            verse(1,0,.75f)
+            for (voice in QuranReciter.entries.drop(1)+QuranReciter.ALAFASY) {
+                ui { player.selectReciter(voice) }
+                expect(8000) { it.reciterId==voice.id && it.isPlaying && it.ayah==1 && it.speed==.75f && it.repeatCount==0 }
+                print("VOICE|"+snap())
+            }
+        }
+        runStep("sleep-replace-cancel") {
+            ui {
+                QuranSleepTimer.schedule(1)
+                val first = checkNotNull(QuranSleepTimer.deadline.value)
+                QuranSleepTimer.schedule(15)
+                check(checkNotNull(QuranSleepTimer.deadline.value) - first >= 14 * 60_000L)
+                QuranSleepTimer.cancel()
+                check(QuranSleepTimer.deadline.value==null)
+            }
+        }
+        runStep("sleep-minute-background") {
+            verse(3,0,1.5f)
+            ui { QuranSleepTimer.schedule(1) }
+            val due=checkNotNull(QuranSleepTimer.deadline.value)
+            val started=now()
+            device.pressHome()
+            val voices = mutableSetOf<Int>()
+            waitFor(66000) {
+                val s=snap()
+                if (s.isPlaying) voices+=s.repeatIteration
+                QuranSleepTimer.deadline.value==null && !s.playWhenReady && !s.isPlaying
+            }
+            print("TIMER|actual="+(now()-started)+"|late="+(now()-due)+"|iterations="+voices)
+            check(now()-due in 0L..3000L)
+            check(voices.size>=6)
+            Thread.sleep(1700L)
+            check(!snap().playWhenReady)
+        }
+        command("am start -n com.zikrtime.app/.MainActivity --activity-single-top")
+        waitFor(15000) { player.state.value.connected }
+        runStep("timer-stop-cancel") {
+            ui { QuranSleepTimer.schedule(1);player.stop() }
+            waitFor { QuranSleepTimer.deadline.value == null }
+        }
+        print("END-OF-CONTINUATION")
     }
     @Test fun timing() {
         open("quran_audio")
