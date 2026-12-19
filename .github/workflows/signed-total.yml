@@ -1,0 +1,51 @@
+name: Check all 146 city journeys in the signed APK with retained Launcher interruption
+on:
+  push:
+    branches: [ci/dec-cities-signed-check]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test every on-device observation against the expected values
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir results
+          gh run download 50549184511 -n calendar-58 -D cal
+          for i in 0 1 2 3; do
+            if [ "$i" = 2 ]; then ci=50553116086; else ci=50551801211; fi
+            gh run download "$ci" -n "city-ui-$i" -D "results/$i"
+            echo "$ci" > "results/$i/source-run.txt"
+            test "$(awk 'NR==1 {print $1}' "results/$i/ondevice.txt")" = "fc1c65dec3d69679f89a8a351f3c7ce95bb09407bda861cd1e9c1adcb9b69bc5"
+            cat "results/$i/summary.json"
+          done
+          cp audit-dec/results/city-ui/{catalog.csv,compare.py} results/
+          gh run download 50551801211 -n city-ui-2 -D results/launcher-anr
+          cp cal/daily.csv results/
+          python3 audit-dec/results/city-ui/compare.py results cal/daily.csv
+          python3 - <<'PY'
+          import json, csv, pathlib
+          x = json.load(open("results/comparison.json"))
+          q = list(csv.DictReader(open("results/comparison.csv", encoding="utf-8-sig")))
+          for it in q:
+              if it["status"]!="matched":print(it['id'],it['phase'],it['issues'])
+          print('Device signatures', [pathlib.Path(f'results/{p}/ondevice.txt').read_text().split()[0] for p in range(4)])
+          assert x['attempted']==146 and len(q)==438 and not x['missing_full_journey']
+          assert len(set(it['id'] for it in q))==146
+          assert x['checks']['widget_six']['ok']==292 and x['checks']['alarm_minute']['ok']==292
+          assert x['checks']['next_matches_jvm']['ok']==438 and x['checks']['city_persisted']['ok']==146
+          assert all(it["status"]=="matched" for it in q)
+          PY
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZikrTime-58-signed-city-UI
+          path: results
+          retention-days: 90
