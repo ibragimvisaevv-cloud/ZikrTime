@@ -1,4 +1,4 @@
-name: Check isolated patch, localization resources and icon descriptions
+name: Archive offline accessibility evidence and the isolated patch
 on:
   push:
     branches: [ci/dec-access-58]
@@ -21,14 +21,69 @@ jobs:
           path: reference
           sparse-checkout: app/src/main/java/com/zikrtime/app/ui/SettingsScreens.kt
           sparse-checkout-cone-mode: false
-      - name: Validate source diff, resource IDs and regular expressions
+      - uses: actions/download-artifact@v4
+        with:
+          name: accessibility-compact
+          run-id: 50546756065
+          github-token: ${{ github.token }}
+          path: audit-dec/results/accessibility/before-compact
+      - uses: actions/download-artifact@v4
+        with:
+          name: accessibility-regular
+          run-id: 50546756065
+          github-token: ${{ github.token }}
+          path: audit-dec/results/accessibility/before-regular
+      - uses: actions/download-artifact@v4
+        with:
+          name: accessibility-regular
+          run-id: 50546858707
+          github-token: ${{ github.token }}
+          path: audit-dec/results/accessibility/reader-before
+      - uses: actions/download-artifact@v4
+        with:
+          name: accessibility-compact
+          run-id: 50548903399
+          github-token: ${{ github.token }}
+          path: audit-dec/results/accessibility/after-compact
+      - uses: actions/download-artifact@v4
+        with:
+          name: accessibility-regular
+          run-id: 50548903399
+          github-token: ${{ github.token }}
+          path: audit-dec/results/accessibility/after-regular
+      - uses: actions/download-artifact@v4
+        with:
+          name: accessibility-reader
+          run-id: 50548553058
+          github-token: ${{ github.token }}
+          path: audit-dec/results/accessibility/reader-after
+      - uses: actions/download-artifact@v4
+        with:
+          name: accessibility-rotation
+          run-id: 50548903399
+          github-token: ${{ github.token }}
+          path: audit-dec/results/accessibility/rotation-after
+      - uses: actions/download-artifact@v4
+        with:
+          name: accessibility-regular
+          run-id: 50549342492
+          github-token: ${{ github.token }}
+          path: audit-dec/results/accessibility/keyboard-after
+      - uses: actions/download-artifact@v4
+        with:
+          name: accessibility-regular
+          run-id: 50549680859
+          github-token: ${{ github.token }}
+          path: audit-dec/results/accessibility/edge-after
+      - name: Build offline HTML gallery, tables and patch
         run: |
           set -euo pipefail
-          python3 -m compileall -q tools/access-summary
-          python3 - <<'PY'
-          template=open('tools/access-summary/package.py').read().split('for meta in (')[0]
-          exec(template)
-          PY
-          cp tools/access-summary/static.py audit-dec/results/accessibility/static.py
-          python3 audit-dec/results/accessibility/static.py
+          python3 tools/access-summary/package.py
           git -C reference apply --check ../audit-dec/results/accessibility/CityPicker.diff
+          sha256sum --check --quiet audit-dec/results/accessibility/SHA256SUMS
+          du -sh audit-dec/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZikrTime-accessibility-audit
+          path: audit-dec
+          retention-days: 30
