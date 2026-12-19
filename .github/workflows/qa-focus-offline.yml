@@ -1,0 +1,54 @@
+name: Offline 58 limits and prayer recovery on disposable AVDs
+on:
+  push:
+    branches: [ci/dec-focus-offline]
+    paths: ['tools/focus-offline/**', '.github/workflows/qa-focus-offline.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        case: [ten, permission, roll, overlap, edge]
+    runs-on: ubuntu-latest
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Fetch an unchanged APK and create three empty test activities
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh run download 50543935636 -n Android-58-debug -D fetched
+          cp "$(find fetched -name '*.apk' -print -quit)" target.apk
+          sha256sum target.apk
+          bash tools/focus-offline/activities.sh
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          ram-size: 2450M
+          cores: 2
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
+          disable-animations: true
+          script: |
+            python3 -u tools/focus-offline/isolate.py ${{ matrix.case }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: offline-${{ matrix.case }}
+          path: evidence/
+          if-no-files-found: warn
