@@ -23,15 +23,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p fixtures
-          test "$(gh run view 50539624578 --json headSha --jq .headSha)" = "0653d98f230f4790150a5700a971b14573d697f0"
+          test "$(gh run view 50540128163 --json headSha --jq .headSha)" = "ad54c47149e53431ba118941381cac9f03b3f02f"
           for i in $(seq 1 36); do
-            result=$(gh run view 50539624578 --json status,conclusion --jq '.status+":"+.conclusion')
+            result=$(gh run view 50540128163 --json status,conclusion --jq '.status+":"+.conclusion')
             echo "Debug APK CI $result"
             if [ "$result" = 'completed:success' ]; then break; fi
             if [[ "$result" = completed:* ]]; then exit 1; fi
             sleep 20
           done
-          gh run download 50539624578 -n Android-58-debug -D android-out
+          gh run download 50540128163 -n Android-58-debug -D android-out
           cp "$(find android-out -name '*.apk' -print -quit)" fixtures/current.apk
           keytool -genkeypair -keystore fixtures/test.jks -storepass android -keypass android -alias test -dname 'CN=Disposable Widget Test' -keyalg RSA -keysize 2048 -validity 2
       - name: Build non-idle UI snapshot fixture
