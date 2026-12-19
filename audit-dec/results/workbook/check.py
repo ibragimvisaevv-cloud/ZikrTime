@@ -10,7 +10,7 @@ js=r"""
 <script>
 try{
  const expect=(b,s)=>{if(!b)throw Error(s)};
- expect(views.length===9,'view count');
+ expect(!window.qaError,window.qaError);expect(views.length===9,'view count');
  for(let i=0;i<9;i++){
    openView(i);
    expect(visible.length===views[i].rows.length,'count '+i);
@@ -42,7 +42,7 @@ try{
 """.replace("$('tools select')","document.querySelector('#tools select')")
 with TemporaryDirectory() as d:
     sample=Path(d)/'check.html'
-    sample.write_text(report.replace('</body>',js+'</body>'),encoding='utf-8')
+    sample.write_text(report.replace('<script>', '<script>window.addEventListener("error",e=>{window.qaError=e.message+" "+e.lineno})</script><script>').replace('</body>',js+'</body>'),encoding='utf-8')
     for aspect in ('1440,920','390,844'):
         cp=subprocess.run([chrome,'--headless=new','--disable-gpu','--disable-background-networking','--disable-sync','--no-default-browser-check','--no-first-run','--disable-dev-shm-usage','--user-data-dir='+d+'/profile','--window-size='+aspect,'--dump-dom',sample.as_uri()],capture_output=True,timeout=60)
         out=cp.stdout.decode('utf-8','replace')
