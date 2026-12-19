@@ -1,0 +1,7 @@
+    versionCode=58 minSdk=26 targetSdk=35
+    versionName=0.8.28
+google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys
+Physical size: 320x640
+Override size: 540x1920
+Physical density: 160
+Etc/UTC
