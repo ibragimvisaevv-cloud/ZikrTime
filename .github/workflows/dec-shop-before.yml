@@ -1,0 +1,79 @@
+name: Paired comparison of the original storefront on an isolated Android device
+on:
+  push:
+    branches: [ci/dec-shop]
+    paths: ['tools/ci/dec_shop_comparison.py', '.github/workflows/dec-shop-before.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  shop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: isolated-shop-api
+          path: seed
+          run-id: 50542598438
+          github-token: ${{ github.token }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Restore only the original storefront sources for UI comparison
+        uses: actions/checkout@v4
+        with:
+          ref: d9605b6e9209776ccafd8632244efcdce30ed782
+          path: reference
+          persist-credentials: false
+          sparse-checkout: |
+            app/src/main/java/com/zikrtime/app/data/Shop.kt
+            app/src/main/java/com/zikrtime/app/ui/ShopCatalogSearch.kt
+            app/src/main/java/com/zikrtime/app/ui/ShopScreens.kt
+          sparse-checkout-cone-mode: false
+      - name: Prepare offline original storefront on the current debug guard
+        run: |
+          set -eux
+          base=app/src/main/java/com/zikrtime/app
+          for p in data/Shop.kt ui/ShopCatalogSearch.kt ui/ShopScreens.kt; do
+            cp "reference/$base/$p" "$base/$p"
+            sha256sum "$base/$p"
+          done
+          python3 tools/ci/prepare_dec_shop_comparison.py
+          bash gradlew :app:assembleDebug --console=plain
+      - name: No INTERNET permission or real upload code in temporary fixture
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk debug.apk
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          "$aapt" dump permissions debug.apk > checked-permissions.txt
+          grep -q 'android.permission.WAKE_LOCK' checked-permissions.txt
+          if grep -Fq android.permission.INTERNET checked-permissions.txt; then exit 1; fi
+          sha256sum debug.apk | cut -d ' ' -f1 | tee guarded.sha
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Exercise shop on offline emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          ram-size: 2304M
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: BEFORE=1 python3 -u tools/ci/dec_shop_comparison.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-store-comparison
+          path: |
+            ci-out/catalog
+            checked-permissions.txt
+            guarded.sha
+          retention-days: 30
