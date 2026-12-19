@@ -18,8 +18,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          bash tools/dec-evidence/export.sh 50540543098 dec-extra
-          bash tools/dec-evidence/export.sh 50540251418 dec-signal-ui
+          bash tools/dec-evidence/export.sh 50540251417 dec-bound
+          bash tools/dec-evidence/export.sh 50540251469 dec-signals
+          bash tools/dec-evidence/export.sh 50541056872 dec-visual
+          bash tools/dec-evidence/export.sh 50543962486 diagnostic-launcher-35
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m 'Save launcher and alarm evidence from isolated synthetic profiles'

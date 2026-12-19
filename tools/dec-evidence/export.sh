@@ -19,11 +19,27 @@ if [ -s "$in/prayer-boundary.mp4" ]; then
   cp "$in/prayer-boundary.mp4" "$out/"
 fi
 if [ -s "$in/source-states.json" ]; then cp "$in/source-states.json" "$out/"; fi
-if [ "$job" != 50538723754 ] && [ -d "$in/screens" ]; then
+if [ "$job" = 50543962486 ]; then
+  mkdir -p "$in/screens"
+  find "$in" -type f -name '*.png' -not -path "$in/screens/*" -exec cp {} "$in/screens/" \;
+fi
+if [ "$job" = 50540251469 ]; then
+  for f in "$in"/notification-friday*.txt; do
+    [ -s "$f" ] || continue
+    grep 'NotificationRecord(' "$f" | grep 'pkg=com.zikrtime.app ' | cut -c1-240 > "$out/$(basename "$f").summary" || true
+  done
+fi
+if [ -d "$in/screens" ]; then
   mkdir -p "$out/screens"
   for image in "$in"/screens/*.png; do
     [ -s "$image" ] || continue
     base="$(basename "$image" .png)"
+    if [ "$job" = 50540251417 ]; then
+      case "$base" in
+        round-*|shared-counter-*|failed-round-*|grid-*|before-prayer-boundary|after-prayer-boundary|after-midnight|widgets-after-reboot|upgraded-widgets|wide-next-day|square-next-day|today-next-day) ;;
+        *) continue ;;
+      esac
+    fi
     case "$base" in
       *-after-confirm|*-default|pin-*|resize-ui-*|resize-handles-*|resize-drag-*|font-200-*|small-phone-*|long-city-*|wallpaper-*|small-*|large-*|mixed-themes-*|system-theme-*|wall-*|drag-*|handle-*|grid-*|tap-*|remove-drag-*) sz=420 ;;
       *) sz=760 ;;
