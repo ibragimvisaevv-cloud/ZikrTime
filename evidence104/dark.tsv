@@ -1,0 +1,10 @@
+kind	file	source	resolved	width	height	visible
+xml	native-dark-widget_arch_auto.png	res/drawable-night/widget_arch_auto.xml	res/drawable-night-v8/widget_arch_auto.xml	284	284	1359
+xml	native-dark-widget_horizon_auto.png	res/drawable-night/widget_horizon_auto.xml	res/drawable-night-v8/widget_horizon_auto.xml	284	284	477
+xml	native-dark-widget_surface_auto.png	res/drawable-night/widget_surface_auto.xml	res/drawable-night-v8/widget_surface_auto.xml	893	236	207372
+remote	wide-auto-dark.png	widget_prayer_wide	340x90dp	893	236	207437
+remote	wide-fixed-dark.png	widget_prayer_wide	340x90dp	893	236	207428
+remote	square-auto-dark.png	widget_prayer_square	160x190dp	420	499	206206
+remote	square-fixed-dark.png	widget_prayer_square	160x190dp	420	499	206206
+remote	tasbih-dark.png	widget_tasbih	200x210dp	525	551	285913
+remote	focus-dark.png	widget_screen	200x210dp	525	551	285913
