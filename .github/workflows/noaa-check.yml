@@ -1,0 +1,53 @@
+name: NOAA calendar audit
+on:
+  push:
+    branches: [ci/dec-solar-backup]
+    paths: ['audit-model/**', '.github/workflows/noaa-check.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [58, 57]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: audit-model
+      - uses: actions/download-artifact@v4
+        with:
+          name: calendar-${{ matrix.version }}
+          run-id: 50548766332
+          github-token: ${{ github.token }}
+          path: inputs
+      - name: Validate solar times and all city-day pairs
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/audit-model
+          cp audit-model/*.py audit-model/README.md evidence/audit-model/
+          sha256sum inputs/daily.csv | tee evidence/SHA256SUMS
+          head -2 inputs/daily.csv
+          python3 audit-model/compare.py inputs/daily.csv evidence/checks.csv
+          python3 audit-model/validate.py inputs/daily.csv evidence/checks.csv ${{ matrix.version }}
+          sha256sum evidence/checks.csv >> evidence/SHA256SUMS
+      - name: Exercise model invariants
+        if: always() && matrix.version == 58
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          python3 audit-model/test_compare.py -v 2>&1 | tee evidence/unit.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: independent-solar-${{ matrix.version }}
+          if-no-files-found: error
+          path: evidence/
+      - name: Flag solar differences above one minute on 58
+        if: matrix.version == 58
+        run: |
+          python3 -c 'import json; d=json.load(open("evidence/summary.json")); assert not d["flags"],d["flags"]'
