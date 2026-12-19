@@ -1,0 +1,48 @@
+name: Offline Azkar reading
+on:
+  push:
+    branches: [ci/dec-azkar]
+    paths: ['tools/ci/audit_azkar.*', '.github/workflows/azkar-check.yml','app/**']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  reading:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh run download 50533722652 -n isolated-debug -D base
+          (cd base; sha256sum -c debug.sha256)
+          cp base/debug.apk azkar.apk
+      - name: Enable KVM
+        run: |
+          sha256sum azkar.apk
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm-azkar.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Read and restore isolated morning and evening sessions
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          ram-size: 2048M
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash tools/ci/audit_azkar.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: azkar-reading
+          path: |
+            ci-out/**
+            !ci-out/synthetic-prefs.xml
+            !ci-out/pref-read-*.xml
