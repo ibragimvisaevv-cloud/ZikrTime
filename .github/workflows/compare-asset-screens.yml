@@ -1,0 +1,49 @@
+name: Side by side inspection of untouched captures
+on:
+  push:
+    branches: ['ci/dec-assets-guide']
+    paths: ['.github/workflows/compare-asset-screens.yml']
+permissions:
+  contents: write
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Render a local HTML contact sheet of each group
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/pairs
+          for name in welcome prayer journal quran limits permissions knowledge places tools shop zoom; do
+            page=evidence/pairs/$name.html
+            echo '<!doctype html><meta charset="utf-8"><style>body{display:flex;font:16px sans-serif;background:#f8f6f1;margin:0}section{display:flex;margin-right:12px}figure{margin:0 2px;text-align:center}figcaption{line-height:32px}img{display:block;width:300px}</style>' > "$page"
+            for i in 1 2 3; do
+              shot=example-$name-$i
+              if [ "$name" = zoom ]; then
+                zoom=(zoom-welcome-1 zoom-prayer-1 zoom-limits-3)
+                shot=${zoom[$((i-1))]}
+              fi
+              echo '<section>' >> "$page"
+              for stage in before after; do
+                img=../$stage/$shot.webp
+                test -s "evidence/pairs/$img"
+                echo "<figure><figcaption>$shot · $stage</figcaption><a href='$img'><img src='$img' alt='$stage'></a></figure>" >> "$page"
+              done
+              echo '</section>' >> "$page"
+            done
+            google-chrome --headless --disable-background-networking --disable-sync --no-first-run --disable-gpu --disable-dev-shm-usage --hide-scrollbars --window-size=1860,832 --virtual-time-budget=1500 --screenshot="$PWD/evidence/pairs/$name.png" "file://$PWD/$page"
+            test -s evidence/pairs/$name.png
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f evidence/pairs
+          git commit -m "Pair untouched captures with a constant comparison scale"
+      - name: Save overview pages on verification branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git push origin HEAD:refs/heads/ci/dec-assets-guide
