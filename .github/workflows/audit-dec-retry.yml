@@ -1,0 +1,56 @@
+name: Recheck isolated Android emulator
+on:
+  push:
+    branches: [ci/audit-dec-baseline]
+    paths: ['.github/workflows/audit-dec-retry.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [26]
+    env:
+      ANDROID_TEST_API: ${{ matrix.api }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: isolated-debug
+          run-id: 50533722652
+          github-token: ${{ github.token }}
+      - name: Prepare disposable device
+        run: |
+          mkdir -p ci-out
+          sha256sum -c debug.sha256
+          cp debug.sha256 ci-out/
+          python3 -c "from PIL import Image" || python3 -m pip install Pillow
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Clean launch, UI and 10k reproducible events
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          ram-size: 2048M
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash -x tools/ci/audit_dec_legacy.sh baseline
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit-${{ matrix.api }}
+          retention-days: 14
+          path: |
+            ci-out/**
+            !ci-out/synthetic-prefs.xml
+            !ci-out/pref-read-*.xml
