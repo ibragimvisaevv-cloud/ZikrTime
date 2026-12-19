@@ -1,0 +1,44 @@
+name: Archive comparison of 300 dp section headings
+on:
+  push:
+    branches: [ci/dec-access-58]
+    paths: ['tools/title-report/**', '.github/workflows/dec-title-report.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: accessibility-regular
+          run-id: 50550250113
+          github-token: ${{ github.token }}
+          path: headings/regular
+      - uses: actions/download-artifact@v4
+        with:
+          name: accessibility-compact
+          run-id: 50550250113
+          github-token: ${{ github.token }}
+          path: headings/compact
+      - name: Save untouched app screenshots and Compose measurements
+        run: |
+          set -euo pipefail
+          python3 tools/title-report/summary.py
+          for i in headings/{regular,compact}/{before,after}/ru/01-title.jpg headings/compact/after/{tg,uz}/01-title.jpg; do
+            if [ -f "$i" ]; then
+              (printf "ZTPHOTO %s " "$i"; base64 -w 0 "$i"; echo)
+            fi
+          done
+          cd headings
+          find . -type f -not -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZikrTime-headings-300dp
+          path: headings
+          retention-days: 30
