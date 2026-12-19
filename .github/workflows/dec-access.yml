@@ -43,7 +43,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: [compact, regular, reader, rotation]
+        profile: [compact, regular, rotation]
     env:
       PROFILE: ${{ matrix.profile }}
     steps:

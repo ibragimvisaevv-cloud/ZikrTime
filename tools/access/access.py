@@ -133,6 +133,8 @@ def run():
     tap('onboarding_next');waittag('onboarding_step_1')
     r=save('02-language')
     data['title_translation']=any(x[2]==vals['onboarding_language_title']for x in r)
+    data['radio_labels']=[x[19] for x in r if x[19] and x[5] and x[13]]
+    data['radio_labels_localized']=bool(data['radio_labels'])and all(s in [vals['a11y_choice_selected'],vals['a11y_choice_unselected']] for s in data['radio_labels'])
     if hit(r,'onboarding_back'):focus('onboarding_back')
     tap('onboarding_next');waittag('onboarding_step_2')
     r=save('03-city')
@@ -156,6 +158,11 @@ def run():
     data['keyboard_result_visible']=bool(hit(r,'choose_city_grozny'))
     data['result_name']=label(r,hit(r,'choose_city_grozny'))
     data['result_is_radio']=any('RadioButton' in y[3] for y in r)
+    result=hit(r,'choose_city_grozny')
+    data['choice_description']=result[19] if result else ''
+    data['choice_localized']=data['choice_description']==vals['a11y_choice_unselected']
+    data['result_bounds']=result[7:11] if result else []
+    data['result_tall']=bool(result and (result[10]-result[8])>=96)
     data['keyboard_focused']=bool(x and x[14])
     if data["ime"]:
         sh('input','keyevent',4);time.sleep(1.0)
