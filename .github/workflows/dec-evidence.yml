@@ -14,9 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { code: after-regular, run: 50547469348, artifact: accessibility-regular }
-          - { code: after-compact, run: 50547469348, artifact: accessibility-compact }
-          - { code: first-rotation, run: 50547945178, artifact: accessibility-regular }
+          - { code: back-keyboard, run: 50548954624, artifact: accessibility-regular }
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -28,7 +26,7 @@ jobs:
         run: |
           set -euo pipefail
           cd evidence
-          for i in ru/{02-language,04-long-result,05-after-search,06-typed,09-schedule,11-reader}; do
+          for i in ru/{01-ime-search,02-ime-search-result,05-edge-1,06-buttons}; do
             if test -f "$i.json"; then
               echo "ZTSTEP $i"
               head -c 7000 "$i.json"
@@ -38,6 +36,7 @@ jobs:
               (printf "ZTPHOTO %s " "$i"; base64 -w 0 "$i.jpg"; echo)
             fi
           done
+          grep -i -E 'Cutout|NavigationBar|navigationBars' gesture.txt | head -4 | cut -c -300 || true
           python3 - <<'PY'
           import json,glob
           for n in glob.glob('??/06-typed.json')+glob.glob('??/09-schedule.json'):
