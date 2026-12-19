@@ -83,7 +83,12 @@ def waittag(tag,scroll=0,limit=6):
         if n:return r,n
     raise RuntimeError(tag+' unavailable, package='+latest.get('pkg')+' labels='+str([x[1] or x[2] for x in r if x[1] or x[2]])[:305])
 def tap(tag):
+    time.sleep(.8)
     rows,v=waittag(tag)
+    if tag!='$input' and v[5] and v[23]:
+        if call('click',n=v[0]).get('ok'):
+            time.sleep(1.0)
+            return
     x,y=(v[7]+v[9])//2,(v[8]+v[10])//2
     assert latest.get('pkg')==P and 0<x<W and 0<y<H
     sh("input","tap",x,y);time.sleep(.45)
@@ -127,7 +132,14 @@ def launch():
     waittag('choose_city_grozny')
     save('01-city')
     tap('choose_city_grozny');waittag('onboarding_step_3')
-    tap('onboarding_next');waittag('onboarding_step_4')
+    # Let the keyboard finish closing, then activate the button on the expected page.
+    for attempt in range(3):
+        time.sleep(1.1)
+        r=dump()
+        if hit(r,'onboarding_step_4'):break
+        assert latest['pkg']==P and hit(r,'onboarding_step_3')
+        tap('onboarding_next')
+    waittag('onboarding_step_4')
     tap('onboarding_next');waittag('guide_skip')
     tap('guide_skip');waittag('home_change_city',limit=12)
     save('02-home')
