@@ -1,0 +1,49 @@
+{
+  "sourceSha": "756b2d62430c627a1dc919cf4a6a6f08967fda70",
+  "sourceRun": "50547121141",
+  "debugApkSha256": "0c80efb61158f5f452a80e8ec11bdb84eae9250076d8577a40d7c7067524e36e",
+  "profile": "disposable_debug_emulator",
+  "locale": "ru",
+  "theme": "dark",
+  "imagesAreActualScreenshots": true,
+  "productionWrites": false,
+  "reusedCaptureRun": null,
+  "captures": [
+    {
+      "topic": "prayer",
+      "step": 2,
+      "control": "Время намаза",
+      "attribute": "text",
+      "originalSize": [
+        1080,
+        2400
+      ],
+      "bounds": [
+        253,
+        1407,
+        516,
+        1460
+      ],
+      "pngSha256": "9d275bdaf3000cd76ac04c0c84d421f65c02999edfc0e7f15a11086435cb6eca",
+      "webpSha256": "133b897499c1faa2755714465f70740e01883372ad3ff29d477e3720a2d3dc98"
+    },
+    {
+      "topic": "tools",
+      "step": 2,
+      "control": "0",
+      "attribute": "text",
+      "originalSize": [
+        1080,
+        2400
+      ],
+      "bounds": [
+        514,
+        1561,
+        564,
+        1656
+      ],
+      "pngSha256": "949510845d38634eaf6f2c43440e24d8451f26ebaf039c3d9195d3999fabb2c4",
+      "webpSha256": "22b99dffda3b2c625d4996ec3ba88dc0f22192a4a76860cc2a6cd41bee777d19"
+    }
+  ]
+}
