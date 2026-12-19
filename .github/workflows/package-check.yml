@@ -1,0 +1,54 @@
+name: Check distribution package inventory and artifact integrity
+on:
+  push:
+    branches: [ci/dec-package-check]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 50555457894 -n ZikrTime-58-Audit -D audit &
+          a=$!
+          gh run download 50553938666 -n ZikrTime-58-All-Cities -D cities &
+          b=$!
+          gh run download 50551478825 -n ZikrTime-signed-apk-58 -D apks &
+          c=$!
+          gh run download 50555126490 -n ZikrTime-Android-Images-104 -D images &
+          e=$!
+          wait "$a" "$b" "$c" "$e"
+          for d in apks cities images audit; do
+            echo "FILES $d"
+            du -h --max-depth=1 "$d" | sort -hr | head -25
+            find "$d" -maxdepth 1 -type f
+            (cd "$d" && if [ -f SHA256SUMS.txt ]; then sha256sum --quiet -c SHA256SUMS.txt; fi)
+          done
+          sha256sum apks/*.apk
+          find audit/questions -maxdepth 2 -name '*.xlsx' -or -name '*.csv'
+          head -10 audit/records/controls.csv
+          cat audit/inventory/integrated/routes.csv | cut -c1-160
+          ls audit/signed/58-to-58-API-36
+          find audit -iname '*actions*' | head -60
+          python3 - <<'PY'
+          from pathlib import Path
+          import csv,collections
+          with open('audit/records/controls.csv',encoding='utf-8-sig')as f:
+              rows=list(csv.reader(f))[1:]
+          for i in [0,1,3,4,7]:print('FIELDS',i,collections.Counter(x[i]for x in rows).most_common(10))
+          files=[str(x) for x in Path('audit').rglob('*') if x.is_file()]
+          print('PATHS',len(files),len(max(files,key=len)),max(files,key=len))
+          print('CSV',list(Path('images').rglob('*.csv'))[:10])
+          print('TAGS',sum(bool(x[4])for x in rows),len(set(x[4]for x in rows if x[4])))
+          print('KINDS',collections.Counter((str(x.parent).split('/')[1]if len(x.parts)>2 else '-')for x in Path('audit').rglob('*.xml')))
+          print('CITIES',list(Path('cities').rglob('*.html'))[:10])
+          PY
