@@ -1,0 +1,86 @@
+name: Signed 59 - upgrade, fresh install and real launcher
+on:
+  push:
+    branches: [ci/dec-signed-validation-59]
+    paths: ['tools/verification/launch.py', 'tools/verification/network.sh', '.github/workflows/real-screens.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  prior-suite:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Identify the existing schedule and UI comparison tools
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for id in 50553116086 50553857868 50551793263 50553542718 50552347248; do
+            gh api "repos/$GH_REPO/actions/runs/$id" --jq '[.id,.path,.head_branch,.head_sha] | @tsv'
+          done
+  screen:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { code: 57, api: 35, size: 1080x2340, dpi: 420, scale: "1.0", dark: "no" }
+          - { code: 58, api: 35, size: 1080x2340, dpi: 420, scale: "1.0", dark: "no" }
+          - { code: 59, api: 36, size: 1440x3120, dpi: 560, scale: "1.15", dark: "yes" }
+          - { code: 59, api: 34, size: 1600x2560, dpi: 260, scale: "1.1", dark: "no" }
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch identical artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for step in $(seq 1 80); do
+            result=$(gh run view 50557036298 --json status,conclusion --jq '[.status,.conclusion] | join("/")')
+            if [[ "$result" = 'completed/success' ]]; then break; fi
+            if [[ "$result" = completed/* ]]; then echo "$result"; exit 1; fi
+            sleep 10
+          done
+          mkdir -p checks
+          function fetch_release() {
+            local version="$1"
+            local run="$2"
+            gh run download "$run" -n "ZikrTime-signed-apk-$version" -D "signed-$version"
+            (cd "signed-$version" && sha256sum -c SHA256SUMS.txt)
+            cp "signed-$version/ZikrTime-0.8.28-$version.apk" "$version.apk"
+            sha256sum "$version.apk" | tee -a checks/apks.txt
+            local bt
+            bt=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+            "$bt/apksigner" verify --verbose --print-certs "$version.apk" > "checks/certificate-$version.txt"
+            grep -F 'certificate SHA-256 digest: 7ae126783c9417f9feeb15e05498eec466f97705f8b1831b4393754108502ccf' "checks/certificate-$version.txt"
+            "$bt/aapt" dump badging "$version.apk" > "checks/package-$version.txt"
+            grep -F "package: name='com.zikrtime.app' versionCode='$version'" "checks/package-$version.txt"
+          }
+          if [[ "${{ matrix.code }}" == "57" ]]; then fetch_release 57 44958811949; fi
+          if [[ "${{ matrix.code }}" == "58" ]]; then fetch_release 58 50551478825; fi
+          fetch_release 59 50557036298
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Real launcher and user controls
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          ram-size: 2800M
+          cores: 2
+          emulator-options: -skin ${{ matrix.size }} -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
+          disable-animations: true
+          script: |
+            bash tools/verification/network.sh
+            adb install -r ${{ matrix.code }}.apk
+            python3 tools/verification/launch.py ${{ matrix.size }} ${{ matrix.dpi }} ${{ matrix.scale }} ${{ matrix.dark }} ${{ matrix.code }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: signed-test-${{ matrix.code }}-to-59-API-${{ matrix.api }}
+          path: checks/
