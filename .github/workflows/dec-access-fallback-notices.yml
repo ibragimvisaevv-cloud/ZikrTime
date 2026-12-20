@@ -1,0 +1,68 @@
+name: Check foreground denial and real Android 12 notification delivery
+on:
+  push:
+    branches: [ci/dec-access-58]
+    paths: ['tools/fallback/**', '.github/workflows/dec-access-fallback-notices.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  screen:
+    name: ${{ matrix.revision }} · ${{ matrix.profile }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - revision: original
+            profile: reopen
+            build: 50557022540
+          - revision: patched
+            profile: reopen
+            build: 50556986324
+          - revision: patched
+            profile: allow
+            build: 50556986324
+          - revision: patched
+            profile: deny
+            build: 50556986324
+    env:
+      PROFILE: ${{ matrix.profile }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@v4
+        with:
+          name: offline-fajr-qa
+          run-id: ${{ matrix.build }}
+          github-token: ${{ github.token }}
+          path: app/build/outputs/apk/debug
+      - name: Compile external test probe
+        run: |
+          python3 -m py_compile tools/fallback/*.py
+          bash tools/fallback/build.sh
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Reboot without client Internet access and inspect alarms before reopening the app
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          profile: pixel_2
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash tools/fallback/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ZikrTime-58-fallback-${{ matrix.revision }}-${{ matrix.profile }}
+          path: evidence
+          retention-days: 30
