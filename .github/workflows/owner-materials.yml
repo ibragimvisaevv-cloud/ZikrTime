@@ -66,8 +66,15 @@ jobs:
           AUDIT_ID: ${{ steps.archive.outputs.artifact-id }}
         run: python3 -u owner/quick.py
       - uses: actions/upload-artifact@v4
+        id: start_zip
         with:
           name: ZikrTime-58-Start
           path: quick
           retention-days: 90
           if-no-files-found: error
+      - name: Fetch both compressed downloads and verify every file
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUDIT_ID: ${{ steps.archive.outputs.artifact-id }}
+          START_ID: ${{ steps.start_zip.outputs.artifact-id }}
+        run: python3 -u owner/verify-archives.py

@@ -18,3 +18,6 @@
 50555709007 ZikrTime-58-alarm-API31-deny api31/deny
 50555709007 ZikrTime-58-alarm-API31-reopen api31/reopen
 50552024452 final-gestures-58-35 stress/35
+50556739424 Media-58-verification decoding
+50556745685 ZikrTime-58-gesture-checks stress/checks
+50556773006 ZikrTime-58-Fajr-and-cold-reboots clock

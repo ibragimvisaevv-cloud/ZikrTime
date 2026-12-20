@@ -44,6 +44,15 @@ write('ci.csv',['Создано МСК','Старт МСК','Изменено М
 print('RUNS',len(rr),rr[0][:3],rr[-1][:3])
 checkpoints=tab('journal.txt')
 checkpoints.append([cutoff.strftime('%Y-%m-%d %H:%M:%S'),'Выгрузка текущего реестра, сверка приложений и проверка автономного просмотра.'])
+start=dt.datetime(2026,12,19,23,1,34,tzinfo=tz)
+boundary=dt.datetime(2026,12,20,0,1,50,tzinfo=tz)
+def duration(t):
+    mins,secs=divmod(int(t.total_seconds()),60)
+    return f"{mins//60} ч {mins%60:02d} мин {secs:02d} с"
+totalclock=f"К моменту выгрузки со старта прошло {duration(cutoff-start)}. Первичный этап занял 1 ч 00 мин 16 с. Следующий этап к моменту выгрузки занял {duration(cutoff-boundary)}. Указано календарное время с начала работы. Параллельные прогоны не суммировались. Сборка и проверка архивов продолжались после выгрузки."
+checkpoints.append([cutoff.strftime('%Y-%m-%d %H:%M:%S'),totalclock])
+with (d/'README.md').open('a')as stream:stream.write('\n\n'+totalclock+'\n')
+print('CLOCK',totalclock)
 write('journal.csv',['Московское время','Контрольная точка'],checkpoints)
 idx=d/'inventory'/'integrated'
 base=d/'inventory'/'base'
@@ -102,7 +111,15 @@ for tag in tags:
     data=[h for h in tagged if h[4]==tag]
     records.append([tag,state,len(data),' | '.join(h[0]for h in data),' | '.join(sorted(visible.get(tag,()))[:3]),' | '.join(sorted(taps.get(tag,()))[:3]),' | '.join(candidates[:6])])
 write('tags.csv',['Тег из кода','Наблюдение','Строк','Вхождения в коде','Примеры дерева','Примеры касаний','Примеры по шаблону, требуют ручной сверки'],records)
-print("TAGS",len(tagged),len(records),dict(C.Counter(v[1] for v in records)))
+counts=C.Counter(v[1] for v in records)
+print("TAGS",len(tagged),len(records),dict(counts))
+obs=C.Counter(v[2] for v in cases)
+screentxt=f"""## Охват на момент выгрузки
+
+В реестре {len(cases)} сценариев. Подтверждено {obs['Проверено']}, частично проверено {obs['Частично']}, открыто {obs['Открыто']}, по коду {obs['По коду']}. В первой категории есть подтверждённые сценарии работы и воспроизведения ограничений. Читайте поле «Результат повтора».
+
+У {len(tagged)} из {len(hits)} строк есть тег. После удаления дублей найдено {len(records)} уникальных тегов. Для {counts['Касание по тегу']} есть запись касания с точным тегом, для {counts['Найден в дереве']} виден тег в дереве, у {counts['Совпадает с шаблоном']} только возможное совпадение шаблона, для {counts['Нет точного наблюдения']} прямого совпадения в разобранных выгрузках нет. Это нижняя граница наблюдений. Тесты по координатам, текстам и жестам могут работать без упоминания тега. Отдельное нажатие каждой кнопки не подтверждено."""
+with (d/'README.md').open('a')as stream:stream.write('\n'+screentxt+'\n')
 assert len(records)==360 and len(tagged)==383
 for source in ['asset-images-104.csv','remote-images.csv']:
     shutil.copyfile(d/'images'/source,r/source)
@@ -179,7 +196,7 @@ sheet('Обработчики','03    /    Строки кода и найден
 sheet('Ресурсы','04    /    Файлы из поставки Android',idx/'images.csv',[65,15,15,35,100],48)
 sheet('Тесты','05    /    272 в сборке  ·  один запущен отдельно',r/'unit.csv',[60,54,37,15,75],42)
 sheet('Подпись','06    /    Сверка пакетов до и после установки',r/'installed.csv',[30,17,49,49,58],60)
-sheet('Время','07    /    Контрольные точки, Москва',r/'journal.csv',[29,130],44,1)
+sheet('Время','07    /    Контрольные точки, Москва',r/'journal.csv',[29,130],62,1)
 sheet('Запуски','08    /    GitHub Actions  ·  исходы на момент выгрузки',r/'ci.csv',[26,26,26,63,38,19,53,24],44,1)
 sheet('Участники','09    /    Разделение работ',r/'team.csv',[32,120],41,1)
 sheet('Записи','10    /    Видеозаписи в полном архиве',r/'recordings.csv',[32,36,70,19,76],47,1)
@@ -193,3 +210,13 @@ page=(o/'index.html').read_text()
 for key,val in {'CASES':cases,'VIDEOS':links,'WIDGETS':raw,'TIME':checkpoints,'PEOPLE':agents,'NUMS':dict(C.Counter(x[2]for x in cases))}.items():page=page.replace('__'+key+'__',compact(val))
 (d/'index.html').write_text(page)
 print('UPDATED',cutoff.isoformat())
+if (d/'file-inventory.csv').exists():
+    (d/'file-inventory.csv').rename(d/'file-inventory-before-aggregation.csv')
+with (d/'file-inventory.csv').open('w',encoding='utf-8-sig',newline='')as f:
+    w=csv.writer(f)
+    w.writerow(['Файл','Размер в байтах','Тип','Верхняя папка'])
+    for item in sorted(d.rglob('*')):
+        if item.is_file()and item not in (d/'file-inventory.csv',d/'SHA256SUMS.txt'):
+            rel=item.relative_to(d)
+            w.writerow([rel.as_posix(),item.stat().st_size,item.suffix.lower(),rel.parts[0] if len(rel.parts)>1 else 'Корень'])
+print('FILES',len(rows(d/'file-inventory.csv'))-1)
