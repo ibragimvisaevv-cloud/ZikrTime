@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: f4b5e2951bea40735b1c9e8f7e849f1580634ae0
+          ref: 6017ba2b3522dec588c5fa95df0f91fbbbc47d7a
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -24,7 +24,7 @@ jobs:
       - name: Exclude Internet permission from the QA package and verify final APK
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 'f4b5e2951bea40735b1c9e8f7e849f1580634ae0'
+          test "$(git rev-parse HEAD)" = '6017ba2b3522dec588c5fa95df0f91fbbbc47d7a'
           sed -i 's|android:name="android.permission.INTERNET" />|android:name="android.permission.INTERNET" tools:node="remove" />|' app/src/main/AndroidManifest.xml
           bash gradlew :app:assembleDebug --console=plain
           apk=app/build/outputs/apk/debug/app-debug.apk
