@@ -7,5 +7,6 @@
 50557128115 signed-test-59-to-59-API-34 test/signed/59-to-59-API-34
 50557128115 signed-test-59-to-59-API-36 test/signed/59-to-59-API-36
 50557394765 signed-59-pauses test/limits/pauses
-50557394765 signed-59-continuity test/limits/continuity
+50557394765 signed-59-continuity test/limits/first-attempt-launcher
 50555334616 ZikrTime-landscape-crop-optional test/landscape
+50557931579 ZikrTime-58-Alarm-reboots-and-notification-fallback test/clock-evidence

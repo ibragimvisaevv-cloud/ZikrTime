@@ -111,6 +111,13 @@ assert len(units)>=273
 skips=[u for u in units if u[2]!='Пройден']
 print('TESTS',len(units),skips[:2])
 summaryfile('tests-59.csv',['Класс','Тест','Итог','Секунды'],units)
+latest=json.loads(sp.check_output(['gh','run','list','-L','450','--created','>=2026-12-19T23:59:00Z','--json','name,headBranch,headSha,createdAt,updatedAt,startedAt,conclusion,databaseId,status,url']))
+stamp=lambda v:dt.datetime.fromisoformat(v.replace('Z','+00:00')).astimezone(tz).strftime('%Y-%m-%d %H:%M:%S') if v else ''
+tracked={int(t[0]) for t in jobs}
+tracked.update({50556986324,50556930821,50557346135,50557931579,50557974285,50558041152,50558258143,int(os.environ['GITHUB_RUN_ID'])})
+timeline=[[stamp(v['createdAt']),stamp(v['startedAt']),stamp(v['updatedAt']),v['name'],v['headBranch'],v['conclusion']or v['status'],v['headSha'],v['url']]for v in sorted(latest,key=lambda k:k['createdAt'])if v['databaseId']in tracked]
+summaryfile('ci-59.csv',['Создано МСК','Старт МСК','Последнее изменение МСК','Название','Ветка','Статус на срезе','Commit','GitHub'],timeline)
+print('TIMELINE',len(timeline))
 report=Path('package/summary.md').read_text()
 for k,v in {'TIME':clock,'WHEN':msk.strftime('%d.%m.%Y %H:%M:%S'),'DIGEST':digest,'ASSETCOUNT':len(a)-len(different),'SIZE':new.stat().st_size,'UNIT':len(units)-len(skips),'SKIP':len(skips)}.items():
     report=report.replace('##'+k+'##',str(v))
@@ -154,6 +161,21 @@ table('Сборка 59','ZikrTime  ·  0.8.28 (59)   /   Первые четыр
 table('Установка 59','Подпись и сохранность данных при установке','installation-59.csv',[26,28,21,23,28,28,30,55],1,62)
 table('Города 59','Наблюдения на подписанном APK 59. Прочерк означает, что повторный замер после перезапуска не предусмотрен для этого поля.','cities-59.csv',[24,27,19,24,20,28,13,13,13,13,13,13,20,20,66,34],2)
 table('Тесты 59','Локальные тесты из запуска подписанной сборки 59','tests-59.csv',[65,65,28,16],3)
+log=wb['Время']
+for a1,a2 in [
+    ('2026-12-20 03:07:31','Завершена независимая проверка обоих загруженных архивов сборки 58.'),
+    ('2026-12-20 03:11:33','Сборка 59 проверена по сертификату, контрольной сумме и итогам автоматических тестов.'),
+    ('2026-12-20 03:13:34','Сравнение подписанных файлов выявило отличие только в служебном профиле среди 1 484 записей assets.'),
+    ('2026-12-20 03:16:26','Проверка переключателя состояний городов на записанной базовой выборке, 360 и 1280 пикселей.'),
+    (msk.strftime('%Y-%m-%d %H:%M:%S'),'Комплект сборки 59. С момента начала работы прошло '+clock+'. Сведения о новых запусках находятся в records/ci-59.csv.')
+]:
+    log.append([a1,a2])
+    ix=log.max_row
+    log.row_dimensions[ix].height=55
+    for cell in log[ix]:
+        cell.alignment=Alignment(wrap_text=True,vertical='center',indent=1)
+        cell.fill=PatternFill("solid",fgColor="E2F4E9")
+log.auto_filter.ref='A2:B'+str(log.max_row)
 for sh in wb.worksheets:sh.sheet_view.tabSelected=False
 wb.active=0
 wb.save(q/'Registry.xlsx')

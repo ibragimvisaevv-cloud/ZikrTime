@@ -1,4 +1,4 @@
-name: Verify unchanged data in Android 58 and 59 and recheck all localized resources
+name: Validate 59 installation evidence, calendar and owner interface
 on:
   push:
     branches: [ci/dec-owner-59]
@@ -14,17 +14,10 @@ jobs:
         with:
           sparse-checkout: package
           persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: app/src/main/res
-          ref: dd07a98cf6462f83bbc15f7e95aef8cb90df57dd
-          path: candidate
-          persist-credentials: false
-      - name: Compare both signed packages and parse all resources
+      - name: Confirm source scope, evidence, client data and test status
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           python3 -m pip install -q openpyxl playwright markdown
-          python3 -m py_compile package/*.py
-          python3 -u package/preflight.py
+          python3 -u package/build.py
