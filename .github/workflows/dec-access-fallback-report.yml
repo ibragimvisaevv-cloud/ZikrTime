@@ -1,0 +1,56 @@
+name: Validate original and patched Android 12 alarm notification records
+on:
+  push:
+    branches: [ci/dec-access-58]
+    paths: ['tools/fallback-report/**','.github/workflows/dec-access-fallback-report.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ZikrTime-58-fallback-original-reopen
+          run-id: 50557346135
+          github-token: ${{ github.token }}
+          path: review/original-reopen
+      - uses: actions/download-artifact@v4
+        with:
+          name: ZikrTime-58-fallback-patched-reopen
+          run-id: 50557346135
+          github-token: ${{ github.token }}
+          path: review/patched-reopen
+      - uses: actions/download-artifact@v4
+        with:
+          name: ZikrTime-58-fallback-patched-allow
+          run-id: 50557346135
+          github-token: ${{ github.token }}
+          path: review/patched-allow
+      - uses: actions/download-artifact@v4
+        with:
+          name: ZikrTime-58-fallback-patched-deny
+          run-id: 50557346135
+          github-token: ${{ github.token }}
+          path: review/patched-deny
+      - uses: actions/download-artifact@v4
+        with:
+          name: ZikrTime-58-Fajr-and-cold-reboots
+          run-id: 50556773006
+          github-token: ${{ github.token }}
+          path: review/prior
+      - run: |
+          set -euo pipefail
+          python3 tools/fallback-report/check.py
+          cd review
+          sha256sum --check --quiet SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZikrTime-58-Alarm-reboots-and-notification-fallback
+          path: review
+          retention-days: 30
