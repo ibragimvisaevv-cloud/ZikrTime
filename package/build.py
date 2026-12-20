@@ -110,6 +110,16 @@ for item in sorted((d/'proof').rglob("TEST*.xml")):
 assert len(units)>=273
 skips=[u for u in units if u[2]!='Пройден']
 print('TESTS',len(units),skips[:2])
+ex=next((d/'export').rglob('*RegionalCalendarExportTest*.xml'))
+extra=ET.parse(ex).getroot()
+assert all(int(extra.get(k,'0'))==0 for k in ('skipped','failures','errors')) and extra.get('tests')=='1'
+assert len(skips)==1 and skips[0][1]=='exportPublishedApiRows'
+skips[0][2]='Пройден отдельно в 50558983901'
+skips[0][3]=extra.find('testcase').get('time')
+api=read(d/'export'/'compare-exports.csv')
+print('EXPORT',len(api),sum(x['Совпадение']=='Да' for x in api))
+assert len(api)==365 and len(set(v['Дата'] for v in api))==365
+shutil.copyfile(d/'export'/'compare-exports.csv',q/'records/compare-exports.csv')
 summaryfile('tests-59.csv',['Класс','Тест','Итог','Секунды'],units)
 latest=json.loads(sp.check_output(['gh','run','list','-L','450','--created','>=2026-12-19T23:59:00Z','--json','name,headBranch,headSha,createdAt,updatedAt,startedAt,conclusion,databaseId,status,url']))
 stamp=lambda v:dt.datetime.fromisoformat(v.replace('Z','+00:00')).astimezone(tz).strftime('%Y-%m-%d %H:%M:%S') if v else ''
@@ -160,13 +170,18 @@ wb=load_workbook(q/'Registry.xlsx')
 table('Сборка 59','ZikrTime  ·  0.8.28 (59)   /   Первые четыре листа относятся к 59. Далее приведён исходный аудит 57 и 58.', 'scope-59.csv',[31,39,45,81,29],0,82)
 table('Установка 59','Подпись и сохранность данных при установке','installation-59.csv',[26,28,21,23,28,28,30,55],1,62)
 table('Города 59','Наблюдения на подписанном APK 59. Прочерк означает, что повторный замер после перезапуска не предусмотрен для этого поля.','cities-59.csv',[24,27,19,24,20,28,13,13,13,13,13,13,20,20,66,34],2)
-table('Тесты 59','Локальные тесты из запуска подписанной сборки 59','tests-59.csv',[65,65,28,16],3)
+table('Тесты 59','Тесты 59. 272 штатных и один отдельный экспорт по Грозному','tests-59.csv',[65,65,28,16],3)
 log=wb['Время']
 for a1,a2 in [
     ('2026-12-20 03:07:31','Завершена независимая проверка обоих загруженных архивов сборки 58.'),
     ('2026-12-20 03:11:33','Сборка 59 проверена по сертификату, контрольной сумме и итогам автоматических тестов.'),
     ('2026-12-20 03:13:34','Сравнение подписанных файлов выявило отличие только в служебном профиле среди 1 484 записей assets.'),
     ('2026-12-20 03:16:26','Проверка переключателя состояний городов на записанной базовой выборке, 360 и 1280 пикселей.'),
+    ('2026-12-20 03:17:50','Подтверждена проверка 438 состояний городов и обоих обновлений до подписанной 59.'),
+    ('2026-12-20 03:22:19','Получено подтверждение восстановления вопросов и баланса после перезапуска на установочном файле.'),
+    ('2026-12-20 03:23:15','Проверено декодирование всех 438 снимков из подписанного APK в локальной галерее на двух ширинах.'),
+    ('2026-12-20 03:26:29','В подписанных сборках сопоставлены отказы Android 12 и подтверждено резервное сообщение в 59.'),
+    ('2026-12-20 03:26:34','Закончена отдельная проверка выгрузки Грозного в 59. Все 365 дат совпали с предыдущей выгрузкой.'),
     (msk.strftime('%Y-%m-%d %H:%M:%S'),'Комплект сборки 59. С момента начала работы прошло '+clock+'. Сведения о новых запусках находятся в records/ci-59.csv.')
 ]:
     log.append([a1,a2])
@@ -183,7 +198,7 @@ wb=load_workbook(q/'Registry.xlsx',read_only=True)
 assert len(wb.worksheets)==16 and wb['Города 59'].max_row==440 and wb['Сценарии'].max_row>=153
 print("WORKBOOK",[(s.title,s.max_row)for s in wb.worksheets])
 import markdown
-page=Path('package/index.html').read_text()
+page=Path('package/index.html').read_text().replace('__SOURCES__',repo+'/actions/runs/'+os.environ['GITHUB_RUN_ID'])
 page=page.replace('##INC##',markdown.markdown((q/'INCIDENT.md').read_text())).replace('##SUMMARY##',markdown.markdown(report,extensions=['extra']))
 page=page.replace('##PICTURES##',''.join(f'<a href="screens/{n}.png"><img alt="{s}" src="screens/{n}.png"><strong>{s}</strong></a>'for n,s in zip(captures,['Главная','Лимиты','Аудио','Чтение','Расписание','Источник'])))
 page=page.replace('##BEFORE##',''.join(f'<a href="screens/{v}-to-59-API-35-{n}.png"><img alt="{v} {s}" src="screens/{v}-to-59-API-35-{n}.png"><strong>{v} · {s}</strong></a>' for v in ['57','58']for n,s in [('12-confirmed-before-upgrade','До'),('14-preserved-after-upgrade','После'),('22-persisted','Перезапуск')] ))
@@ -217,6 +232,7 @@ for folder,caption in [('limits/pauses','Пауза на Зухр'),('limits/con
 shutil.copyfile(q/'README.md',d/'README.md')
 shutil.copyfile(q/'INCIDENT.md',d/'INCIDENT.md')
 print("GALLERY",len(display),[(g[0],len(g[1]))for g in groups])
+(d/'source-history.csv').write_text((q/'records/ci-59.csv').read_text())
 for root in (d,q):
     files=sorted(p for p in root.rglob('*')if p.is_file()and p!=root/check)
     assert len(set(f.relative_to(root).as_posix().casefold() for f in files))==len(files)

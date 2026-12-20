@@ -1,4 +1,4 @@
-name: Validate 59 installation evidence, calendar and owner interface
+name: Check the owner delivery of build 59
 on:
   push:
     branches: [ci/dec-owner-59]
@@ -21,3 +21,29 @@ jobs:
           set -euo pipefail
           python3 -m pip install -q openpyxl playwright markdown
           python3 -u package/build.py
+      - uses: actions/upload-artifact@v4
+        id: dossier
+        with:
+          name: ZikrTime-59-Verification
+          path: test
+          retention-days: 90
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        id: start
+        with:
+          name: ZikrTime-59-Start
+          path: owner59
+          retention-days: 90
+          if-no-files-found: error
+      - name: Verify the two compressed downloads and signing certificate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          START: ${{ steps.start.outputs.artifact-id }}
+          DOSSIER: ${{ steps.dossier.outputs.artifact-id }}
+        run: |
+          set -euo pipefail
+          python3 -u package/validate.py
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --verbose --print-certs owner59/ZikrTime-0.8.28-59.apk > verification.txt
+          grep -F 'certificate SHA-256 digest: 7ae126783c9417f9feeb15e05498eec466f97705f8b1831b4393754108502ccf' verification.txt
+          "$tools/zipalign" -c -P 16 4 owner59/ZikrTime-0.8.28-59.apk

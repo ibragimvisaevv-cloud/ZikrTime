@@ -10,3 +10,8 @@
 50557394765 signed-59-continuity test/limits/first-attempt-launcher
 50555334616 ZikrTime-landscape-crop-optional test/landscape
 50557931579 ZikrTime-58-Alarm-reboots-and-notification-fallback test/clock-evidence
+50558204440 signed-59-continuity test/limits/continuity
+50558983901 Grozny-release-59-export test/export
+50558791982 ZikrTime-release-alarm-58-reopen test/release-clock/58-reopen
+50558791982 ZikrTime-release-alarm-59-allow test/release-clock/59-allow
+50558791982 ZikrTime-release-alarm-59-reopen test/release-clock/59-reopen
