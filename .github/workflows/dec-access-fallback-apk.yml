@@ -1,0 +1,45 @@
+name: Compile offline debug APK for the Fajr service restriction check
+on:
+  push:
+    branches: [ci/dec-access-58]
+    paths: ['.github/workflows/dec-access-fallback-apk.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f4b5e2951bea40735b1c9e8f7e849f1580634ae0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Exclude Internet permission from the QA package and verify final APK
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 'f4b5e2951bea40735b1c9e8f7e849f1580634ae0'
+          sed -i 's|android:name="android.permission.INTERNET" />|android:name="android.permission.INTERNET" tools:node="remove" />|' app/src/main/AndroidManifest.xml
+          bash gradlew :app:assembleDebug --console=plain
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          "$aapt" dump permissions "$apk" > permissions.txt
+          "$aapt" dump xmltree "$apk" AndroidManifest.xml > manifest.txt
+          if grep -F 'android.permission.INTERNET' permissions.txt manifest.txt; then exit 1;fi
+          grep -F 'android.permission.RECEIVE_BOOT_COMPLETED' permissions.txt
+          git rev-parse HEAD | tee app/build/outputs/apk/debug/source.txt
+          sha256sum "$apk" | tee app/build/outputs/apk/debug/sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: offline-fajr-qa
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/debug/source.txt
+            app/build/outputs/apk/debug/sha256.txt
+          retention-days: 7
