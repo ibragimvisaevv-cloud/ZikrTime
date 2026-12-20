@@ -1,0 +1,67 @@
+name: Verify original signed APKs offline on Android 12 without reboot
+on:
+  push:
+    branches: [ci/dec-access-58]
+    paths: ['tools/signed59/**', '.github/workflows/dec-access-signed59.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  screen:
+    name: ${{ matrix.revision }} · ${{ matrix.profile }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - revision: 58
+            profile: reopen
+            build: 50551478825
+          - revision: 59
+            profile: reopen
+            build: 50557036298
+          - revision: 59
+            profile: allow
+            build: 50557036298
+    env:
+      VERSION: ${{ matrix.revision }}
+      PROFILE: ${{ matrix.profile }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ZikrTime-signed-apk-${{ matrix.revision }}
+          run-id: ${{ matrix.build }}
+          github-token: ${{ github.token }}
+          path: signed
+      - name: Compile external test probe
+        run: |
+          python3 -m py_compile tools/signed59/*.py
+          bash tools/signed59/cert.sh
+          bash tools/signed59/build.sh
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Check firewall, release APK digests, alarm and notification delivery without reboot
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          profile: pixel_2
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash tools/signed59/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ZikrTime-release-alarm-${{ matrix.revision }}-${{ matrix.profile }}
+          path: evidence
+          retention-days: 30
