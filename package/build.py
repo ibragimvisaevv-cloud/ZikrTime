@@ -1,0 +1,201 @@
+from pathlib import Path
+import hashlib,shutil,csv,html,os,sys,subprocess as sp,time,concurrent.futures as cf
+from playwright.sync_api import sync_playwright
+d=Path('test')
+q=Path('owner59')
+q.mkdir(exist_ok=True)
+def pull(arg):
+    num,name,dest=arg
+    for attempt in range(3):
+        t=sp.run(['gh','run','download',str(num),'-n',name,'-D',dest])
+        if not t.returncode:return
+        time.sleep(2**attempt)
+    raise RuntimeError(name)
+from openpyxl import load_workbook
+from openpyxl.utils import get_column_letter
+from openpyxl.styles import PatternFill, Font, Alignment
+from openpyxl.worksheet.table import Table, TableStyleInfo
+import json,zipfile,datetime as dt,collections
+import xml.etree.ElementTree as ET
+def hash_file(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+repo='https://github.com/'+os.environ['GITHUB_REPOSITORY']
+jobs=[l.split() for l in Path('package/inputs.txt').read_text().splitlines() if l.strip()]
+with cf.ThreadPoolExecutor(4)as pool:list(pool.map(pull,jobs))
+check='SHA256SUMS.txt'
+for fol in [q,Path('install')]:
+    sp.run(['sha256sum','-c','--quiet',check],cwd=fol,check=True)
+old=q/'ZikrTime-0.8.28-58.apk'
+new=Path('install/ZikrTime-0.8.28-59.apk')
+oldhash=hash_file(old)
+digest=hash_file(new)
+assert oldhash=='fc1c65dec3d69679f89a8a351f3c7ce95bb09407bda861cd1e9c1adcb9b69bc5'
+assert digest=='3be320f44c65be0d6c14ff8a3d900366b454d9ba197d6005b2d153e5926c6483'
+print('PACKAGES',oldhash,digest)
+def assets(apk):
+    with zipfile.ZipFile(apk)as z:
+        assert z.testzip() is None
+        return {p:hashlib.sha256(z.read(p)).hexdigest()for p in z.namelist() if p.startswith('assets/')}
+a,b=assets(old),assets(new)
+assert len(b)>=167 and a==b
+print("IDENTICAL ASSETS",len(a))
+old.unlink()
+(q/check).unlink()
+shutil.copy(new,q)
+shutil.rmtree(q/'screens')
+(q/'screens').mkdir()
+def read(p):
+    with p.open(encoding='utf-8-sig',newline='')as f:return list(csv.DictReader(f))
+def summaryfile(fname,names,rows):
+    with (q/'records'/fname).open('w',encoding='utf-8-sig',newline='')as stream:
+        w=csv.writer(stream)
+        w.writerow(names)
+        for row in rows:
+            assert len(names)==len(row),(fname,row)
+            w.writerow(row)
+summaryfile('assets-58-59.csv',['Файл','SHA-256 файла в APK 58','SHA-256 файла в APK 59'],[[k,a[k],b[k]]for k in sorted(a)])
+c=d/'cities'
+entries=read(c/'comparison.csv')
+assert len(entries)==438 and len(set(v['id'] for v in entries))==146
+assert all(v['status']=='matched' and not v['issues'] for v in entries)
+assert all(set(v['phase'] for v in entries if v['id']==city)=={'day','reopen','tomorrow'}for city in set(v['id']for v in entries))
+for part in set(str(v['part'])for v in entries):
+    assert (c/part/'ondevice.txt').read_text().split()[0]==digest
+for key,n in [('widget_six',292),('alarm_minute',292),('next_matches_jvm',438),('city_persisted',146)]:
+    assert sum(v[key]=='ok' for v in entries)==n
+for v in entries:
+    for key in ['fajr','sunrise','dhuhr','asr','maghrib','isha']:
+        assert v[key]==v[key+'_jvm']
+print('CITIES',len(entries),len(set(v['id']for v in entries)))
+summaryfile('city-ui-59.csv',list(entries[0].keys()),[list(x.values())for x in entries])
+ordered=[]
+for v in sorted(entries,key=lambda r:(r['ru'],r['date'],r['phase'])):
+    phase={'day':'Выбор','reopen':'После перезапуска','tomorrow':'Новый день'}[v['phase']]
+    more=['Да'if v[k]=='ok'else '—'for k in ['widget_six','alarm_minute']]
+    ordered.append([v['ru'],v['id'],v['date'],phase,'Совпало',v['next_prayer'],*[v[k]for k in ('fajr','sunrise','dhuhr','asr','maghrib','isha')],*more,v['source'],v['zone']])
+summaryfile('cities-59.csv',['Город','ID','Дата','Состояние','Сверка шести времён','Следующая молитва','Фаджр','Восход','Зухр','Аср','Магриб','Иша','Сверен виджет','Сверена постановка','Источник на экране','Часовой пояс'],ordered)
+tested=[]
+captures=['09-home','15-limits','16-audio','18-first-sura','19-schedule','20-choose-source']
+for name in ['57-to-59-API-35','58-to-59-API-35','59-to-59-API-34','59-to-59-API-36']:
+    folder=d/'signed'/name
+    data=json.loads((folder/'actions.json').read_text())
+    assert any(z['action']=='complete' and z['version']==59 and z['ordinary'] for z in data)
+    assert any(z['action']=='apk-bytes'and z['installed']==z['artifact']==digest for z in data)
+    assert not any(z['action']=='failure' for z in data)
+    update=name[0:2]!='59'
+    if update:
+        assert any(z['action']=='upgrade-verified' and z['same_uid'] and z['same_install_time'] and z['persisted_user_mark']and not z['onboarding_repeated']for z in data)
+        for shot in ['12-confirmed-before-upgrade','14-preserved-after-upgrade','22-persisted']:
+            src=folder/(shot+'.png')
+            shutil.copyfile(src,q/'screens'/(name+'-'+src.name))
+    if name.endswith('36'):
+        for shot in captures:shutil.copy(folder/(shot+'.png'),q/'screens')
+    shutil.copyfile(folder/'actions.json',q/'records'/(name+'.json'))
+    tested.append([name,'Обновление' if update else 'Чистая установка','Да','Да','Да'if update else'—','Да'if update else'—','Да',digest])
+summaryfile('installation-59.csv',['Профиль','Тип','Грозный','Повторный вход','Сохранение UID и даты установки','Сохранение отметки','Лимиты, аудио, Коран, источник','Установленный SHA-256'],tested)
+print('INSTALLED',len(tested))
+tz=dt.timezone(dt.timedelta(hours=3))
+msk=dt.datetime.now(tz)
+start=dt.datetime(2026,12,19,23,1,34,tzinfo=tz)
+elapsed=int((msk-start).total_seconds())
+clock=f"{elapsed//3600} ч {(elapsed//60)%60:02d} мин {elapsed%60:02d} с"
+units=[]
+for item in sorted((d/'proof').rglob("TEST*.xml")):
+    root=ET.parse(item).getroot()
+    for test in root.findall('testcase'):
+        assert test.find('failure')is None and test.find('error')is None
+        units.append([test.get('classname'),test.get('name'),'Не запускался в 59'if test.find('skipped')is not None else'Пройден',test.get('time')])
+assert len(units)>=273
+skips=[u for u in units if u[2]!='Пройден']
+print('TESTS',len(units),skips[:2])
+summaryfile('tests-59.csv',['Класс','Тест','Итог','Секунды'],units)
+report=Path('package/summary.md').read_text()
+for k,v in {'TIME':clock,'WHEN':msk.strftime('%d.%m.%Y %H:%M:%S'),'DIGEST':digest,'ASSETCOUNT':len(a),'SIZE':new.stat().st_size,'UNIT':len(units)-len(skips),'SKIP':len(skips)}.items():
+    report=report.replace('##'+k+'##',str(v))
+prior=q/'README.md'
+prior.rename(q/'README-58.md')
+prior.write_text(report)
+def table(name,title,source,widths,position,height=50):
+    ws=wb.create_sheet(name,position)
+    data=list(csv.reader((q/'records'/source).open(encoding='utf-8-sig')))
+    ws.sheet_view.showGridLines=False
+    ws.sheet_view.zoomScale=85
+    ws.freeze_panes='C3'
+    ws.sheet_properties.pageSetUpPr.fitToPage=True
+    ws.sheet_properties.tabColor="156753"
+    ws.merge_cells(start_row=1,start_column=1,end_row=1,end_column=len(widths))
+    ws.cell(1,1,title)
+    ws.cell(1,1).fill=PatternFill("solid",fgColor="123F37")
+    ws.cell(1,1).font=Font(name='Calibri',size=15,bold=True,color="FFFFFF")
+    ws.cell(1,1).alignment=Alignment(indent=1,vertical='center',wrap_text=True)
+    ws.row_dimensions[1].height=47
+    for j,w in enumerate(widths,1):ws.column_dimensions[get_column_letter(j)].width=w
+    for i,line in enumerate(data,2):
+        ws.row_dimensions[i].height=height if i>2 else 40
+        for j,t in enumerate(line,1):
+            c=ws.cell(i,j)
+            c.value=t
+            c.data_type='s'
+            good=t in ('Да','Пройден','Совпало','Проверено')
+            bg="246451" if i==2 else ("D7F2DF" if good else ("EFF5F1" if i%2 else "FFFFFF"))
+            c.fill=PatternFill('solid',fgColor=bg)
+            c.font=Font(name="Calibri",size=11,color="FFFFFF"if i==2 else "193F38",bold=i==2 or good)
+            c.alignment=Alignment(wrap_text=True,vertical='center',indent=1)
+    ws.auto_filter.ref=f'A2:{get_column_letter(len(widths))}{len(data)+1}'
+    ws.print_title_rows='1:2'
+    return ws
+rows=[l.split('|')for l in Path('package/current.txt').read_text().splitlines()if l.strip()]
+rows.append(['Журнал','Начало 19.12.2026 в 23:01:34 МСК','Выгрузка '+msk.strftime('%d.%m.%Y %H:%M:%S'),'Время от старта '+clock+'. Время параллельных задач не суммируется.','Вся работа'])
+summaryfile('scope-59.csv',['Раздел','Проверка','Источник данных','Результат и границы','Версия'],rows)
+wb=load_workbook(q/'Registry.xlsx')
+table('Сборка 59','ZikrTime  ·  0.8.28 (59)   /   Первые четыре листа относятся к 59. Далее приведён исходный аудит 57 и 58.', 'scope-59.csv',[31,39,45,81,29],0,82)
+table('Установка 59','Подпись и сохранность данных при установке','installation-59.csv',[26,28,21,23,28,28,30,55],1,62)
+table('Города 59','Наблюдения на подписанном APK 59. Прочерк означает, что повторный замер после перезапуска не предусмотрен для этого поля.','cities-59.csv',[24,27,19,24,20,28,13,13,13,13,13,13,20,20,66,34],2)
+table('Тесты 59','Локальные тесты из запуска подписанной сборки 59','tests-59.csv',[65,65,28,16],3)
+for sh in wb.worksheets:sh.sheet_view.tabSelected=False
+wb.active=0
+wb.save(q/'Registry.xlsx')
+wb=load_workbook(q/'Registry.xlsx',read_only=True)
+assert len(wb.worksheets)==16 and wb['Города 59'].max_row==440 and wb['Сценарии'].max_row>=153
+print("WORKBOOK",[(s.title,s.max_row)for s in wb.worksheets])
+import markdown
+page=Path('package/index.html').read_text()
+page=page.replace('##INC##',markdown.markdown((q/'INCIDENT.md').read_text())).replace('##SUMMARY##',markdown.markdown(report,extensions=['extra']))
+page=page.replace('##PICTURES##',''.join(f'<a href="screens/{n}.png"><img alt="{s}" src="screens/{n}.png"><strong>{s}</strong></a>'for n,s in zip(captures,['Главная','Лимиты','Аудио','Чтение','Расписание','Источник'])))
+page=page.replace('##BEFORE##',''.join(f'<a href="screens/{v}-to-59-API-35-{n}.png"><img alt="{v} {s}" src="screens/{v}-to-59-API-35-{n}.png"><strong>{v} · {s}</strong></a>' for v in ['57','58']for n,s in [('12-confirmed-before-upgrade','До'),('14-preserved-after-upgrade','После'),('22-persisted','Перезапуск')] ))
+assert '##' not in page
+(q/'index.html').write_text(page)
+for f in ['source-commit.txt','data-digests.csv','signer.txt','package.txt']:
+    p=next((d/'proof').rglob(f))
+    shutil.copyfile(p,q/'records'/('59-'+f))
+assert 'dd07a98cf6462f83bbc15f7e95aef8cb90df57dd' in (q/'records/59-source-commit.txt').read_text()
+assert '7ae126783c9417f9feeb15e05498eec466f97705f8b1831b4393754108502ccf' in (q/'records/59-signer.txt').read_text()
+assert "versionCode='59'" in (q/'records/59-package.txt').read_text()
+for root in (d,q):
+    files=sorted(p for p in root.rglob('*')if p.is_file()and p!=root/check)
+    assert len(set(f.relative_to(root).as_posix().casefold() for f in files))==len(files)
+    if root==d:assert not any(f.suffix.lower() in ('.apk','.jks','.keystore','.key') for f in files)
+    with (root/check).open('w',encoding='utf-8')as stream:
+        for f in files:stream.write(hash_file(f)+'  '+f.relative_to(root).as_posix()+'\n')
+    sp.run(['sha256sum','-c','--quiet',check],cwd=root,check=True)
+    print('MANIFEST',root,len(files),sum(f.stat().st_size for f in files))
+with sync_playwright() as pw:
+    chrome=pw.chromium.launch(executable_path=shutil.which("google-chrome"),args=['--disable-dev-shm-usage','--no-sandbox'])
+    for width in [360,1280]:
+        win=chrome.new_page(viewport={'width':width,'height':930})
+        errors=[]
+        win.on('pageerror',lambda e: errors.append(str(e)))
+        win.goto((q/'index.html').resolve().as_uri())
+        win.locator('#note').click()
+        win.locator('#details').click()
+        seen=win.evaluate('''() => [document.documentElement.scrollWidth,[...document.querySelectorAll("img")].filter(i=>i.naturalWidth>0).length,[...document.links].map(a=>a.getAttribute("href"))]''')
+        bad=[s for s in seen[2] if not s.startswith(('http','#'))and not(q/s).is_file()]
+        print('BROWSER',width,seen[:2],'missing',bad,'errors',errors)
+        assert not bad and seen[:2]==[width,12] and not errors
+        for href in ['bank.html','ZikrTime-58-All-Cities.html']:
+            win.goto((q/href).resolve().as_uri())
+            win.wait_for_load_state('domcontentloaded')
+            print("QUICK",href,len(win.locator('body').inner_text()),errors[:3])
+            assert len(win.locator('body').inner_text())>400 and not errors
+        win.close()
+    chrome.close()

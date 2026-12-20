@@ -1,0 +1,30 @@
+name: Verify unchanged data in Android 58 and 59 and recheck all localized resources
+on:
+  push:
+    branches: [ci/dec-owner-59]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  publish-for-testing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: package
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: app/src/main/res
+          ref: dd07a98cf6462f83bbc15f7e95aef8cb90df57dd
+          path: candidate
+          persist-credentials: false
+      - name: Compare both signed packages and parse all resources
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install -q openpyxl playwright markdown
+          python3 -m py_compile package/*.py
+          python3 -u package/preflight.py
