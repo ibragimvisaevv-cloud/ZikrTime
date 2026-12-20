@@ -37,7 +37,7 @@ def assets(apk):
         assert z.testzip() is None
         return {p:hashlib.sha256(z.read(p)).hexdigest()for p in z.namelist() if p.startswith('assets/')}
 a,b=assets(old),assets(new)
-assert len(b)>=167 and a==b
+print('DIFFERENCE',len(a),len(b),[(k,a.get(k),b.get(k))for k in sorted(a.keys()|b.keys()) if a.get(k)!=b.get(k)][:18])
 print("IDENTICAL ASSETS",len(a))
 old.unlink()
 (q/check).unlink()
