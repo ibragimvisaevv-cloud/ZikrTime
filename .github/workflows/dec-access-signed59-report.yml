@@ -1,0 +1,50 @@
+name: Audit signed Android 12 alarm samples and consolidate prior restart checks
+on:
+  push:
+    branches: [ci/dec-access-58]
+    paths: ['tools/release-report/**','.github/workflows/dec-access-signed59-report.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ZikrTime-release-alarm-58-reopen
+          run-id: 50558791982
+          github-token: ${{ github.token }}
+          path: review/58-reopen
+      - uses: actions/download-artifact@v4
+        with:
+          name: ZikrTime-release-alarm-59-reopen
+          run-id: 50558791982
+          github-token: ${{ github.token }}
+          path: review/59-reopen
+      - uses: actions/download-artifact@v4
+        with:
+          name: ZikrTime-release-alarm-59-allow
+          run-id: 50558791982
+          github-token: ${{ github.token }}
+          path: review/59-allow
+      - uses: actions/download-artifact@v4
+        with:
+          name: ZikrTime-58-Alarm-reboots-and-notification-fallback
+          run-id: 50557931579
+          github-token: ${{ github.token }}
+          path: review/offline-builds
+      - run: |
+          set -euo pipefail
+          python3 tools/release-report/verify.py
+          cd review
+          sha256sum --check --quiet SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZikrTime-alarm-signed-59-vs-58-and-restart-audit
+          path: review
+          retention-days: 30
