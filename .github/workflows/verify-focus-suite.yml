@@ -1,0 +1,75 @@
+name: Signed 59 prayer and quiz continuity
+on:
+  push:
+    branches: [ci/dec-focus-signed-59]
+    paths: ['test-signed-focus/**','.github/workflows/verify-focus-suite.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - { area: pauses, mode: overlay }
+          - { area: continuity, mode: overlay }
+    runs-on: ubuntu-latest
+    timeout-minutes: 38
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: test-signed-focus
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Fetch and verify the actual signed candidate, build blank offline fixtures
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          for attempt in $(seq 1 90); do
+            state=$(gh run view 50557036298 --json headSha,status,conclusion --jq '[.headSha,.status,.conclusion] | join("/")')
+            if [[ "$state" == dd07a98cf6462f83bbc15f7e95aef8cb90df57dd/completed/success ]]; then break; fi
+            if [[ "$state" == */completed/* ]]; then echo "$state"; exit 1; fi
+            sleep 7
+          done
+          test "$state" = dd07a98cf6462f83bbc15f7e95aef8cb90df57dd/completed/success
+          gh run download 50557036298 -n ZikrTime-signed-apk-59 -D signed
+          (cd signed && sha256sum -c SHA256SUMS.txt)
+          cp signed/ZikrTime-0.8.28-59.apk target.apk
+          cp signed/SHA256SUMS.txt evidence/
+          sha256sum target.apk
+          bt="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | grep -E '/[0-9]+\.[0-9]+\.[0-9]+$' | tail -1)"
+          "$bt/apksigner" verify --verbose --print-certs target.apk > evidence/signature.txt
+          grep -F 'certificate SHA-256 digest: 7ae126783c9417f9feeb15e05498eec466f97705f8b1831b4393754108502ccf' evidence/signature.txt
+          "$bt/aapt" dump badging target.apk > evidence/package.txt
+          grep -F "package: name='com.zikrtime.app' versionCode='59' versionName='0.8.28'" evidence/package.txt
+          if grep -Fq 'application-debuggable' evidence/package.txt; then exit 1; fi
+          python3 -m py_compile test-signed-focus/*.py
+          bash test-signed-focus/activities.sh
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Verify isolation before installing any application
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          ram-size: 2450M
+          cores: 2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
+          script: python3 -u test-signed-focus/isolate.py ${{ matrix.area }} ${{ matrix.mode }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: signed-59-${{ matrix.area }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 90
