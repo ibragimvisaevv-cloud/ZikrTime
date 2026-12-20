@@ -1,0 +1,29 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ZikrTime 59 · Снимки проверки</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5ef;color:#143632;font:16px/1.5 system-ui,Arial,sans-serif;overflow-wrap:anywhere}header{background:#0e3934;color:white}header b{font-size:14px;color:#edcc90;letter-spacing:1px}main,header div{padding:27px 22px;max-width:1180px;margin:auto}h1{font-size:clamp(31px,6vw,57px);font-weight:690;line-height:1.04;letter-spacing:-.04em;margin:19px 0}h2{font-size:25px}p{max-width:860px}a{color:#0a6557;text-underline-offset:3px}input,select{min-width:0;border:1px solid #c1d1cb;padding:10px 12px;border-radius:10px;color:#183a34;background:white;font:inherit;width:100%}.tools{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:17px 0 12px}.tools label{display:block;font-size:13px;font-weight:650}label input,label select{margin-top:5px;font-size:16px;font-weight:400}.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:20px auto}.shot{background:white;border:1px solid #d6e0d9;border-radius:17px;padding:15px;display:block;text-decoration:none}.shot strong,.shot span{display:block}.shot span{font-size:14px;color:#536d66;margin:3px 0 14px}.shot img{width:100%;height:auto;max-height:750px;object-fit:contain;display:block}details{margin:10px 0;padding:13px 15px;border-radius:12px;background:white;border:1px solid #d4dfd8}summary{cursor:pointer;font-weight:650}.note{font-size:14px;color:#58716a}a:focus-visible,summary:focus-visible{outline:2px solid #1d645c}ul{padding-left:20px}li{margin:7px 0}.clip{display:block;padding:7px 0;border-bottom:1px solid #d4ddd9}
+@media(max-width:680px){main,header div{padding:20px 14px}.tools,.shots{grid-template-columns:1fr}.shot{padding:12px}.shot img{max-height:650px}.shots{margin-top:13px}}
+</style></head>
+<body><header><div><b>ZIKRTIME &nbsp; / &nbsp; 0.8.28 · 59 &nbsp; / &nbsp; ANDROID</b><h1>Что показало приложение</h1><p>Здесь собраны фактические кадры и журналы. Тестовые даты и координаты задавались в эмуляторах. Нажмите на снимок, чтобы открыть его в исходном размере.</p></div></header>
+<main><h2>Проверка по городам</h2>
+<div class="tools"><label>Поиск по названию или ID<input type="search" id="search" placeholder="Например, Грозный"></label><label>Город<select id="choose"></select></label></div>
+<div class="note" id="count"></div><div class="shots" id="show"></div><p class="note">Для массового прогона использован удлинённый экран эмулятора, чтобы на снимке целиком поместилось расписание. Размеры обычного телефона и планшета проверялись отдельно.</p>
+<p><a href="cities/comparison.csv">Все 438 наблюдений в CSV</a> · <a href="cities/comparison.json">Итог по каждому критерию</a></p>
+<h2>Установка и сохранение данных</h2><p>Первый снимок сделан перед обновлением. Второй показывает сохранённую отметку, третий сделан после перезапуска.</p><div id="updates"></div>
+<h2>Записи сценариев и дополнительные снимки</h2><div id="media"></div><div id="other"></div>
+<h2>Ограничения</h2><p>События срабатывания и регистрации в планировщике различаются. Сравнение календаря с вычислениями приложения не заменяет сверку с местными публикациями. Ранний сбой домашнего экрана эмулятора сохранён отдельно от повтора. Сводные замечания и сведения об инциденте с отзывом есть в основном отчёте.</p>
+<p><a href="README.md">Выводы по 59</a> · <a href="INCIDENT.md">Инцидент с отзывом</a> · <a href="SHA256SUMS.txt">Контрольные суммы</a></p>
+<script>
+const entries=__CITIES__,meta=__META__,$=id=>document.getElementById(id);
+function tag(parent,type,text,cls){let t=document.createElement(type);if(text!=null)t.textContent=text;if(cls)t.className=cls;parent.appendChild(t);return t}
+function link(p,path,txt,cls){let a=tag(p,'a',txt,cls);a.href=path;a.target='_blank';a.rel='noopener';return a}
+function card(p,head,note,url){let a=link(p,url,null,'shot');tag(a,'strong',head);tag(a,'span',note);let img=tag(a,'img');img.alt=head;img.src=url}
+function selectCity(){let item=entries.find(x=>x[1]===$('choose').value);$('show').replaceChildren();if(item)item[2].forEach(t=>card($('show'),t[0],item[0]+' · '+t[1],t[2]))}
+function filter(){let el=$('choose'),old=el.value,s=$('search').value.toLowerCase().trim().replace(/ё/g,'е');let hits=entries.filter(a=>(a[0]+' '+a[1]).toLowerCase().replace(/ё/g,'е').includes(s));el.replaceChildren(...hits.map(x=>new Option(x[0],x[1])));el.disabled=hits.length===0;if(hits.find(x=>x[1]===old))el.value=old;else if(!s&&hits.find(x=>x[0]==='Грозный'))el.value=hits.find(x=>x[0]==='Грозный')[1];$('count').textContent=hits.length?'Найдено городов · '+hits.length+' из 146':'Измените запрос';selectCity()}
+$('choose').onchange=selectCity;$('search').oninput=filter;filter();
+for(let v of [57,58]){let box=tag($('updates'),'details');tag(box,'summary','Обновление с '+v+' до 59 на Android 15');let grid=tag(box,'div',null,'shots');for(let [n,a]of [['12-confirmed-before-upgrade','До'],['14-preserved-after-upgrade','После'],['22-persisted','После перезапуска']])card(grid,a,'Дневник намазов','signed/'+v+'-to-59-API-35/'+n+'.png')}
+for(let [label,paths]of meta){
+  if(!paths.length)continue;
+  const target=label==='Видео'?'media':'other';
+  let box=tag($(target),'details');tag(box,'summary',label+' · '+paths.length);for(let [name,p] of paths)link(box,p,name,'clip');
+}
+</script></main></body></html>

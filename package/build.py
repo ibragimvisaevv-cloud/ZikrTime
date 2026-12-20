@@ -196,6 +196,27 @@ for f in ['source-commit.txt','data-digests.csv','signer.txt','package.txt']:
 assert 'dd07a98cf6462f83bbc15f7e95aef8cb90df57dd' in (q/'records/59-source-commit.txt').read_text()
 assert '7ae126783c9417f9feeb15e05498eec466f97705f8b1831b4393754108502ccf' in (q/'records/59-signer.txt').read_text()
 assert "versionCode='59'" in (q/'records/59-package.txt').read_text()
+def compact(x):return json.dumps(x,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
+source=Path('package/gallery.html').read_text()
+display=[]
+for id in sorted(set(v['id']for v in entries),key=lambda i:next(row['ru']for row in entries if row['id']==i)):
+    screens=[]
+    for phase,name in (('day','Сразу после выбора'),('reopen','После перезапуска'),('tomorrow','Новый день')):
+        v=next(r for r in entries if r['id']==id and r['phase']==phase)
+        path='cities/'+v['screenshot']
+        assert (d/path).is_file()
+        screens.append([name,'.'.join(reversed(v['date'].split('-'))),path])
+    display.append([v['ru'],id,screens])
+groups=[]
+movies=[(p.relative_to(d).as_posix(),p.relative_to(d).as_posix())for p in sorted(d.rglob('*.mp4'))]
+groups.append(['Видео',movies])
+for folder,caption in [('limits/pauses','Пауза на Зухр'),('limits/continuity','Восстановление викторины'),('limits/first-attempt-launcher','Прерванный первый запуск'),('landscape','Кадрирование широкого фона'),('signed/59-to-59-API-34','Планшет Android 14'),('signed/59-to-59-API-36','Телефон Android 16'),('clock-evidence','Проверка службы будильника'),('release-clock','Проверка сигнала в подписанных APK')]:
+    p=d/folder
+    groups.append([caption,[(x.relative_to(p).as_posix(),x.relative_to(d).as_posix()) for x in sorted(p.rglob('*')) if x.is_file()and x.suffix in ('.png','.jpg','.md','.html','.csv')]])
+(d/'index.html').write_text(source.replace('__CITIES__',compact(display)).replace('__META__',compact(groups)))
+shutil.copyfile(q/'README.md',d/'README.md')
+shutil.copyfile(q/'INCIDENT.md',d/'INCIDENT.md')
+print("GALLERY",len(display),[(g[0],len(g[1]))for g in groups])
 for root in (d,q):
     files=sorted(p for p in root.rglob('*')if p.is_file()and p!=root/check)
     assert len(set(f.relative_to(root).as_posix().casefold() for f in files))==len(files)
@@ -246,5 +267,29 @@ with sync_playwright() as pw:
             win.wait_for_load_state('domcontentloaded')
             print("QUICK",href,len(win.locator('body').inner_text()),errors[:3])
             assert len(win.locator('body').inner_text())>400 and not errors
+        win.goto((d/'index.html').resolve().as_uri())
+        win.locator('#choose').wait_for()
+        assert win.locator('#choose option').count()==146
+        win.locator('#search').fill('грозный')
+        assert win.locator('#show img').count()==3
+        win.locator('#search').fill('')
+        win.locator('#updates details summary').first.click()
+        targets=win.evaluate('''() => [...document.links].map(el=>el.getAttribute("href"))''')
+        bad=[s for s in targets if not(d/s).is_file()]
+        assert not bad,bad[:10]
+        stats=win.evaluate('''async () => {
+             let n=0,failed=[],mx=0;
+             for(const item of Array.from(document.querySelector('#choose').options)){
+                 document.getElementById('choose').value=item.value;selectCity();
+                 for(let img of document.querySelectorAll('#show img')){
+                   try{await img.decode();if(img.naturalWidth>0)n++;else failed.push(img.src)}
+                   catch(e){failed.push(img.src)}
+                 }
+                 mx=Math.max(mx,document.documentElement.scrollWidth)
+             }
+             return [n,mx,failed.slice(0,5)]
+        }''')
+        print('VISUAL FILES',width,stats,errors[:2])
+        assert stats==[438,width,[]] and not errors
         win.close()
     chrome.close()
