@@ -73,10 +73,13 @@ class AlarmService : Service() {
         val type = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
         try {
             ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(test), type)
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            android.util.Log.w("FajrAlarm", "Foreground alarm unavailable", failure)
+            FajrAlarm.showRestrictedNotice(this, test)
             stopSelf()
             return
         }
+        FajrAlarm.clearRestrictedNotice(this)
         // Receiving a broadcast is not a successful signal if the channel or foreground
         // service was blocked. Only commit delivery after the notification was accepted.
         FajrAlarm.recordSignal(this, delivery, test)

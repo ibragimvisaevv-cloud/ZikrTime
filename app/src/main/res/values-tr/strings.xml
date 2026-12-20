@@ -146,6 +146,7 @@
     <string name="method_isna">Kuzey Amerika İslam Cemiyeti</string>
     <string name="madhab_standard">Standart (Şâfiî, Mâlikî, Hanbelî)</string>
     <string name="madhab_hanafi">Hanefî</string>
+    <string name="alarm_service_restricted">Android sesli alarmı başlatamadı. Alarm izinlerini kontrol edin.</string>
     <string name="alarm_title">Sabah namazı alarmı</string>
     <string name="alarm_enable">Sabah namazına uyandır</string>
     <string name="alarm_enable_hint">Yalnızca elle kapatılan yüksek sesli ezan</string>

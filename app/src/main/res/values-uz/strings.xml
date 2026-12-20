@@ -146,6 +146,7 @@
     <string name="method_isna">Shimoliy Amerika islom jamiyati</string>
     <string name="madhab_standard">Standart (shofiʼiy, molikiy, hanbaliy)</string>
     <string name="madhab_hanafi">Hanafiy</string>
+    <string name="alarm_service_restricted">Android ovozli budilnikni ishga tushira olmadi. Budilnik ruxsatlarini tekshiring.</string>
     <string name="alarm_title">Bomdod budilnigi</string>
     <string name="alarm_enable">Bomdodga uygʻotish</string>
     <string name="alarm_enable_hint">Faqat qoʻlda oʻchiriladigan baland azon</string>

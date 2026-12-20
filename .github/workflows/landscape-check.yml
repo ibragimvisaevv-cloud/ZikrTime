@@ -1,7 +1,7 @@
-name: Landscape crop - check Android and isolates
+name: Check fallback and wide layout together
 on:
   push:
-    branches: [codex/zikrtime-audit-dec-landscape]
+    branches: [codex/zikrtime-audit-alarm]
 permissions:
   contents: read
 jobs:
@@ -13,12 +13,6 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - name: Require only the verified landscape change
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 6017ba2b3522dec588c5fa95df0f91fbbbc47d7a
-          test "$(git diff --name-only HEAD^ HEAD -- app)" = "app/src/main/java/com/zikrtime/app/ui/HorizonHome.kt"
-          git show HEAD^:app/src/main/java/com/zikrtime/app/ui/HorizonHome.kt | sed -e 's/if (wideArt) Alignment.Center else BiasAlignment/if (wideArt) BiasAlignment(0f, -.34f) else BiasAlignment/' | cmp - app/src/main/java/com/zikrtime/app/ui/HorizonHome.kt
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -30,6 +24,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Landscape-validation
+          name: Fajr-fallback-validation
           path: app/build/test-results/testDebugUnitTest
           if-no-files-found: warn

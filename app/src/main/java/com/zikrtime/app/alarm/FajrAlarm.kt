@@ -85,6 +85,7 @@ object FajrAlarm {
         val am = context.getSystemService(AlarmManager::class.java)
         val prefs = deliveryPrefs(context)
         if (!Store.alarmEnabled) {
+            clearRestrictedNotice(context)
             prefs.edit().clear().apply()
             if (Store.alarmSnoozeAt != 0L) Store.alarmSnoozeAt = 0L
             am.cancel(firePendingIntent(context, RC_ALARM, false))
@@ -186,6 +187,46 @@ object FajrAlarm {
         return true
     }
 
+    private const val FALLBACK_ID = 4281
+
+    // A broadcast can be delivered without Android permitting a foreground
+    // service. Keep that case distinct from actually starting the alarm.
+    internal fun showRestrictedNotice(context: Context, test: Boolean) {
+        if (!Store.alarmEnabled || AlarmState.ringing) return
+        try {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            if (!manager.areNotificationsEnabled()) return
+            createChannel(context)
+            if (manager.getNotificationChannel(CHANNEL_ID)?.importance == NotificationManager.IMPORTANCE_NONE) return
+            val res = Lang.wrap(context).resources
+            val open = PendingIntent.getActivity(
+                context, FALLBACK_ID,
+                Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_OPEN, "alarm"),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            val detail = res.getString(R.string.alarm_service_restricted)
+            val notice = android.app.Notification.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(res.getString(if (test) R.string.alarm_test_label else R.string.alarm_title))
+                .setContentText(detail)
+                .setStyle(android.app.Notification.BigTextStyle().bigText(detail))
+                .setContentIntent(open)
+                .setOnlyAlertOnce(true)
+                .setAutoCancel(true)
+                .setTimeoutAfter(30 * 60_000L)
+                .build()
+            manager.notify(FALLBACK_ID, notice)
+            android.util.Log.i("FajrAlarm", "Restricted alarm notice submitted")
+        } catch (e: RuntimeException) {
+            // Notification permission/channel can change while a broadcast is running.
+            android.util.Log.w("FajrAlarm", "Restricted alarm notice unavailable", e)
+        }
+    }
+
+    internal fun clearRestrictedNotice(context: Context) {
+        runCatching { context.getSystemService(NotificationManager::class.java).cancel(FALLBACK_ID) }
+    }
+
     fun createChannel(context: Context) {
         val res = Lang.wrap(context).resources
         val channel = NotificationChannel(CHANNEL_ID, res.getString(R.string.channel_alarm), NotificationManager.IMPORTANCE_HIGH).apply {
@@ -212,8 +253,10 @@ class AlarmReceiver : BroadcastReceiver() {
                 AlarmService.start(context, intent)
             } catch (e: IllegalStateException) {
                 android.util.Log.w("FajrAlarm", "Alarm service start was restricted", e)
+                FajrAlarm.showRestrictedNotice(context, test)
             } catch (e: SecurityException) {
                 android.util.Log.w("FajrAlarm", "Alarm service permission unavailable", e)
+                FajrAlarm.showRestrictedNotice(context, test)
             }
         }
         // Сразу ставим следующий будильник (на завтра).

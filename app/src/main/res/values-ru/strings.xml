@@ -146,6 +146,7 @@
     <string name="method_isna">Исламское общество Северной Америки</string>
     <string name="madhab_standard">Стандартный (шафиитский, маликитский, ханбалитский)</string>
     <string name="madhab_hanafi">Ханафитский</string>
+    <string name="alarm_service_restricted">Звуковой будильник не запустился. Проверьте разрешения будильника в Android.</string>
     <string name="alarm_title">Будильник на фаджр</string>
     <string name="alarm_enable">Будить на фаджр</string>
     <string name="alarm_enable_hint">Громкий азан, который выключается только вручную</string>

@@ -146,6 +146,7 @@
     <string name="method_isna">Түндүк Американын ислам коому</string>
     <string name="madhab_standard">Стандарттуу (шафии, малики, ханбали)</string>
     <string name="madhab_hanafi">Ханафий</string>
+    <string name="alarm_service_restricted">Android үндүү ойготкучту иштете алган жок. Ойготкучтун уруксаттарын текшериңиз.</string>
     <string name="alarm_title">Багымдатка ойготкуч</string>
     <string name="alarm_enable">Багымдатка ойготуу</string>
     <string name="alarm_enable_hint">Колдон гана өчүрүлө турган катуу азан</string>

@@ -146,6 +146,7 @@
     <string name="method_isna">Солтүстік Америка ислам қоғамы</string>
     <string name="madhab_standard">Стандартты (шафиғи, малики, ханбали)</string>
     <string name="madhab_hanafi">Ханафи</string>
+    <string name="alarm_service_restricted">Android дыбыстық оятқышты іске қоса алмады. Оятқыш рұқсаттарын тексеріңіз.</string>
     <string name="alarm_title">Таң намазына оятқыш</string>
     <string name="alarm_enable">Таң намазына ояту</string>
     <string name="alarm_enable_hint">Тек қолмен өшірілетін қатты азан</string>

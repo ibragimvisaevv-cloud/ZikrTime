@@ -146,6 +146,7 @@
     <string name="method_isna">Şimali Amerika İslam Cəmiyyəti</string>
     <string name="madhab_standard">Standart (şafii, maliki, hənbəli)</string>
     <string name="madhab_hanafi">Hənəfi</string>
+    <string name="alarm_service_restricted">Android səsli zəngli saatı işə sala bilmədi. Zəngli saatın icazələrini yoxlayın.</string>
     <string name="alarm_title">Sübh namazı üçün zəngli saat</string>
     <string name="alarm_enable">Sübh namazına oyat</string>
     <string name="alarm_enable_hint">Yalnız əllə söndürülən güclü azan</string>

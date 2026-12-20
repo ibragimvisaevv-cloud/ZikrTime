@@ -146,6 +146,7 @@
     <string name="method_isna">Islamic Society of North America</string>
     <string name="madhab_standard">Standard (Shafi\'i, Maliki, Hanbali)</string>
     <string name="madhab_hanafi">Hanafi</string>
+    <string name="alarm_service_restricted">Android could not start the audible alarm. Check alarm permissions.</string>
     <string name="alarm_title">Fajr alarm</string>
     <string name="alarm_enable">Wake me up for Fajr</string>
     <string name="alarm_enable_hint">A loud adhan that stops only when you turn it off</string>

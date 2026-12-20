@@ -146,6 +146,7 @@
     <string name="method_isna">Ҷамъияти исломии Амрикои Шимолӣ</string>
     <string name="madhab_standard">Стандартӣ (шофеӣ, моликӣ, ҳанбалӣ)</string>
     <string name="madhab_hanafi">Ҳанафӣ</string>
+    <string name="alarm_service_restricted">Android натавонист зангдорро бо садо фаъол кунад. Иҷозатҳои зангдорро санҷед.</string>
     <string name="alarm_title">Соати зангдори бомдод</string>
     <string name="alarm_enable">Барои бомдод бедор кардан</string>
     <string name="alarm_enable_hint">Азони баланд, ки танҳо дастӣ хомӯш мешавад</string>
