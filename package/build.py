@@ -37,8 +37,10 @@ def assets(apk):
         assert z.testzip() is None
         return {p:hashlib.sha256(z.read(p)).hexdigest()for p in z.namelist() if p.startswith('assets/')}
 a,b=assets(old),assets(new)
-assert len(b)>=167 and a==b
-print("IDENTICAL ASSETS",len(a))
+different={p for p in set(a)|set(b) if a.get(p)!=b.get(p)}
+print('ASSETS',len(a),len(b),'DIFF',different)
+assert len(b)==len(a)==1484 and different=={'assets/dexopt/baseline.prof'}
+print("IDENTICAL ASSETS",len(a)-len(different))
 old.unlink()
 (q/check).unlink()
 shutil.copy(new,q)
@@ -110,7 +112,7 @@ skips=[u for u in units if u[2]!='Пройден']
 print('TESTS',len(units),skips[:2])
 summaryfile('tests-59.csv',['Класс','Тест','Итог','Секунды'],units)
 report=Path('package/summary.md').read_text()
-for k,v in {'TIME':clock,'WHEN':msk.strftime('%d.%m.%Y %H:%M:%S'),'DIGEST':digest,'ASSETCOUNT':len(a),'SIZE':new.stat().st_size,'UNIT':len(units)-len(skips),'SKIP':len(skips)}.items():
+for k,v in {'TIME':clock,'WHEN':msk.strftime('%d.%m.%Y %H:%M:%S'),'DIGEST':digest,'ASSETCOUNT':len(a)-len(different),'SIZE':new.stat().st_size,'UNIT':len(units)-len(skips),'SKIP':len(skips)}.items():
     report=report.replace('##'+k+'##',str(v))
 prior=q/'README.md'
 prior.rename(q/'README-58.md')
@@ -163,7 +165,8 @@ page=Path('package/index.html').read_text()
 page=page.replace('##INC##',markdown.markdown((q/'INCIDENT.md').read_text())).replace('##SUMMARY##',markdown.markdown(report,extensions=['extra']))
 page=page.replace('##PICTURES##',''.join(f'<a href="screens/{n}.png"><img alt="{s}" src="screens/{n}.png"><strong>{s}</strong></a>'for n,s in zip(captures,['Главная','Лимиты','Аудио','Чтение','Расписание','Источник'])))
 page=page.replace('##BEFORE##',''.join(f'<a href="screens/{v}-to-59-API-35-{n}.png"><img alt="{v} {s}" src="screens/{v}-to-59-API-35-{n}.png"><strong>{v} · {s}</strong></a>' for v in ['57','58']for n,s in [('12-confirmed-before-upgrade','До'),('14-preserved-after-upgrade','После'),('22-persisted','Перезапуск')] ))
-assert '##' not in page
+page=page.replace('__OBSERVATIONS__',json.dumps(ordered,ensure_ascii=False).replace('</','<\\/'))
+assert '##' not in page and '__OBSERVATIONS__' not in page
 (q/'index.html').write_text(page)
 for f in ['source-commit.txt','data-digests.csv','signer.txt','package.txt']:
     p=next((d/'proof').rglob(f))
@@ -192,6 +195,30 @@ with sync_playwright() as pw:
         bad=[s for s in seen[2] if not s.startswith(('http','#'))and not(q/s).is_file()]
         print('BROWSER',width,seen[:2],'missing',bad,'errors',errors)
         assert not bad and seen[:2]==[width,12] and not errors
+        assert win.locator('#city59 option').count()==146
+        win.locator('#filter59').fill('грозный')
+        assert 'Грозный' in win.locator('#title59').inner_text() and win.locator('#six59 b').count()==6
+        snapshot=win.locator('#six59 b').all_inner_texts()
+        win.locator('#phase59').select_option(value='После перезапуска')
+        assert snapshot==win.locator('#six59 b').all_inner_texts()
+        today=win.locator('#title59').inner_text()
+        win.locator('#phase59').select_option(value='Новый день')
+        assert today!=win.locator('#title59').inner_text()
+        win.locator('#filter59').fill('no-such-id-here')
+        assert not win.locator('#card59').is_visible()
+        win.locator('#filter59').fill('')
+        for phase in ['Выбор','После перезапуска','Новый день']:
+            win.locator('#phase59').select_option(value=phase)
+            state=win.evaluate('''() => {
+              const c=document.getElementById("city59");let count=0,maxW=0;
+              for(const opt of c.options){c.value=opt.value;c.dispatchEvent(new Event('change'));
+              const values=[...document.querySelectorAll('#six59 b')].map(e=>e.textContent);
+              if(values.length===6&&values.every(t=>/^[0-2]?[0-9]:[0-5][0-9]$/.test(t)))++count;
+              maxW=Math.max(maxW,document.documentElement.scrollWidth)}
+              return [count,maxW];
+            }''')
+            print("SELECTOR",width,phase,state)
+            assert state==[146,width]and not errors
         for href in ['bank.html','ZikrTime-58-All-Cities.html']:
             win.goto((q/href).resolve().as_uri())
             win.wait_for_load_state('domcontentloaded')

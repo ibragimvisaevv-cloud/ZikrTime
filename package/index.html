@@ -11,7 +11,41 @@ h2{font-size:27px;line-height:1.15;letter-spacing:-.03em}details h1{font-size:24
 <details class="alert" open><summary>Будильник Фаджра на Android</summary><p>Разрешите точные будильники и уведомления в системных настройках. Проверьте тестовый сигнал. Если Android не передал событие приложению, звуковой будильник и резервное уведомление могут не сработать.</p></details>
 <h2>Что проверено в сборке 59</h2><p>В каждом из 146 городов сравнили шесть времён при выборе, после перезапуска и на следующий день. Всего 438 совпадений из 438. Это проверка работы приложения. Достоверность всех местных календарей ещё требует подтверждения.</p>
 <p><a href="records/cities-59.csv">Наблюдения на 59</a> &nbsp; · &nbsp; <a href="records/installation-59.csv">Установка</a> &nbsp; · &nbsp; <a href="records/tests-59.csv">Тесты</a> &nbsp; · &nbsp; <a href="README-58.md">Основной отчёт 58</a></p>
-<h2>Материалы проверки</h2>
+<style>
+.panel59{padding:21px;border-radius:16px;background:#fff;border:1px solid #d5e0dc;margin:18px 0 30px}.panel59 h3{margin:0 0 12px}.ctrl59{display:flex;gap:12px;flex-wrap:wrap}.ctrl59 select,.ctrl59 input{flex:1;min-width:0;font:inherit;width:100%;margin:4px 0;padding:9px 12px;color:#163d34;background:#f7faf6;border:1px solid #d2e0d9;border-radius:8px}.ctrl59 select:focus,.ctrl59 input:focus{outline:2px solid #287861}.panel59 small{display:block;color:#507065}.panel59 h4{font-size:23px;margin:9px 0}.times59{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}.times59 div{background:#edf5ed;border-radius:11px;padding:12px}.times59 b{font-size:22px;font-variant-numeric:tabular-nums}.times59 div:nth-child(2){background:#f9f0df}.panel59 p{margin-bottom:5px}
+@media(max-width:850px){.times59{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){.ctrl59{display:block}.panel59{padding:13px}.times59{grid-template-columns:repeat(2,minmax(0,1fr))}.times59 b{font-size:20px}}
+</style>
+<section class="panel59"><h3>Город на экране сборки 59</h3>
+<div class="ctrl59"><input id="filter59" type="search" aria-label="Поиск по названию или идентификатору города" placeholder="Название города или ID"><select id="city59" aria-label="Город"></select><select id="phase59" aria-label="Сценарий"><option value="Выбор">Сразу после выбора</option><option value="После перезапуска">После перезапуска</option><option value="Новый день">На следующий день</option></select></div>
+<small id="found59"></small>
+<div id="card59" aria-live="polite"><h4 id="title59"></h4><div class="times59" id="six59"></div>
+<p id="source59"></p><small id="details59"></small></div>
+<p><small>Показаны данные за дату испытания по местному времени. Для сегодняшнего расписания откройте ZikrTime.</small></p></section>
+<script>
+(()=>{let catalog=__OBSERVATIONS__, $=id=>document.getElementById(id);
+let search=$("filter59"),city=$("city59"),phase=$("phase59");
+function card(){
+ const row=catalog.find(r=>r[1]===city.value&&r[3]===phase.value);
+ $("card59").hidden=!row;if(!row)return;
+ $("title59").textContent=row[0]+" · "+row[2].split("-").reverse().join(".");
+ $("six59").replaceChildren();
+ ["Фаджр","Восход","Зухр","Аср","Магриб","Иша"].forEach((word,i)=>{
+ let box=document.createElement("div"),name=document.createElement("small"),hour=document.createElement("b");
+ name.textContent=word;hour.textContent=row[6+i];box.append(name,hour);$("six59").appendChild(box)});
+ $("source59").textContent=row[14];
+ $("details59").textContent="Следующая молитва · "+row[5]+"  /  "+row[15]+(row[12]==="Да"?"  /  Виджет и время напоминания совпали.":"  /  Сохранение выбора подтверждено.");}
+function render(){
+ let query=search.value.toLowerCase().trim().replace(/ё/g,"е"),old=city.value;
+ let hit=catalog.filter(r=>r[3]==="Выбор"&&(r[0]+" "+r[1]).toLowerCase().replace(/ё/g,"е").includes(query));
+ city.replaceChildren(...hit.map(r=>new Option(r[0],r[1])));
+ if(hit.some(r=>r[1]===old))city.value=old;
+ else if(!query&&hit.find(r=>r[0]==="Грозный"))city.value=hit.find(r=>r[0]==="Грозный")[1];
+ city.disabled=!hit.length;phase.disabled=!hit.length;
+ $("found59").textContent=hit.length?"Найдено городов · "+hit.length+" из 146":"Совпадений нет. Измените запрос.";
+ card();}
+ search.oninput=render;city.onchange=card;phase.onchange=card;render()})();
+</script><h2>Материалы проверки</h2>
 <div class="group">
 <a class="card" href="Registry.xlsx"><b>Реестр в Excel ↗</b><span>Первые четыре листа посвящены 59. Далее идут 154 сценария, 33 маршрута и 104 изображения из основного аудита.</span></a>
 <a class="card" href="ZikrTime-58-All-Cities.html"><b>Найти свой город ↗</b><span>146 городов. Для 64 ещё нужен местный первоисточник, для 69 его охват неполный.</span></a>

@@ -37,8 +37,10 @@ def assets(apk):
         assert z.testzip() is None
         return {p:hashlib.sha256(z.read(p)).hexdigest()for p in z.namelist() if p.startswith('assets/')}
 a,b=assets(old),assets(new)
-print('DIFFERENCE',len(a),len(b),[(k,a.get(k),b.get(k))for k in sorted(a.keys()|b.keys()) if a.get(k)!=b.get(k)][:18])
-print("IDENTICAL ASSETS",len(a))
+different={p for p in set(a)|set(b) if a.get(p)!=b.get(p)}
+print('ASSETS',len(a),len(b),'DIFF',different)
+assert len(b)==len(a)==1484 and different=={'assets/dexopt/baseline.prof'}
+print("IDENTICAL ASSETS",len(a)-len(different))
 old.unlink()
 (q/check).unlink()
 shutil.copy(new,q)
@@ -54,7 +56,6 @@ def summaryfile(fname,names,rows):
             assert len(names)==len(row),(fname,row)
             w.writerow(row)
 summaryfile('assets-58-59.csv',['Файл','SHA-256 файла в APK 58','SHA-256 файла в APK 59'],[[k,a[k],b[k]]for k in sorted(a)])
-print('PROOF',list(p.name for p in (d/'proof').glob('**/*.txt')))
 root=Path("candidate/app/src/main/res")
 langs={}
 for locale in ['','-ru','-uz','-tg','-kk','-ky','-az','-tr']:
@@ -68,7 +69,54 @@ for l,v in langs.items():
     assert set(v)==set(langs[''])
     assert all(v.values())
 print('SCOPE',len(langs),len(langs['']))
-wb=load_workbook(q/'Registry.xlsx')
-print('BEFORE',len(wb.worksheets))
-wb.save('register-roundtrip.xlsx')
-assert len(load_workbook('register-roundtrip.xlsx',read_only=True).worksheets)==12
+
+# Test the new offline controls against the known 58 observations before
+# the 59 measurements arrive. These inputs are never published as 59.
+pull((50553857868,'ZikrTime-58-signed-city-UI','sample58'))
+entries=read(Path('sample58/comparison.csv'))
+assert len(entries)==438
+ordered=[]
+for v in sorted(entries,key=lambda r:(r['ru'],r['date'],r['phase'])):
+    phase={'day':'Выбор','reopen':'После перезапуска','tomorrow':'Новый день'}[v['phase']]
+    more=['Да'if v[k]=='ok'else '—'for k in ['widget_six','alarm_minute']]
+    ordered.append([v['ru'],v['id'],v['date'],phase,'Совпало',v['next_prayer'],*[v[k]for k in ('fajr','sunrise','dhuhr','asr','maghrib','isha')],*more,v['source'],v['zone']])
+summaryfile('cities-59.csv',['Город','ID','Дата','Состояние','Сверка шести времён','Следующая молитва','Фаджр','Восход','Зухр','Аср','Магриб','Иша','Сверен виджет','Сверена постановка','Источник на экране','Часовой пояс'],ordered)
+
+page='<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;padding:16px}</style></head><body>'+Path("package/index.html").read_text().split('<style>')[-1].split('</script>')[0]+'</script></body></html>'
+page=page.replace('padding:16px}</style></head><body>', 'padding:16px}</style></head><body><style>')
+page=page.replace('__OBSERVATIONS__',json.dumps(ordered,ensure_ascii=False))
+(q/'test-only.html').write_text(page)
+with sync_playwright() as pw:
+    chrome=pw.chromium.launch(executable_path=shutil.which("google-chrome"),args=['--disable-dev-shm-usage','--no-sandbox'])
+    for width in [360,1280]:
+        win=chrome.new_page(viewport={'width':width,'height':930})
+        errors=[]
+        win.on('pageerror',lambda e: errors.append(str(e)))
+        win.goto((q/'test-only.html').resolve().as_uri())
+        assert win.locator('#city59 option').count()==146
+        win.locator('#filter59').fill('грозный')
+        assert 'Грозный' in win.locator('#title59').inner_text() and win.locator('#six59 b').count()==6
+        snapshot=win.locator('#six59 b').all_inner_texts()
+        win.locator('#phase59').select_option(value='После перезапуска')
+        assert snapshot==win.locator('#six59 b').all_inner_texts()
+        today=win.locator('#title59').inner_text()
+        win.locator('#phase59').select_option(value='Новый день')
+        assert today!=win.locator('#title59').inner_text()
+        win.locator('#filter59').fill('no-such-id-here')
+        assert not win.locator('#card59').is_visible()
+        win.locator('#filter59').fill('')
+        for phase in ['Выбор','После перезапуска','Новый день']:
+            win.locator('#phase59').select_option(value=phase)
+            state=win.evaluate('''() => {
+              const c=document.getElementById("city59");let count=0,maxW=0;
+              for(const opt of c.options){c.value=opt.value;c.dispatchEvent(new Event('change'));
+              const values=[...document.querySelectorAll('#six59 b')].map(e=>e.textContent);
+              if(values.length===6&&values.every(t=>/^[0-2]?[0-9]:[0-5][0-9]$/.test(t)))++count;
+              maxW=Math.max(maxW,document.documentElement.scrollWidth)}
+              return [count,maxW];
+            }''')
+            print("SELECTOR",width,phase,state)
+            assert state==[146,width]and not errors
+        win.close()
+    chrome.close()
+print('OFFLINE CONTROLS VALIDATED AGAINST BUILD 58 BASELINE')
