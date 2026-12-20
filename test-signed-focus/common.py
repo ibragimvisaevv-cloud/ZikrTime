@@ -118,6 +118,22 @@ def prepare():
  shell('cmd','locale','set-app-locales',P,'--user','0','--locales','ru')
  shell('svc','wifi','disable');shell('svc','data','disable');shell('input','keyevent',82)
  event('device',version=version,sha256=hashlib.sha256(Path('target.apk').read_bytes()).hexdigest(),api=shell('getprop','ro.build.version.sdk'),clock=shell('date'),zone=shell('getprop','persist.sys.timezone'),installed=shell('pm','list','packages','-3')[:600])
+ # Confirm the system launcher responds before exercising even the blank fixtures.
+ shell('input','keyevent',3)
+ for i in range(10):
+  time.sleep(1.0)
+  w=fg()
+  event('launcher-readiness',attempt=i,window=w)
+  if 'Application Not Responding: com.google.android.apps.nexuslauncher' in w:
+   t=ui();screen('launcher-not-ready-'+str(i),t)
+   assert any("Pixel Launcher" in z for z in texts(t))
+   if node(t,'Wait') is not None:click(node(t,'Wait'),'Wait for Pixel launcher')
+   continue
+  if 'launcher' in w.lower() and 'not responding' not in w.lower():
+   t=ui()
+   if any('launcher' in n.get('package','') for n in t.iter('node')) and 'not responding' not in fg().lower():
+    screen('launcher-ready',t);break
+ else:raise RuntimeError('No responsive system launcher')
  for p in (A,B,C):
   start(p);time.sleep(.5);waitwin(p)
  start(P)

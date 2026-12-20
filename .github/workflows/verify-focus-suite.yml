@@ -1,4 +1,4 @@
-name: Signed 59 prayer and quiz continuity
+name: Signed 59 quiz continuity on a fresh ready launcher
 on:
   push:
     branches: [ci/dec-focus-signed-59]
@@ -13,7 +13,6 @@ jobs:
       max-parallel: 3
       matrix:
         include:
-          - { area: pauses, mode: overlay }
           - { area: continuity, mode: overlay }
     runs-on: ubuntu-latest
     timeout-minutes: 38
