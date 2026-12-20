@@ -1,0 +1,63 @@
+name: Recheck the opt-in 2026 Grozny export on candidate 59
+on:
+  push:
+    branches: [ci/dec-59-calendar]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dd07a98cf6462f83bbc15f7e95aef8cb90df57dd
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 50553323680 -n ZikrTime-calendar-export -D earlier
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run the published-calendar export against one city
+        env:
+          ZIKR_PRAYER_EXPORT_CITIES: grozny
+          ZIKR_PRAYER_EXPORT_YEAR: 2026
+          ZIKR_PRAYER_EXPORT_FILE: ${{ github.workspace }}/checks/grozny-assolat.tsv
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 'dd07a98cf6462f83bbc15f7e95aef8cb90df57dd'
+          mkdir checks
+          bash gradlew :app:testDebugUnitTest --tests com.zikrtime.app.prayer.RegionalCalendarExportTest --console=plain
+          python3 - <<'PY'
+          from pathlib import Path
+          import csv,datetime as dt,xml.etree.ElementTree as ET,shutil
+          r=next(Path('app/build/test-results/testDebugUnitTest').glob('*RegionalCalendarExportTest*.xml'))
+          test=ET.parse(r).getroot()
+          assert test.get('tests')=='1'and all(int(test.get(k,'0'))==0 for k in ('skipped','failures','errors'))
+          shutil.copy(r,'checks')
+          def read(p):
+              rows=[v.split('\t')for v in p.read_text('utf-8-sig').splitlines() if v.startswith('grozny\t2026-')]
+              assert len(rows)==365 and all(len(v)==8 for v in rows)
+              assert len(set(v[1] for v in rows))==365
+              return {v[1]:v[2:] for v in rows}
+          before=read(next(Path('earlier').rglob('grozny-assolat.tsv')))
+          now=read(Path('checks/grozny-assolat.tsv'))
+          assert set(now)==set(before)=={str(dt.date(2026,1,1)+dt.timedelta(days=i))for i in range(365)}
+          differences=[k for k in sorted(now)if now[k]!=before[k]]
+          print('GROZNY',len(now),'DATES DIFFERENT FROM 58 EXPORT',len(differences),differences[:25])
+          print('CONTROL',now['2026-12-19'])
+          with open('checks/compare-exports.csv','w',encoding='utf-8-sig',newline='')as f:
+              w=csv.writer(f)
+              w.writerow(['Дата','Ответ при проверке 58','Ответ при проверке 59','Совпадение'])
+              for v in sorted(now):w.writerow([v,' / '.join(before[v]),' / '.join(now[v]),'Да' if before[v]==now[v] else 'Нет'])
+          PY
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Grozny-release-59-export
+          path: checks
+          retention-days: 90
