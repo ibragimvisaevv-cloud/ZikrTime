@@ -122,17 +122,26 @@ def launch():
     sh('input','text','Grozny');time.sleep(.9)
     waittag('choose_city_grozny')
     save('01-city')
-    tap('choose_city_grozny');waittag('onboarding_step_3')
-    # Let the keyboard finish closing, then activate the button on the expected page.
-    for attempt in range(3):
-        time.sleep(1.1)
+    tap('choose_city_grozny')
+    # Release builds can advance straight from a permission page into the guide.
+    # Choose the visible action from one tree per iteration. A disappearing
+    # onboarding page must not keep the probe waiting for an obsolete button.
+    for attempt in range(14):
+        time.sleep(1.05)
         r=dump()
-        if hit(r,'onboarding_step_4'):break
-        assert latest['pkg']==P and hit(r,'onboarding_step_3')
-        tap('onboarding_next')
-    waittag('onboarding_step_4')
-    tap('onboarding_next');waittag('guide_skip')
-    tap('guide_skip');waittag('home_change_city',limit=12)
+        if latest.get('pkg')!=P:continue
+        if hit(r,'home_change_city') and not hit(r,'guide_screen'):break
+        tag=next((k for k in ('guide_skip','guide_skip_welcome','onboarding_next') if hit(r,k)),None)
+        if not tag:continue
+        n=hit(r,tag)
+        print('ZT_NAV',attempt,tag,n[7:11])
+        if n[5] and n[23] and call('click',n=n[0]).get('ok'):
+            time.sleep(.65)
+        else:
+            fresh=dump()
+            button=hit(fresh,tag)
+            if latest.get('pkg')==P and button and button[5] and button[23]:tapnode(button)
+    waittag('home_change_city',limit=10)
     save('02-home')
 def tapnode(n):
     assert latest.get('pkg')==P and n and n[5] and n[23]
