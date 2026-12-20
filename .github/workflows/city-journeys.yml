@@ -1,7 +1,7 @@
-name: Android 15 - resume shard 2 after Pixel Launcher ANR
+name: Signed 59 - verify all cities, widgets and alarm registrations
 on:
   push:
-    branches: [ci/dec-signed-resume-two]
+    branches: [ci/dec-signed-59-cities]
     paths:
       - '.github/workflows/city-journeys.yml'
       - 'audit-dec/results/city-ui/**'
@@ -10,11 +10,11 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: city-ui-58-resume-two
+  group: city-ui-59-verification
   cancel-in-progress: true
 env:
-  REF_TEST: 6017ba2b3522dec588c5fa95df0f91fbbbc47d7a
-  SHARDS: "4"
+  REF_TEST: dd07a98cf6462f83bbc15f7e95aef8cb90df57dd
+  SHARDS: "6"
   SAMPLE: "no"
 jobs:
   build:
@@ -37,16 +37,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          for step in $(seq 1 36); do
-            result=$(gh run view 50551478825 --json status,conclusion --jq '[.status,.conclusion] | join("/")')
+          for step in $(seq 1 70); do
+            result=$(gh run view 50557036298 --json status,conclusion --jq '[.status,.conclusion] | join("/")')
             if [[ "$result" = 'completed/success' ]]; then break; fi
             if [[ "$result" = completed/* ]]; then echo "$result"; exit 1; fi
             sleep 10
           done
           mkdir -p app/build/outputs/apk/debug
-          gh run download 50551478825 -n ZikrTime-signed-apk-58 -D signed
+          gh run download 50557036298 -n ZikrTime-signed-apk-59 -D signed
           (cd signed && sha256sum -c SHA256SUMS.txt)
-          cp signed/ZikrTime-0.8.28-58.apk app/build/outputs/apk/debug/app-debug.apk
+          cp signed/ZikrTime-0.8.28-59.apk app/build/outputs/apk/debug/app-debug.apk
           sha256sum app/build/outputs/apk/debug/app-debug.apk
       - name: Compile a separate inspection app
         run: |
@@ -69,11 +69,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [2]
+        part: [0,1,2,3,4,5]
     env:
       PART: ${{ matrix.part }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: signed-verification-inputs
@@ -83,9 +85,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p app/build/outputs/apk/debug
-          gh run download 50551478825 -n ZikrTime-signed-apk-58 -D signed
+          gh run download 50557036298 -n ZikrTime-signed-apk-59 -D signed
           (cd signed && sha256sum -c SHA256SUMS.txt)
-          cp signed/ZikrTime-0.8.28-58.apk app/build/outputs/apk/debug/app-debug.apk
+          cp signed/ZikrTime-0.8.28-59.apk app/build/outputs/apk/debug/app-debug.apk
       - name: Confirm identical input APKs on all shards
         run: |
           sha256sum --check evidence/SHA256SUMS
@@ -108,3 +110,51 @@ jobs:
           name: city-ui-${{ matrix.part }}
           path: evidence
           retention-days: 30
+
+  compare:
+    needs: verify
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test every on-device observation against the expected values
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir results
+          gh run download 50549184511 -n calendar-58 -D cal
+          gh run download 50557036298 -n ZikrTime-signed-apk-59 -D final
+          (cd final && sha256sum -c SHA256SUMS.txt)
+          exact=$(awk 'NR==1 {print $1}' final/SHA256SUMS.txt)
+          for i in 0 1 2 3 4 5; do
+            gh run download "$GITHUB_RUN_ID" -n "city-ui-$i" -D "results/$i"
+            echo "$GITHUB_RUN_ID" > "results/$i/source-run.txt"
+            test "$(awk 'NR==1 {print $1}' "results/$i/ondevice.txt")" = "$exact"
+            grep -F 'versionCode=59' "results/$i/build.txt"
+            cat "results/$i/summary.json"
+          done
+          cp audit-dec/results/city-ui/{catalog.csv,compare.py} results/
+          cp cal/daily.csv results/
+          python3 audit-dec/results/city-ui/compare.py results cal/daily.csv
+          python3 - <<'PY'
+          import json, csv, pathlib
+          x = json.load(open("results/comparison.json"))
+          q = list(csv.DictReader(open("results/comparison.csv", encoding="utf-8-sig")))
+          for it in q:
+              if it["status"]!="matched":print(it['id'],it['phase'],it['issues'])
+          print('Device signatures', [pathlib.Path(f'results/{p}/ondevice.txt').read_text().split()[0] for p in range(6)])
+          assert x['attempted']==146 and len(q)==438 and not x['missing_full_journey']
+          assert len(set(it['id'] for it in q))==146
+          assert x['checks']['widget_six']['ok']==292 and x['checks']['alarm_minute']['ok']==292
+          assert x['checks']['next_matches_jvm']['ok']==438 and x['checks']['city_persisted']['ok']==146
+          assert all(it["status"]=="matched" for it in q)
+          PY
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZikrTime-59-signed-city-UI
+          path: results
+          retention-days: 90

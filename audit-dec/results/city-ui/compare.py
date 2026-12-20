@@ -1,5 +1,5 @@
 """After extracting evidence into <run>/{0,1}, run compare.py <run> <ui.csv>.
-Reference is a separate JVM execution of the same version, NOT independent external verification.
+Reference is the separate JVM execution of the same calendar code in build 58, NOT independent external verification.
 """
 import csv, datetime as dt, json, re, sys, collections
 from pathlib import Path
@@ -97,7 +97,7 @@ if __name__=='__main__':
     reference={(r['id'],r['date']):[r[k] for k in keys] for r in read(Path(sys.argv[2]))}
     observations={}
     rows=[]
-    for part in ('0','1','2','3'):
+    for part in ('0','1','2','3','4','5'):
         if not (out/part/'observations.csv').exists():continue
         build=out/part/'build.txt'
         try:zone=ZoneInfo(build.read_text(encoding='utf-8').splitlines()[-1].strip())
