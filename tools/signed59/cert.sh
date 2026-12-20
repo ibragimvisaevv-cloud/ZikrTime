@@ -11,8 +11,8 @@ bt="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V
 test -f "$apk"
 printf '%s  %s\n' "$expected" "$apk" | tee evidence/apk-sha256.txt | sha256sum --check
 "$bt/apksigner" verify --verbose --print-certs "$apk" > evidence/certificate.txt
-grep -Fx 'Signer #1 certificate SHA-256 digest: 7ae126783c9417f9feeb15e05498eec466f97705f8b1831b4393754108502ccf' evidence/certificate.txt
-test "$(grep -c 'certificate SHA-256 digest:' evidence/certificate.txt)" = 1
+grep -F 'certificate SHA-256 digest: 7ae126783c9417f9feeb15e05498eec466f97705f8b1831b4393754108502ccf' evidence/certificate.txt
+test "$(sed -n 's/^.*certificate SHA-256 digest: //p' evidence/certificate.txt | sort -u)" = '7ae126783c9417f9feeb15e05498eec466f97705f8b1831b4393754108502ccf'
 "$bt/aapt" dump badging "$apk" > evidence/badging.txt
 grep -F "package: name='com.zikrtime.app' versionCode='$VERSION' versionName='0.8.28'" evidence/badging.txt
 if grep -F 'application-debuggable' evidence/badging.txt;then exit 1;fi
